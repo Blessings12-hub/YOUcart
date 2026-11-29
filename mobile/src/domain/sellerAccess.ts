@@ -1,4 +1,4 @@
-// Who may see selling tools. ZedMarket is a buying app first: a person becomes a seller only after the verification
+// Who may see selling tools. YOUcart is a buying app first: a person becomes a seller only after the verification
 // team approves them (profiles.seller_status = 'active'). Nothing here grants access: the database checks every action
 // again. This only decides which screens and buttons are shown, so it can be tested without a phone.
 
@@ -43,7 +43,7 @@ export function gateMessage(status: SellerStatus): GateMessage {
   }
   return {
     title: 'Selling is for verified sellers',
-    body: 'ZedMarket is a place to buy first. To sell, send a short application and our team will verify you. Selling tools appear in your Account once you are approved.',
+    body: 'YOUcart is a place to buy first. To sell, send a short application and our team will verify you. Selling tools appear in your Account once you are approved.',
     action: 'Become a seller',
   };
 }

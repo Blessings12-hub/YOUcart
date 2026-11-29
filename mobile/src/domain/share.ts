@@ -3,7 +3,7 @@ import { formatKwacha } from './money';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // EXPO_PUBLIC_WEB_URL is the address of the deployed web version, for example
-// https://zedmarket.example. Without it, shares carry text only. A link is never
+// https://youcart.example. Without it, shares carry text only. A link is never
 // invented: it is only built when the web address was actually configured.
 export function webBase(raw: string | undefined | null): string | null {
   const value = (raw ?? '').trim();
@@ -20,12 +20,12 @@ export function sellerLink(base: string | null, sellerId: string): string | null
 }
 
 export function listingShareMessage(input: { title: string; price: number; link: string | null }): string {
-  const head = `${input.title} for ${formatKwacha(input.price)} on ZedMarket`;
+  const head = `${input.title} for ${formatKwacha(input.price)} on YOUcart`;
   return input.link ? `${head}\n${input.link}` : head;
 }
 
 export function sellerShareMessage(input: { name: string; link: string | null }): string {
-  const head = `${input.name} on ZedMarket`;
+  const head = `${input.name} on YOUcart`;
   return input.link ? `${head}\n${input.link}` : head;
 }
 

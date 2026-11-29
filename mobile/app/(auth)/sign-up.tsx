@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
 import { friendlyError } from '../../src/lib/errors';
@@ -42,6 +43,9 @@ export default function SignUp() {
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <Logo size={56} />
+          </View>
           <Text style={styles.title}>Create your account</Text>
 
           {sent ? (
@@ -89,6 +93,7 @@ export default function SignUp() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
+  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.lg },
   title: { fontSize: 26, fontWeight: '700', color: colors.text },
   footer: { textAlign: 'center', color: colors.muted },
   link: { color: colors.primary, fontWeight: '600' },

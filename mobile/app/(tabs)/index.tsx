@@ -206,7 +206,7 @@ export default function BrowseScreen() {
       {!searching ? (
         <View style={{ paddingTop: spacing.sm }}>
  <ListingRail title="Promoted" note="Paid promotion by sellers" items={rails.promoted} />
-          <ListingRail title="Featured" note="Picked by the ZedMarket team" items={rails.featured} />
+          <ListingRail title="Featured" note="Picked by the YOUcart team" items={rails.featured} />
           <ListingRail title="Recommended for you" note="Based on what you have looked at and saved" items={rails.recommended} />
           <ListingRail title="Trending this week" items={rails.trending} />
           <ListingRail

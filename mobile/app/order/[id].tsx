@@ -227,8 +227,8 @@ export default function OrderScreen() {
         {order.buyerNote ? <Text style={styles.meta}>Buyer's note: {order.buyerNote}</Text> : null}
         <Text style={styles.meta}>
           {paidInApp
-            ? 'Paid through ZedMarket by mobile money. ZedMarket does not hold the money.'
-            : 'You pay the seller directly unless paying in the app is offered below. ZedMarket does not hold payment.'}
+            ? 'Paid through YOUcart by mobile money. YOUcart does not hold the money.'
+            : 'You pay the seller directly unless paying in the app is offered below. YOUcart does not hold payment.'}
         </Text>
       </View>
       {(() => {

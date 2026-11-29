@@ -204,7 +204,7 @@ Almost all of this is business and legal work, not code. This repo only provides
 | A. PACRA registration, tax registrations, business bank account, written agreements, insurance review | Owner / External |
 | B. Review of Data Protection Act 2021, ECT Act 2021, CCPA Act, Cyber Security and Cyber Crimes Acts, National Payment Systems Act, PACRA and ZRA obligations | External (Zambian lawyer) |
 | C. Terms of Service, Business Seller Agreement, Privacy Policy, Delivery Terms and Provider Agreement, Payments / refunds / disputes policy, Prohibited goods policy, Advertising rules, Staff access policy, incident plan, retention schedule | Owner / External. No sign-up consent line has been added because there are no approved documents to link to. |
-| D. State ZedMarket's role in each transaction; do not call couriers employees; no promises about driver data; disclose fees; no blanket disclaimer; fair complaints and appeals | Owner / External. App wording avoids employee claims and avoids promising tracking. |
+| D. State YOUcart's role in each transaction; do not call couriers employees; no promises about driver data; disclose fees; no blanket disclaimer; fair complaints and appeals | Owner / External. App wording avoids employee claims and avoids promising tracking. |
 | E. Privacy by design: collect only needed data, retention periods, restricted and logged staff access, visible time-limited location sharing, assess processors and cross-border transfers, DPIA / DPO / registration | Retention settings and staff-read logging Built (values are placeholders, see below); the rest Owner / External |
 
 ## 9. Feature table (priority per blueprint)

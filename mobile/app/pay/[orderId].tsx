@@ -10,7 +10,7 @@ import { fetchOrder } from '../../src/features/orders/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
-// Paying through ZedMarket records a mobile-money payment made via an authorised provider. The result
+// Paying through YOUcart records a mobile-money payment made via an authorised provider. The result
 // comes from the provider, never from this screen: it only asks and then shows what the server says.
 export default function PayScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -84,7 +84,7 @@ export default function PayScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {enabled === false ? <Notice>Paying through ZedMarket is not switched on yet. Pay the seller as you agreed.</Notice> : null}
+      {enabled === false ? <Notice>Paying through YOUcart is not switched on yet. Pay the seller as you agreed.</Notice> : null}
 
       {total !== null ? <Text style={styles.total}>Amount: {formatKwacha(total)}</Text> : null}
 
@@ -110,7 +110,7 @@ export default function PayScreen() {
           <Field label="Mobile money number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0961234567" />
           <Button title={`Pay ${total !== null ? formatKwacha(total) : ''}`} onPress={pay} loading={busy} />
           <Text style={styles.meta}>
-            ZedMarket does not hold your money. The payment goes through your mobile money provider and we record the result.
+            YOUcart does not hold your money. The payment goes through your mobile money provider and we record the result.
           </Text>
         </>
       ) : null}

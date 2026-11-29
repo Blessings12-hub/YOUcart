@@ -110,14 +110,14 @@ export default function BusinessStorefront() {
     <View style={styles.head}>
       <View style={styles.card}>
         <Text style={styles.name}>{shop.name}</Text>
-        {shop.verified ? <Text style={styles.verified}>{registrationBadge(shop.registrationKind, true)} · checked by ZedMarket staff</Text> : <Text style={styles.meta}>Not verified yet</Text>}
+        {shop.verified ? <Text style={styles.verified}>{registrationBadge(shop.registrationKind, true)} · checked by YOUcart staff</Text> : <Text style={styles.meta}>Not verified yet</Text>}
         {shop.description ? <Text style={styles.text}>{shop.description}</Text> : null}
         <Text style={styles.meta}>{[shop.area, shop.town].filter(Boolean).join(', ') || 'Zambia'}</Text>
         {shop.address ? <Text style={styles.meta}>{shop.address}</Text> : null}
         <Button
           title="Share this shop"
           variant="secondary"
-          onPress={() => Share.share({ message: `${shop.name} on ZedMarket` }).catch(() => {})}
+          onPress={() => Share.share({ message: `${shop.name} on YOUcart` }).catch(() => {})}
         />
       </View>
 

@@ -74,7 +74,7 @@ function SalesReport() {
             </View>
           ))}
           {rows.length > 0 ? <Button title="Share as a spreadsheet file (CSV text)" variant="secondary" onPress={share} /> : null}
-          <Text style={styles.small}>This is a sales summary from the orders recorded in ZedMarket. It is not an accounting or tax statement, and it does not show money paid outside the app.</Text>
+          <Text style={styles.small}>This is a sales summary from the orders recorded in YOUcart. It is not an accounting or tax statement, and it does not show money paid outside the app.</Text>
         </>
       )}
     </ScrollView>

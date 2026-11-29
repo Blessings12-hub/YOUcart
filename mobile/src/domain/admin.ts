@@ -116,7 +116,7 @@ export const ROLE_JOBS: Record<AdminRole, RoleJobs> = {
     coming: [],
   },
   media: {
-    summary: 'ZedMarket\'s visual identity, announcements and campaigns.',
+    summary: 'YOUcart\'s visual identity, announcements and campaigns.',
     enforced: [
       'Upload and organise images, videos and graphics in the Media Library.',
       'Create content and submit it for approval. You cannot approve your own work.',

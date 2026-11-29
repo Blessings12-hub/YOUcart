@@ -104,7 +104,7 @@ export default function Statistics() {
       {money ? (
         <>
           <SectionTitle>Payments in the app</SectionTitle>
-          <Notice>Only payments made through ZedMarket appear here. Most deals are paid in person, so this is not the value of all sales.</Notice>
+          <Notice>Only payments made through YOUcart appear here. Most deals are paid in person, so this is not the value of all sales.</Notice>
           <Line label="Paid in the app" value={formatKwacha(num(money.paid_in_app_zmw))} />
           <Line label="Refunded" value={formatKwacha(num(money.refunded_zmw))} />
           <Line label="Agreed value of completed orders" value={formatKwacha(num(money.agreed_value_completed_orders_zmw))} />

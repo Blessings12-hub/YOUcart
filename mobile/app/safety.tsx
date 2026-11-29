@@ -9,7 +9,7 @@ import { colors, spacing } from '../src/theme';
 export default function Safety() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Notice>At the moment ZedMarket does not hold your money. You and the seller agree how to pay, so a few habits keep you safe.</Notice>
+      <Notice>At the moment YOUcart does not hold your money. You and the seller agree how to pay, so a few habits keep you safe.</Notice>
       {SAFETY_SECTIONS.map((s) => (
         <Fragment key={s.title}>
           <SectionTitle>{s.title}</SectionTitle>

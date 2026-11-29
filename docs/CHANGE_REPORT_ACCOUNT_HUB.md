@@ -1,6 +1,6 @@
 # Change report: Account Hub
 
-The brief called the app "Zedlivo". The app name stays **ZedMarket** on your instruction, and the suggested colour palette was not applied, because the rest of the app keeps its current green theme and a navy hub would look out of place. If you later choose a new name or palette, it is one file (`mobile/src/theme.ts`).
+The brief called the app "Zedlivo". The app name stays **YOUcart** on your instruction, and the suggested colour palette was not applied, because the rest of the app keeps its current green theme and a navy hub would look out of place. If you later choose a new name or palette, it is one file (`mobile/src/theme.ts`).
 
 This is a layer over the existing Profile tab. No existing screen, route, table or function was removed or renamed, and there are **no database changes**.
 

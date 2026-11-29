@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
@@ -44,8 +45,8 @@ export default function SignIn() {
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View>
-            <Text style={styles.brand}>ZedMarket</Text>
+          <View style={styles.hero}>
+            <Logo size={72} stacked />
             <Text style={styles.tagline}>Buy. Sell. Deliver.</Text>
           </View>
 
@@ -77,8 +78,8 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  brand: { fontSize: 34, fontWeight: '800', color: colors.primary },
-  tagline: { fontSize: 16, color: colors.muted, marginTop: spacing.xs },
+  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, gap: spacing.sm },
+  tagline: { fontSize: 16, color: colors.muted },
   footer: { textAlign: 'center', color: colors.muted, marginTop: spacing.md },
   link: { color: colors.primary, fontWeight: '600' },
 });

@@ -1,17 +1,17 @@
 // The Terms of Use and Privacy Notice shown in the app. IMPORTANT: this is a plain-language STARTER text written to
-// describe how ZedMarket works today. It has NOT been reviewed by a Zambian lawyer. Do not launch publicly until it has been
+// describe how YOUcart works today. It has NOT been reviewed by a Zambian lawyer. Do not launch publicly until it has been
 // reviewed and replaced or approved, then raise TERMS_VERSION so people accept the new text.
 
 export const TERMS_VERSION = '2026-1';
-export const LEGAL_DRAFT_NOTE = 'Draft text. It has not been checked by a lawyer yet and will change before ZedMarket opens to the public.';
+export const LEGAL_DRAFT_NOTE = 'Draft text. It has not been checked by a lawyer yet and will change before YOUcart opens to the public.';
 
 export type LegalSection = { title: string; points: string[] };
 
 export const TERMS: LegalSection[] = [
   {
-    title: 'What ZedMarket is',
+    title: 'What YOUcart is',
     points: [
-      'ZedMarket is a place where people in Zambia list items and services, and where buyers find them. ZedMarket is not the seller and does not own the items listed.',
+      'YOUcart is a place where people in Zambia list items and services, and where buyers find them. YOUcart is not the seller and does not own the items listed.',
       'Buyers and sellers agree on the price, the handover and the payment between themselves unless the app says otherwise.',
     ],
   },
@@ -39,7 +39,7 @@ export const TERMS: LegalSection[] = [
   {
     title: 'Limits',
     points: [
-      'We work to keep ZedMarket safe and running, but we cannot promise it will always be available or error free.',
+      'We work to keep YOUcart safe and running, but we cannot promise it will always be available or error free.',
       'We are not responsible for what happens between a buyer and a seller outside what the law requires. Read the safety advice before you pay.',
     ],
   },

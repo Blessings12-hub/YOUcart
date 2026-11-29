@@ -114,7 +114,7 @@ export default function AdminHome() {
         <Text style={styles.text}>
           {enrolling
             ? 'Staff tools stay locked until two-factor sign-in is on. Use an authenticator app such as Google Authenticator.'
-            : 'Open your authenticator app and type the 6-digit code for ZedMarket.'}
+            : 'Open your authenticator app and type the 6-digit code for YOUcart.'}
         </Text>
 
         {enrolling && !secret ? <Button title="Start setup" onPress={beginEnrolment} loading={busy} /> : null}

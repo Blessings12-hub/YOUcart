@@ -188,7 +188,7 @@ function AuthGate() {
 function NotConfigured() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.background }}>
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>ZedMarket is not set up yet</Text>
+      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>YOUcart is not set up yet</Text>
       <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 }}>
         This copy of the app was built without its Supabase settings. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
         where the app is built (for example, Vercel project settings, Environment Variables), then build it again.
@@ -206,7 +206,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.background }}>
       <Text style={{ fontSize: 20, fontWeight: '700', color: colors.text }}>Something went wrong</Text>
       <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 }}>
-        We have told the ZedMarket team. Please try again, and if it keeps happening, use Help to message us.
+        We have told the YOUcart team. Please try again, and if it keeps happening, use Help to message us.
       </Text>
       <Button title="Try again" onPress={retry} />
     </View>

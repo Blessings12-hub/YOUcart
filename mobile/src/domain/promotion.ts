@@ -1,4 +1,4 @@
-// Promoted listings, arranged by hand (migration 0040). The seller asks, pays the ZedMarket team outside the app,
+// Promoted listings, arranged by hand (migration 0040). The seller asks, pays the YOUcart team outside the app,
 // and staff approve with the payment reference. There is no automatic payment.
 
 export const PROMOTION_DAYS = [7, 14, 30] as const;
@@ -13,7 +13,7 @@ export function priceFor(prices: PromotionPrices, days: PromotionDays): number {
 export type PromotionStatus = 'requested' | 'approved' | 'rejected' | 'cancelled';
 
 const STATUS_TEXT: Record<PromotionStatus, string> = {
-  requested: 'Waiting for the ZedMarket team',
+  requested: 'Waiting for the YOUcart team',
   approved: 'Approved',
   rejected: 'Not approved',
   cancelled: 'Cancelled',

@@ -9,7 +9,7 @@ import { cancelPromotionRequest, fetchMyPromotions, fetchPromotionPrices, reques
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
-// A seller asks for a listing to be promoted. Payment is arranged with the ZedMarket team outside the app.
+// A seller asks for a listing to be promoted. Payment is arranged with the YOUcart team outside the app.
 export default function PromoteListing() {
   const { listingId } = useLocalSearchParams<{ listingId: string }>();
   const [prices, setPrices] = useState<PromotionPrices | null>(null);
@@ -41,7 +41,7 @@ export default function PromoteListing() {
     setDone('');
     try {
       await requestPromotion(listingId, days);
-      setDone('Request sent. The ZedMarket team will contact you about payment. Your listing is promoted once they approve it.');
+      setDone('Request sent. The YOUcart team will contact you about payment. Your listing is promoted once they approve it.');
       await load();
     } catch (e) {
       setError(friendlyError(e));
@@ -65,8 +65,8 @@ export default function PromoteListing() {
   return (
     <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.background }}>
       <Notice>
-        Promoted listings appear in a row marked "Promoted" on the home page. This is paid advertising, so it is always labelled and does not change the reviews or the ZedMarket checks on your listing.
-        You pay the ZedMarket team directly. Nothing is charged in the app.
+        Promoted listings appear in a row marked "Promoted" on the home page. This is paid advertising, so it is always labelled and does not change the reviews or the YOUcart checks on your listing.
+        You pay the YOUcart team directly. Nothing is charged in the app.
       </Notice>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {done ? <Notice>{done}</Notice> : null}

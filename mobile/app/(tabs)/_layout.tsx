@@ -7,6 +7,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { showOrdersTab } from '../../src/domain/sellerAccess';
 import { useCart } from '../../src/features/cart/store';
 import { clearSellingAccess, refreshSellingAccess, useSellingAccess } from '../../src/features/seller/status';
+import { Logo } from '../../src/components/Logo';
 import { colors } from '../../src/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -52,7 +53,7 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: () => <Logo size={30} />, headerTitleAlign: 'left', tabBarIcon: icon('home', 'home-outline') }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: icon('chatbubble-ellipses', 'chatbubble-ellipses-outline') }} />
       <Tabs.Screen
         name="cart"
