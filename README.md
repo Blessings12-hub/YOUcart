@@ -1,4 +1,4 @@
-# YOUcart (formerly ZedMarket)
+# YOUcart
 
 Buy. Sell. Deliver. A marketplace for Zambia, starting in Lusaka.
 
