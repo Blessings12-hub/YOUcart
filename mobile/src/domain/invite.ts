@@ -10,6 +10,6 @@ export function isInviteCode(input: string): boolean {
 }
 
 export function inviteMessage(code: string, link: string | null): string {
-  const head = `Join me on ZedMarket, a marketplace for buying and selling in Zambia. After you sign up, enter my invite code ${code}.`;
+  const head = `Join me on YOUcart, a marketplace for buying and selling in Zambia. After you sign up, enter my invite code ${code}.`;
   return link ? `${head}\n${link}` : head;
 }

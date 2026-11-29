@@ -204,7 +204,7 @@ select zm_test.act_as(:'O1');
 
 -- 3. Ownership, documents, submit -------------------------------------------------------------------------------
 select zm_test.expect_error(format($q$select public.business_application_submit(%L)$q$, zm_test.bapp(:'B1')), 'cannot send without agreement, directors and documents');
-select public.seller_agreement_accept(1);
+select public.seller_agreement_accept(2);
 select public.business_application_set_parties(zm_test.bapp(:'B1'), '[{"kind":"director","full_name":"Owner One","nationality":"Zambian"},{"kind":"beneficial_owner","full_name":"Owner One","nationality":"Zambian","ownership_pct":60}]');
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O1', :'B1', array['pacra_certificate', 'tpin_certificate', 'premises_evidence', 'director_id']);
@@ -298,7 +298,7 @@ select zm_test.expect_error($q$update public.businesses set registration_kind = 
 
 -- 6. Informal trader route -----------------------------------------------------------------------------------------
 select zm_test.act_as(:'O2');
-select public.seller_agreement_accept(1);
+select public.seller_agreement_accept(2);
 select public.business_application_save(:'B2', jsonb_build_object('route', 'informal_trader', 'business_type', 'informal_trader', 'legal_name', 'Chanda Mulenga',
   'physical_address', 'Soweto Market, Stall 14, Lusaka', 'selling_location_id', (select id from public.locations where area = 'Kabulonga'),
   'phone', '+260971000333', 'email', 'chanda@example.test', 'category_ids', jsonb_build_array((select id from public.categories where slug = 'electronics')),
@@ -324,7 +324,7 @@ select zm_test.expect_equal((select verified::text from public.public_businesses
 
 -- 7. Higher risk: new registration needs two officers --------------------------------------------------------------
 select zm_test.act_as(:'O3');
-select public.seller_agreement_accept(1);
+select public.seller_agreement_accept(2);
 select public.business_application_save(:'B3', zm_test.reg_form(800, (current_date - 30)::text));
 select public.business_application_set_parties(zm_test.bapp(:'B3'), zm_test.parties_ok());
 select zm_test.act_as_admin();
@@ -359,7 +359,7 @@ insert into public.businesses (id, owner_id, name, slug, description) values ('2
 \set O4 '00000000-0000-0000-0000-0000000000a4'
 \set B4 '20000000-0000-0000-0000-0000000000a4'
 select zm_test.act_as(:'O4');
-select public.seller_agreement_accept(1);
+select public.seller_agreement_accept(2);
 select public.business_application_save(:'B4', zm_test.reg_form(10) || '{"rep_is_director": false}');
 select public.business_application_set_parties(zm_test.bapp(:'B4'), zm_test.parties_ok());
 select zm_test.act_as_admin();

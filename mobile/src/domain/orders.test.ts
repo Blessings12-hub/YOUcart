@@ -122,9 +122,9 @@ test('receipt text carries the agreed total and the no-payment statement', () =>
     confirmed_at: '2026-11-01T09:00:00Z',
     handed_over_at: null,
     completed_at: '2026-11-02T10:00:00Z',
-    payment_note: 'ZedMarket did not take, hold or confirm any payment for this order.',
+    payment_note: 'YOUcart did not take, hold or confirm any payment for this order.',
   });
-  assert.match(text, /^ZedMarket receipt ZM-001042/);
+  assert.match(text, /^YOUcart receipt ZM-001042/);
   assert.match(text, /Total agreed: K ?575/);
   assert.match(text, /Delivery fee: K ?75/);
   assert.match(text, /did not take, hold or confirm any payment/);

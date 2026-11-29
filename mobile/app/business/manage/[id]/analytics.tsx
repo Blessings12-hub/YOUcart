@@ -44,7 +44,7 @@ export default function BusinessAnalytics() {
         ))}
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Notice>ZedMarket does not handle payment, so "completed value" is the listed price of orders marked completed, not money received.</Notice>
+      <Notice>YOUcart does not handle payment, so "completed value" is the listed price of orders marked completed, not money received.</Notice>
       {data ? (
         <>
           <View style={styles.grid}>

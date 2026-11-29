@@ -1,4 +1,4 @@
-// The cart is a saved shortlist of listings the buyer means to request. ZedMarket does not take payment, and each
+// The cart is a saved shortlist of listings the buyer means to request. YOUcart does not take payment, and each
 // seller confirms their own request, so every item is still requested one at a time at checkout.
 export type CartItem = {
   listingId: string;

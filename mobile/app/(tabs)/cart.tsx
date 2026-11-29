@@ -66,7 +66,7 @@ export default function CartScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Notice>Each seller confirms their own request, so you request items one at a time. ZedMarket does not take payment here.</Notice>
+      <Notice>Each seller confirms their own request, so you request items one at a time. YOUcart does not take payment here.</Notice>
       {items.map((i) => (
         <View key={i.listingId} style={styles.card}>
           <View style={styles.row}>

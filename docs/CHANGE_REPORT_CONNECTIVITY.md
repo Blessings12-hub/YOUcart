@@ -10,7 +10,7 @@ the real-network tests in the brief are still to be done by a person with SIMs. 
 
 | Check | Result |
 |---|---|
-| Supabase project `ZedMarket` (eu-west-1) | Status ACTIVE_HEALTHY |
+| Supabase project `YOUcart` (eu-west-1) | Status ACTIVE_HEALTHY |
 | Supabase edge logs, 26 Nov, ~2,000 requests | Almost all 200. Auth, REST, storage, realtime (101) all served. Requests came from several IPs including ones in ranges that look local (45.215.x.x, 102.212.x.x). I believe these are Zambian but have not verified the ISP of each. |
 | Errors in those logs | One `400` on `/auth/v1/token` (normally a wrong password) and two `300` on `/rest/v1/favourites` (see below). No 403, 429 or 5xx. |
 | Vercel project, domain, DNS, certificate, firewall | NOT checked. Vercel asked you to approve access for team `blessings-dev` (link was shown to you). Until that is approved I cannot read these. |

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Logo } from '../src/components/Logo';
 import { Button, Field, Notice } from '../src/components/ui';
 import { cleanInviteCode, isInviteCode } from '../src/domain/invite';
 import { WELCOME_SLIDES } from '../src/domain/welcome';
@@ -49,7 +50,10 @@ export default function Welcome() {
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.brand}>Welcome to ZedMarket</Text>
+          <View style={styles.hero}>
+            <Logo size={64} stacked />
+          </View>
+          <Text style={styles.brand}>Welcome to YOUcart</Text>
           <View style={styles.card}>
             <Text style={styles.title}>{slide.title}</Text>
             <Text style={styles.body}>{slide.body}</Text>
@@ -78,6 +82,7 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
+  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.xl },
   brand: { fontSize: 14, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.xl, gap: spacing.md },
   title: { fontSize: 24, fontWeight: '700', color: colors.text },

@@ -42,7 +42,7 @@ export async function startEnrolment(): Promise<{ factorId: string; secret: stri
     }
   }
 
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ZedMarket staff' });
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'YOUcart staff' });
   if (error) throw error;
   return { factorId: data.id, secret: data.totp.secret };
 }

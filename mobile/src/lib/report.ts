@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { createDeduper, describeError } from '../domain/errorReport';
 import { supabase } from './supabase';
 
-// Tells the ZedMarket team the app crashed, so a problem on someone else's phone is seen. It must never cause a
+// Tells the YOUcart team the app crashed, so a problem on someone else's phone is seen. It must never cause a
 // second problem: everything here is wrapped, and a failed report is simply dropped.
 const shouldSend = createDeduper();
 let currentRoute = '';

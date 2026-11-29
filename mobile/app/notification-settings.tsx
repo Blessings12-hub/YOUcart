@@ -55,7 +55,7 @@ export default function NotificationSettingsScreen() {
       r === 'on'
         ? 'Push notifications are on for this phone.'
         : r === 'denied'
-          ? 'Notifications are blocked for ZedMarket. Allow them in your phone settings.'
+          ? 'Notifications are blocked for YOUcart. Allow them in your phone settings.'
           : 'Push is not available in this version of the app yet.',
     );
   }

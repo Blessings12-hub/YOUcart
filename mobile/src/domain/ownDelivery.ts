@@ -45,7 +45,7 @@ export function pinReady(text: string): boolean {
 
 export function pinResultMessage(ok: boolean, attemptsLeft: number): string {
   if (ok) return 'PIN accepted. The item is handed over.';
-  if (attemptsLeft <= 0) return 'Too many wrong PINs. Cancel this delivery or ask ZedMarket support for help.';
+  if (attemptsLeft <= 0) return 'Too many wrong PINs. Cancel this delivery or ask YOUcart support for help.';
   return `That PIN is not right. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left.`;
 }
 

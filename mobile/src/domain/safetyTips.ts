@@ -1,4 +1,4 @@
-// Plain advice on buying and paying safely. ZedMarket does not hold anyone's money while payments are switched off,
+// Plain advice on buying and paying safely. YOUcart does not hold anyone's money while payments are switched off,
 // so most of this is about what a buyer and a seller do face to face and on mobile money.
 
 export type SafetySection = { title: string; points: string[] };
@@ -18,7 +18,7 @@ export const SAFETY_SECTIONS: SafetySection[] = [
     points: [
       'Pay only when you are holding the item, or when you have collected it.',
       'Check the name and number on your screen before you press send. A sent mobile money payment is hard to get back.',
-      'Never share your mobile money PIN, your password or a code sent to your phone with anyone, even someone who says they work for a mobile network, a bank or ZedMarket.',
+      'Never share your mobile money PIN, your password or a code sent to your phone with anyone, even someone who says they work for a mobile network, a bank or YOUcart.',
       'Be careful with a message that says money was sent to you by mistake and asks you to send it back. Check your own balance on your own phone first.',
       'Keep the payment message as proof.',
     ],
@@ -26,7 +26,7 @@ export const SAFETY_SECTIONS: SafetySection[] = [
   {
     title: 'Chat and records',
     points: [
-      'Keep your messages in ZedMarket. If something goes wrong, the record helps us look into it.',
+      'Keep your messages in YOUcart. If something goes wrong, the record helps us look into it.',
       'Be careful if someone asks you to move to another app straight away, or sends a link to a page asking for your details.',
       'Block anyone who pressures you, and report them from the chat.',
     ],

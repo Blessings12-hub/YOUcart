@@ -44,8 +44,8 @@ export function activitySection(f: HubFacts): HubSection {
   const items: HubItem[] = [
     { key: 'notifications', title: 'Notifications', subtitle: 'Updates about your orders and account', href: at('/notifications'), badge: count(f.unreadNotifications, 'new') },
   ];
-  if (f.paymentsOn) items.push({ key: 'payments', title: 'Payments', subtitle: 'Payments made through ZedMarket', href: at('/payments') });
-  items.push({ key: 'announcements', title: 'News and announcements', subtitle: 'Notices from the ZedMarket team', href: at('/announcements') });
+  if (f.paymentsOn) items.push({ key: 'payments', title: 'Payments', subtitle: 'Payments made through YOUcart', href: at('/payments') });
+  items.push({ key: 'announcements', title: 'News and announcements', subtitle: 'Notices from the YOUcart team', href: at('/announcements') });
   items.push({ key: 'cases', title: 'Disputes, appeals and reports', subtitle: 'Where each of your cases stands', href: at('/account/cases') });
   return { key: 'activity', title: 'Activity', items };
 }
@@ -111,7 +111,7 @@ export function businessSection(f: HubFacts): HubSection | null {
   return { key: 'business', title: `Business centre: ${b.name}`, items };
 }
 
-export const SELL_NOTE = 'ZedMarket is a place to buy first. To sell, apply and our team will verify you. Selling tools appear here once you are approved.';
+export const SELL_NOTE = 'YOUcart is a place to buy first. To sell, apply and our team will verify you. Selling tools appear here once you are approved.';
 
 // Selling is opt-in. A buyer sees an invitation, not the tools. Business registration is separate from selling as a person.
 export function becomeSellerSection(f: HubFacts): HubSection | null {
@@ -131,7 +131,7 @@ export function becomeSellerSection(f: HubFacts): HubSection | null {
   }
   if (items.length === 0) return null;
   const buyerOnly = f.sellerStatus === 'none';
-  return { key: 'become-seller', title: buyerOnly ? 'Sell on ZedMarket' : 'Business', note: buyerOnly ? SELL_NOTE : undefined, items };
+  return { key: 'become-seller', title: buyerOnly ? 'Sell on YOUcart' : 'Business', note: buyerOnly ? SELL_NOTE : undefined, items };
 }
 
 export function settingsSection(): HubSection {
@@ -167,7 +167,7 @@ export function sellEntry(f: HubFacts): HubItem {
     return { key: 'sell-centre', title: 'Selling account', subtitle: 'See what happened and what you can still do', href, badge: f.sellerStatus };
   }
   const hint = f.sellerApplication ? APPLICATION_HINT[f.sellerApplication] : undefined;
-  return { key: 'sell-centre', title: 'Sell on ZedMarket', subtitle: hint?.subtitle ?? 'Apply to sell, or register a business', href, badge: hint?.badge };
+  return { key: 'sell-centre', title: 'Sell on YOUcart', subtitle: hint?.subtitle ?? 'Apply to sell, or register a business', href, badge: hint?.badge };
 }
 
 // The buyer's hub: activity, settings, one door to selling, then staff tools. No selling or business tools sit here.

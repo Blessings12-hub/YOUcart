@@ -256,7 +256,7 @@ export default function ListingScreen() {
         </View>
 
         <Notice>
-          Look at the item before you pay, and meet in a public place. Keep your messages in ZedMarket so there is a record if something goes wrong.
+          Look at the item before you pay, and meet in a public place. Keep your messages in YOUcart so there is a record if something goes wrong.
         </Notice>
 
         {isOwner ? (

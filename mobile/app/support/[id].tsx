@@ -74,7 +74,7 @@ export default function TicketScreen() {
 
       {messages.map((m) => (
         <View key={m.id} style={[styles.bubble, m.role === 'staff' ? styles.staff : styles.mine]}>
-          <Text style={styles.meta}>{m.role === 'staff' ? 'ZedMarket support' : 'You'} · {m.createdAt.slice(0, 16).replace('T', ' ')}</Text>
+          <Text style={styles.meta}>{m.role === 'staff' ? 'YOUcart support' : 'You'} · {m.createdAt.slice(0, 16).replace('T', ' ')}</Text>
           <Text style={styles.body}>{m.body}</Text>
         </View>
       ))}

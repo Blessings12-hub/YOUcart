@@ -55,7 +55,7 @@ test('staff tools only appear for staff', () => {
 
 test('the selling door says what is true for each person', () => {
   const entry = (f: HubFacts) => buildHub(f).flatMap((s) => s.items).find((i) => i.key === 'sell-centre')!;
-  assert.equal(entry(base).title, 'Sell on ZedMarket');
+  assert.equal(entry(base).title, 'Sell on YOUcart');
   assert.equal(entry({ ...base, sellerApplication: 'additional_information_required' }).badge, 'Action needed');
   const active = entry({ ...base, isSeller: true, sellerStatus: 'active', openRequestsToMe: 2, listings: { live: 2, waiting: 1, total: 3 } });
   assert.equal(active.title, 'Selling and business');

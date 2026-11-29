@@ -1,6 +1,6 @@
 # Backups and restoring
 
-ZedMarket keeps everything that matters in one Supabase project: the database (accounts, listings, orders, chats) and the file storage (photos and verification documents). If that project is lost or damaged, so is the marketplace. This page is the plan. Nothing here has been tried on the real project yet; **do a practice restore before you have real users.**
+YOUcart keeps everything that matters in one Supabase project: the database (accounts, listings, orders, chats) and the file storage (photos and verification documents). If that project is lost or damaged, so is the marketplace. This page is the plan. Nothing here has been tried on the real project yet; **do a practice restore before you have real users.**
 
 ## 1. What to switch on (Supabase dashboard)
 

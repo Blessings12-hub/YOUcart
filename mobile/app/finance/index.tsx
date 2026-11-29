@@ -76,7 +76,7 @@ export default function FinanceHome() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Text style={styles.title}>Finance</Text>
-      <Text style={styles.meta}>Last 30 days. ZedMarket records payments; it does not hold customer money.</Text>
+      <Text style={styles.meta}>Last 30 days. YOUcart records payments; it does not hold customer money.</Text>
       <View style={styles.grid}>
         {summary.map((s) => (
           <View key={s.label} style={styles.tile}>

@@ -3,7 +3,7 @@ export type WelcomeSlide = { title: string; body: string };
 
 export const WELCOME_SLIDES: WelcomeSlide[] = [
   { title: 'Find what you need', body: 'Browse items and services near you, save what you like, and message sellers. You can look around even before you sign in.' },
-  { title: 'Sellers are checked', body: 'ZedMarket is a place to buy first. Anyone who wants to sell is verified by our team, and verified sellers and shops carry a badge.' },
+  { title: 'Sellers are checked', body: 'YOUcart is a place to buy first. Anyone who wants to sell is verified by our team, and verified sellers and shops carry a badge.' },
   { title: 'Stay safe', body: 'Look at the item before you pay, meet in a public place and never share your PIN. Our safety page has the full list.' },
 ];
 

@@ -148,7 +148,7 @@ export function eventText(event: OrderEventKind, actorRole: 'buyer' | 'seller' |
         : actorRole === 'seller'
           ? 'The seller cancelled'
           : actorRole === 'staff'
-            ? 'Cancelled by ZedMarket support'
+            ? 'Cancelled by YOUcart support'
             : 'Cancelled because the listing is no longer available';
     case 'expired':
       return 'Expired because nobody acted in time';
@@ -161,7 +161,7 @@ export function eventText(event: OrderEventKind, actorRole: 'buyer' | 'seller' |
     case 'disputed':
       return actorRole === 'buyer' ? 'The buyer reported a problem' : 'The seller reported a problem';
     case 'settled_by_staff':
-      return 'Settled by ZedMarket support';
+      return 'Settled by YOUcart support';
   }
 }
 
@@ -185,10 +185,10 @@ export type Receipt = {
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZM', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 // Plain text for sharing or saving. It repeats what the database receipt says, including the
-// line that no payment was handled by ZedMarket.
+// line that no payment was handled by YOUcart.
 export function receiptText(r: Receipt): string {
   const lines = [
-    `ZedMarket receipt ${r.receipt_number}`,
+    `YOUcart receipt ${r.receipt_number}`,
     `Item: ${r.item}`,
     `Price: ${formatKwacha(Number(r.item_price_zmw))}`,
   ];

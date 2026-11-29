@@ -13,7 +13,7 @@ export function friendlyError(error: unknown): string {
   if (!message) return 'Something went wrong. Please try again.';
   // The database function the app asked for is not there (an update has not been applied yet).
   if (code === 'PGRST202' || code === '42883' || /could not find the function/i.test(message)) {
-    return 'This part of ZedMarket is being updated. Please try again in a few minutes.';
+    return 'This part of YOUcart is being updated. Please try again in a few minutes.';
   }
   if (/timed out|timeout|aborted/i.test(message)) {
     return 'The connection is slow right now. Please try again in a moment.';
@@ -22,7 +22,7 @@ export function friendlyError(error: unknown): string {
     return 'Check your internet connection and try again.';
   }
   if (/HTTP (502|503|504)|bad gateway|service unavailable|gateway time-?out/i.test(message)) {
-    return 'ZedMarket is busy or the network dropped. Please try again in a moment.';
+    return 'YOUcart is busy or the network dropped. Please try again in a moment.';
   }
   if (/row-level security|permission denied|jwt/i.test(message)) {
     return 'You do not have permission to do that.';

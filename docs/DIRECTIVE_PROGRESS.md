@@ -169,7 +169,7 @@ What already existed and is unchanged: reports, order disputes with evidence, an
 
 Migration `0013_payments.sql` (it replaces two empty placeholder tables from migrations 0002 and 0004, and refuses to run if they ever contain rows), tests in `supabase/tests/payments.sql`.
 
-**Design rule:** ZedMarket records payments, it does not hold money. There is no wallet. Whether this set-up, or any later one that holds funds, needs a licence is a question for a lawyer and the Bank of Zambia, and I cannot answer it.
+**Design rule:** YOUcart records payments, it does not hold money. There is no wallet. Whether this set-up, or any later one that holds funds, needs a licence is a question for a lawyer and the Bank of Zambia, and I cannot answer it.
 
 | Directive item | What exists | Tested |
 |---|---|---|
@@ -186,8 +186,8 @@ Migration `0013_payments.sql` (it replaces two empty placeholder tables from mig
 
 - Nothing can actually be paid yet. With no provider connected, a payment started in the app would only wait and time out, which is why it is switched off by default.
 - Provider webhooks (and checking their signatures) will need an Edge Function written for the chosen provider. I did not write a placeholder.
-- The receipt for a completed order still says ZedMarket did not take or confirm payment. That is accurate for payments made outside the app and cautious for payments made inside it. It should be reworded once payments are live.
-- Money does not move between ZedMarket and the seller. Settlement to sellers, fees, and tax are the provider contract's job and are not designed here.
+- The receipt for a completed order still says YOUcart did not take or confirm payment. That is accurate for payments made outside the app and cautious for payments made inside it. It should be reworded once payments are live.
+- Money does not move between YOUcart and the seller. Settlement to sellers, fees, and tax are the provider contract's job and are not designed here.
 - Finance staff can read other people's masked phone numbers and provider references. Staff role changes still need two people (tech admin), but nothing stops a finance person looking at payment records without a case.
 - Disputes and payments are not linked automatically: a dispute decision does not start a refund. Finance does that by hand.
 - Two payment attempts at the same instant for one order are stopped by a database rule, but I did not add a timed race test as I did for stock.
@@ -251,7 +251,7 @@ Database: migration `0011_business_hub.sql`. Tests: `supabase/tests/business_hub
 ### Known limits
 
 - **One buyer per listing at a time.** Module B reserves a whole listing for one confirmed order, so a business holding 5 of an item can still have only one confirmed order on that listing at once. Each completed order takes one unit off. Letting several buyers hold units at the same time needs the reservation table reworked, and the race tests redone.
-- Completed value is the listed price of completed orders. ZedMarket handles no payment, so it is not money received.
+- Completed value is the listed price of completed orders. YOUcart handles no payment, so it is not money received.
 - No owner transfer, and no "delete business" screen.
 - Staff are not limited to one branch: every member sees all of the business's orders and stock. Branch-limited staff would need changes to the order access rules.
 - Business profile edit (name, description, logo, address) uses the existing owner/manager table permission; there is no screen for it yet beyond creation.
@@ -264,14 +264,14 @@ Migration `0009_orders.sql`. It changes three things from earlier migrations on 
 
 | Item | What exists | Tested |
 |---|---|---|
-| Checkout | Choose collection or delivery, delivery address or landmark, note to the seller. Says plainly that nothing is charged and ZedMarket does not hold money. | Rules: database and unit tests. Screen: not run. |
+| Checkout | Choose collection or delivery, delivery address or landmark, note to the seller. Says plainly that nothing is charged and YOUcart does not hold money. | Rules: database and unit tests. Screen: not run. |
 | Stock control | Requests do not reserve an item. When the seller confirms one order, the item is reserved (one row per item, the primary key refuses a second) and every other open request for it is turned away. Reserved items leave browsing. Row locks keep simultaneous actions in order. | Database tests, plus `concurrency.sh`: many real connections acting at the same moment (confirm against confirm, ask against ask, cancel against confirm, mark sold against confirm, ask against confirm). |
 | Order expiry | Unanswered requests close after 48 hours and confirmed orders nobody hands over close after 7 days (starting values in `platform_settings`). A stale reservation is also released when the next buyer asks, so the schedule is not the only safeguard. | Database: yes. **The schedule itself is not set up** (see `docs/SCHEDULED_JOBS.md`). |
 | Seller confirm, decline, cancel | Server-side only. Business members can act for a business listing. | 108 combinations of person, step and state, checked against one table. |
 | Hand-over and confirmation | Seller marks collected or delivered; buyer confirms they have it. If the buyer says nothing and opens no dispute for 3 days after hand-over, the order completes by itself. | Database: yes |
 | Delivery fee | The seller states it when confirming (collection orders have none). It is shown on the order and the receipt. | Database: yes |
 | Event history | Every step is recorded by the database with who did it. Nobody can write or edit it from the app. | Database: yes |
-| Digital receipt | Available once completed. Records the item, price, fee and total agreed. It says that ZedMarket did not take, hold or confirm any payment. It is not proof of payment. | Database and unit tests |
+| Digital receipt | Available once completed. Records the item, price, fee and total agreed. It says that YOUcart did not take, hold or confirm any payment. It is not proof of payment. | Database and unit tests |
 | Dispute initiation | Unchanged rules, now recorded in the history, and a disputed order stops expiring or completing by itself. Support staff settle a disputed order as completed or cancelled (audited, two-factor). | Database: yes |
 | Item stops being for sale | A seller cannot pause or mark sold an item with a confirmed order. Removal by staff, or pausing with only open requests, closes the orders with a reason. | Database: yes |
 

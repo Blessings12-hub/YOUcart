@@ -1,27 +1,26 @@
 {
   "expo": {
-    "name": "ZedMarket",
+    "name": "YOUcart",
     "slug": "zedmarket",
-    "scheme": "zedmarket",
+    "scheme": "youcart",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.zedmarket.app",
+      "bundleIdentifier": "com.youcart.app",
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.zedmarket.app",
+      "package": "com.youcart.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1F5C41"
-      },
-      "googleServicesFile": "./google-services.json"
+        "backgroundColor": "#0B0B0C"
+      }
     },
     "web": {
       "bundler": "metro",
@@ -33,7 +32,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "ZedMarket needs your photos so you can add pictures to your listings.",
+          "photosPermission": "YOUcart needs your photos so you can add pictures to your listings.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -41,7 +40,7 @@
       [
         "expo-notifications",
         {
-          "color": "#1F5C41"
+          "color": "#E8731A"
         }
       ]
     ],
@@ -49,7 +48,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1F5C41"
+      "backgroundColor": "#FFF6EA"
     },
     "extra": {
       "router": {},

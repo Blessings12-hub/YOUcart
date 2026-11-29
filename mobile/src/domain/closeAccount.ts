@@ -16,7 +16,7 @@ export const SELLER_CLOSE: CloseCopy = {
   ],
   confirm: 'Yes, delete my selling account',
   keep: 'Keep my selling account',
-  done: 'Your selling account was closed. You can keep buying on ZedMarket, and your orders, reviews and records are kept.',
+  done: 'Your selling account was closed. You can keep buying on YOUcart, and your orders, reviews and records are kept.',
 };
 
 // A suspended seller can close the selling account instead of waiting. The record of the suspension is kept.
@@ -33,7 +33,7 @@ export const SELLER_CLOSE_SUSPENDED: CloseCopy = {
   ],
   confirm: 'Yes, close my selling account',
   keep: 'Keep it as it is',
-  done: 'Your selling account was closed. You can keep buying on ZedMarket, and your orders, reviews and records are kept.',
+  done: 'Your selling account was closed. You can keep buying on YOUcart, and your orders, reviews and records are kept.',
 };
 
 // A revoked seller can close too. Selling stays revoked: that was the team's decision and closing does not undo it.
@@ -50,7 +50,7 @@ export const SELLER_CLOSE_REVOKED: CloseCopy = {
   ],
   confirm: 'Yes, close my selling account',
   keep: 'Keep it as it is',
-  done: 'Your selling account was closed. Selling stays switched off. You can keep buying on ZedMarket.',
+  done: 'Your selling account was closed. Selling stays switched off. You can keep buying on YOUcart.',
 };
 
 export const BUSINESS_CLOSE: CloseCopy = {
@@ -68,11 +68,11 @@ export const BUSINESS_CLOSE: CloseCopy = {
   done: 'The business was deleted.',
 };
 
-// Deleting the whole ZedMarket account, for any buyer. The database refuses it while there are open orders and for staff.
+// Deleting the whole YOUcart account, for any buyer. The database refuses it while there are open orders and for staff.
 export const ACCOUNT_DELETE: CloseCopy = {
-  heading: 'Delete your ZedMarket account',
+  heading: 'Delete your YOUcart account',
   button: 'Delete my account',
-  intro: 'This removes your account from ZedMarket. It cannot be undone.',
+  intro: 'This removes your account from YOUcart. It cannot be undone.',
   points: [
     'Your name is replaced with "Deleted user", and your email, about line, saved items, saved searches and delivery addresses are removed.',
     'You are signed out everywhere and can no longer sign in with this email.',

@@ -16,7 +16,7 @@ import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
 // Step before an order exists: choose collection or delivery and send the request.
-// Nothing is charged here. ZedMarket does not take or hold payment.
+// Nothing is charged here. YOUcart does not take or hold payment.
 export default function Checkout() {
   const { listingId, quantity: quantityParam } = useLocalSearchParams<{ listingId: string; quantity?: string }>();
   const router = useRouter();
@@ -172,7 +172,7 @@ export default function Checkout() {
       </View>
 
       <Notice>
-        Nothing is charged here. You pay the seller directly. ZedMarket does not take or hold your money, so only pay when you
+        Nothing is charged here. You pay the seller directly. YOUcart does not take or hold your money, so only pay when you
         are happy with the item.
       </Notice>
 

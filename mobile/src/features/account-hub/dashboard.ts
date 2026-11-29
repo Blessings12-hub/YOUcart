@@ -94,7 +94,7 @@ export function sellingBanner(f: Pick<HubFacts, 'sellerStatus' | 'sellerApplicat
   const state = f.sellerApplication ? APPLICATION[f.sellerApplication] : undefined;
   return {
     title: 'Have something to sell?',
-    body: 'ZedMarket is a place to buy first. To sell, apply and our team will verify you. Selling tools appear once you are approved.',
+    body: 'YOUcart is a place to buy first. To sell, apply and our team will verify you. Selling tools appear once you are approved.',
     cta: state?.cta ?? 'Become a seller',
     badge: state?.badge,
     href: at('/verify/seller'),
