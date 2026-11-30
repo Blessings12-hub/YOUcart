@@ -38,6 +38,7 @@ import { listMyAddresses, loadPlaces, type SavedAddress } from '../../src/featur
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 import { showAlert } from '../../src/lib/dialog';
+import { HOUR, readSnapshot, writeSnapshot } from '../../src/lib/snapshot';
 
 type Rails = {
   promoted: ListingSummary[];
@@ -53,7 +54,7 @@ const safely = (p: Promise<ListingSummary[]>) => p.catch(() => [] as ListingSumm
 
 export default function BrowseScreen() {
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, userId } = useAuth();
   const signedIn = !!session;
 
   const [term, setTerm] = useState('');
@@ -92,6 +93,17 @@ export default function BrowseScreen() {
     return () => clearTimeout(timer);
   }, [term]);
 
+  // Only the plain, unfiltered feed is saved for next time.
+  const isDefaultFeed = debouncedTerm === '' && JSON.stringify(filters) === JSON.stringify(defaultFilters);
+
+  useEffect(() => {
+    let alive = true;
+    void readSnapshot<ListingSummary[]>(`feed.first.${province}`, 6 * HOUR).then((saved) => {
+      if (alive && saved) setItems((current) => (current.length === 0 ? saved : current));
+    });
+    return () => { alive = false; };
+  }, [province]);
+
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
       const request = ++latestRequest.current;
@@ -103,13 +115,14 @@ export default function BrowseScreen() {
         setItems((prev) => (replace ? rows : [...prev, ...rows]));
         setPage(nextPage);
         setFinished(rows.length < PAGE_SIZE);
+        if (replace && nextPage === 0 && isDefaultFeed) void writeSnapshot(`feed.first.${province}`, rows);
       } catch (e) {
         if (request === latestRequest.current) setError(friendlyError(e));
       } finally {
         if (request === latestRequest.current) setLoading(false);
       }
     },
-    [debouncedTerm, filters, province],
+    [debouncedTerm, filters, province, isDefaultFeed],
   );
 
   useEffect(() => {
@@ -125,8 +138,19 @@ export default function BrowseScreen() {
       signedIn ? safely(fetchRecommended()) : Promise.resolve([]),
       signedIn ? safely(fetchRecentlyViewed()) : Promise.resolve([]),
     ]);
-    setRails({ promoted, featured, trending, recommended, recent });
-  }, [signedIn]);
+    const next = { promoted, featured, trending, recommended, recent };
+    setRails(next);
+    if (Object.values(next).some((r) => r.length > 0)) void writeSnapshot(`rails.${userId ?? 'guest'}`, next);
+  }, [signedIn, userId]);
+
+  // Show the rows from last time straight away; they are replaced as soon as fresh ones arrive.
+  useEffect(() => {
+    let alive = true;
+    void readSnapshot<Rails>(`rails.${userId ?? 'guest'}`, 6 * HOUR).then((saved) => {
+      if (alive && saved) setRails((current) => (Object.values(current).every((r) => r.length === 0) ? saved : current));
+    });
+    return () => { alive = false; };
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {

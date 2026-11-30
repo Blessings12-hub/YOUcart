@@ -6,6 +6,7 @@ import { parsePrice } from '../../domain/money';
 import { cleanSearchTerm } from '../../domain/search';
 import { supabase } from '../../lib/supabase';
 import { readPhoto, uploadObject } from '../../lib/storage';
+import { DAY, readSnapshot, writeSnapshot } from '../../lib/snapshot';
 import { isMissingFunction } from './area';
 import type {
   Category,
@@ -67,16 +68,32 @@ function toSummary(row: RawListing): ListingSummary {
 
 let referenceCache: Promise<{ categories: Category[]; locations: Location[] }> | null = null;
 
+type Reference = { categories: Category[]; locations: Location[] };
+
+async function fetchReference(): Promise<Reference> {
+  const [categories, locations] = await Promise.all([
+    supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
+    supabase.from('locations').select('id, town, area').order('area', { nullsFirst: true }),
+  ]);
+  if (categories.error) throw categories.error;
+  if (locations.error) throw locations.error;
+  const fresh = { categories: categories.data as Category[], locations: locations.data as Location[] };
+  void writeSnapshot('reference', fresh);
+  return fresh;
+}
+
+// Categories and places hardly ever change. The copy saved on the phone is used at once (no waiting on the network)
+// and a fresh copy is fetched quietly for next time. The very first time, it loads normally.
 export function loadReferenceData() {
   if (!referenceCache) {
-    referenceCache = Promise.all([
-      supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
-      supabase.from('locations').select('id, town, area').order('area', { nullsFirst: true }),
-    ]).then(([categories, locations]) => {
-      if (categories.error) throw categories.error;
-      if (locations.error) throw locations.error;
-      return { categories: categories.data as Category[], locations: locations.data as Location[] };
-    });
+    referenceCache = (async () => {
+      const saved = await readSnapshot<Reference>('reference', 7 * DAY);
+      if (saved && saved.categories.length > 0) {
+        void fetchReference().catch(() => undefined);
+        return saved;
+      }
+      return fetchReference();
+    })();
     referenceCache.catch(() => {
       referenceCache = null;
     });

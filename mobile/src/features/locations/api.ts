@@ -1,15 +1,26 @@
 import type { AddressKind, Coverage, CoverageLevel, Place } from '../../domain/locations';
+import { DAY, readSnapshot, writeSnapshot } from '../../lib/snapshot';
 import { supabase } from '../../lib/supabase';
 
 let placesCache: Promise<Place[]> | null = null;
 
 // The list of places is small and rarely changes, so it is fetched once per app start.
+async function fetchPlaces(): Promise<Place[]> {
+  const { data, error } = await supabase.from('locations').select('id, province, district, town, area').order('town').order('area', { nullsFirst: true });
+  if (error) throw error;
+  void writeSnapshot('places', data);
+  return data as Place[];
+}
+
 export function loadPlaces(): Promise<Place[]> {
   if (!placesCache) {
     placesCache = (async () => {
-      const { data, error } = await supabase.from('locations').select('id, province, district, town, area').order('town').order('area', { nullsFirst: true });
-      if (error) throw error;
-      return data as Place[];
+      const saved = await readSnapshot<Place[]>('places', 7 * DAY);
+      if (saved && saved.length > 0) {
+        void fetchPlaces().catch(() => undefined);
+        return saved;
+      }
+      return fetchPlaces();
     })();
     placesCache.catch(() => {
       placesCache = null;
