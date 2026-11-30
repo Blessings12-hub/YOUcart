@@ -12,6 +12,7 @@ import { readWelcomeSeen, welcomeSeenNow } from '../src/lib/welcomeSeen';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { isPublicRoute } from '../src/domain/routes';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
+import { SplashOverlay } from '../src/components/SplashOverlay';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
 
@@ -226,6 +227,7 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="dark" />
       <AuthGate />
+      <SplashOverlay />
     </AuthProvider>
   );
 }
