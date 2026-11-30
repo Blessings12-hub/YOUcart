@@ -129,6 +129,8 @@ select public.delivery_cancel(zm_test.live_delivery(), 'Rider unavailable');
 
 -- ===== Promoted listings =====
 select zm_test.act_as_admin();
+-- Promotion is switched off by default (0042/0044); these tests need it on.
+update public.platform_settings set value = '1' where key = 'promotion.enabled';
 update public.listings set status = 'draft' where title <> 'Table';
 insert into public.listing_images (listing_id, storage_path, position)
   select id, 'x/y.jpg', 0 from public.listings where title = 'Table';

@@ -16,7 +16,7 @@ Release 1 (the marketplace) is written. Release 2 and 3 exist only as database t
 
 ```
 supabase/
-  migrations/   run in order, 0001 to 0041
+  migrations/   run in order, 0001 to 0044
   tests/        rls_policies.sql, trust_flows.sql, marketplace.sql, orders.sql, user_trust.sql, business_hub.sql, notifications.sql, payments.sql, support.sql, staff_voting.sql, analytics.sql, account_hub.sql, locations.sql, province_towns.sql: tests that roll themselves back
 mobile/
   app/          screens (Expo Router)
@@ -71,3 +71,6 @@ Listed in full in the tracker. The main ones: the real prohibited-goods list, th
 - Drivers' details and live location come only from a provider, are shown only while a delivery is active, and are deleted on a schedule.
 - No ETA is shown unless a source supplied it, and it is labelled an estimate.
 - Secrets stay on the server. The app only has the public anon key.
+
+
+Money and delivery features are built but switched off: see docs/MONEY_AND_DELIVERY_SWITCHES.md.

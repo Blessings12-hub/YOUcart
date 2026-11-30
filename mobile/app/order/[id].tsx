@@ -5,6 +5,8 @@ import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 're
 import { useAuth } from '../../src/auth/AuthProvider';
 import { SharePickup } from '../../src/components/SharePickup';
 import { OwnDeliveryCard } from '../../src/features/delivery/OwnDeliveryCard';
+import { TrackingCard } from '../../src/features/delivery/TrackingCard';
+import { FeeCard } from '../../src/features/switches/FeeCard';
 import { DeliverToCard } from '../../src/features/orders/DeliverToCard';
 import { deliverTo } from '../../src/features/orders/deliverTo';
 import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
@@ -238,6 +240,8 @@ export default function OrderScreen() {
       {order.fulfilment === 'delivery' && (role === 'buyer' || role === 'seller') ? (
         <OwnDeliveryCard orderId={order.id} role={role} canStart={order.status === 'confirmed' && !order.handedOverAt} onChanged={load} />
       ) : null}
+      {order.fulfilment === 'delivery' && (role === 'buyer' || role === 'seller') ? <TrackingCard orderId={order.id} /> : null}
+      {role === 'buyer' || role === 'seller' ? <FeeCard orderId={order.id} role={role} /> : null}
       {role === 'buyer' && payOn && canStartPayment(order.status, 'buyer', orderPayments) ? (
         <Button title="Pay with mobile money" onPress={() => router.push(`/pay/${order.id}`)} />
       ) : null}

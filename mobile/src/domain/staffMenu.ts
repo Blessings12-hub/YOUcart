@@ -34,11 +34,13 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     title: 'Finance',
     items: [
       { key: 'finance', title: 'Payments and refunds', note: 'Reconcile payments, request and decide refunds', href: '/finance', allowed: canSeeFinance },
+      { key: 'money', title: 'Campaigns, plans and fees', note: 'Advertising campaigns, seller plans, commission and service fees owed', href: '/admin/money', allowed: (r) => canSeeFinance(r) || canModerate(r) },
     ],
   },
   {
     title: 'Platform',
     items: [
+      { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },
       { key: 'health', title: 'App health', note: 'Crashes, late tickets and stuck queues in one place', href: '/admin/health', allowed: canManageTeam },
       { key: 'stats', title: 'Statistics', note: 'Platform numbers', href: '/admin/stats', allowed: (r) => canSeeFinance(r) || canReadTrust(r) || canManageTeam(r) },
       { key: 'team', title: 'Staff team', note: 'Who has which staff role', href: '/admin/team', allowed: canManageTeam },

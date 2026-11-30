@@ -13,11 +13,13 @@ import { friendlyError } from '../../../src/lib/errors';
 import { listingImageUrl } from '../../../src/lib/supabase';
 import { colors, radius, spacing } from '../../../src/theme';
 import { SellerGate } from '../../../src/components/SellerGate';
+import { useFlags } from '../../../src/features/switches/useFlags';
 
 function SellerListing() {
   const router = useRouter();
   const { id, business } = useLocalSearchParams<{ id: string; business?: string }>();
   const biz = business ? String(business) : null;
+  const flags = useFlags();
   const [item, setItem] = useState<TrackedListing | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -72,7 +74,7 @@ function SellerListing() {
       <Notice tone={st.tone === 'bad' ? 'error' : st.tone === 'wait' ? 'warning' : 'info'}>{st.next}</Notice>
       {item.moderation === 'rejected' && item.note ? <Text style={styles.err}>{`Reason: ${item.note}`}</Text> : null}
       {item.moderation === 'rejected' ? <Button title="Appeal this decision" variant="secondary" onPress={() => router.push({ pathname: '/appeal', params: { targetType: 'listing', targetId: item.id } })} /> : null}
-      {item.status === 'active' && item.moderation === 'approved' ? <Button title="Promote this listing" variant="secondary" onPress={() => router.push(`/promote/${item.id}`)} /> : null}
+      {flags['promotion.enabled'] && item.status === 'active' && item.moderation === 'approved' ? <Button title="Promote this listing" variant="secondary" onPress={() => router.push(`/promote/${item.id}`)} /> : null}
       <Button title="View listing" variant="secondary" onPress={() => router.push(`/listing/${item.id}`)} />
 
       <SectionTitle>Status history</SectionTitle>
