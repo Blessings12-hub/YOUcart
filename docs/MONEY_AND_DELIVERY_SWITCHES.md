@@ -1,0 +1,50 @@
+# Money and delivery switches
+
+Everything that earns money or moves a delivery is built, tested and **switched off**. Nothing is charged and nothing is tracked until you turn a switch on.
+Turn switches on in the app: Staff tools, then "Money and delivery switches" (only the tech admin sees it). Every change needs a reason and is written to the audit log.
+
+## The switches, and what you must decide before turning each on
+
+| Switch | What it does | You must first |
+|---|---|---|
+| Payments | Mobile money payment in the app (code from earlier work, migration 0013) | Get an MTN MoMo and/or Airtel Money business account and their technical details. Get legal advice. |
+| Live delivery tracking | Buyer sees the rider's last location, with an "Open in Maps" button | Know who sends the locations (see "Delivery" below) |
+| Delivery partner | Seller asks for a partner delivery; the partner's server reports progress | Talk to your friend: how they report status, their fees, how they get paid |
+| Seller commission | Records a commission owed by the seller when an order completes | Decide the percentage (you plan 3 to 5) and how you collect it |
+| Buyer service fee | Adds a service fee to what the buyer pays | Decide the amount, and ask an accountant how it must be described and taxed |
+| Paid promotion | Promoted row on the home page (hand-approved, from migration 0040) | Decide the price |
+| Advertising campaigns | Sellers and businesses ask you to advertise for them | Decide a price list and who does the work |
+| Seller plans (my suggestion) | Monthly plan with perks | Decide plan names, prices and what each includes |
+
+## How each income stream works
+
+1. **Commission.** Percentage of the **item price** only (not delivery). Placeholder is 4%. It is fixed on the order when the seller confirms, so changing the percentage later never changes an agreed order. It is written to the ledger when the order is completed.
+2. **Ads.** Two kinds. (a) Promoted listings appear in the Promoted row on the home page. (b) Campaigns: a seller or business describes what to advertise, staff reply with a price, the seller accepts, staff start it after being paid.
+3. **Buyer service fee (your "tax").** Placeholder is 2% of the item price, between K0 and K50. Shown to the buyer as a separate line before they agree. Fixed when the seller confirms. I called it a service fee, not a tax: whether it is legally a fee or a tax is for an accountant or lawyer in Zambia to say. I am not able to confirm that.
+4. **Suggested fourth stream: seller plans.** A monthly plan (for example Business Plus) with perks. The perks are only text for now; nothing else in the app changes for a subscriber until you decide what each perk really does. Other ideas I did not build: a share of the delivery fee, a "featured shop" banner, paid extra photo slots.
+
+## What is recorded, and what is not
+
+Every amount owed or paid goes into one **ledger** (staff see it in "Campaigns, plans and fees"). The ledger **records**; it does not move money. Until mobile money is connected, staff type the payment reference (for example the MTN or Airtel transaction code) when they mark something collected. Staff cannot settle their own entries.
+
+## Delivery
+
+* Today: delivery by the seller's own rider with a 4 digit PIN (migration 0039). This keeps working.
+* Live tracking: the database and the buyer screen are ready. The **sender** is not: the phone app does not yet send GPS points, because that needs a location library and a rider screen, and the right design depends on your partner. Options: the partner's server sends points to `delivery_track_push_partner`, or we add a rider mode in this app later.
+* Partner delivery: `delivery_partner_request` (seller) and `delivery_partner_update` / `delivery_partner_eta` / `delivery_track_push_partner` (the partner's server, using the service key). These are a neutral shape. I do not know your friend's real system, so adapt it once you know.
+* The buyer's PIN is still the proof of delivery, including for partners.
+* Location points are only readable through `delivery_track_view` and are deleted by `delivery_locations_purge` (call it daily; keeps 7 days).
+* The map is an "Open in Maps" link to the phone's own maps app. A map inside the app would need a maps key and more setup.
+
+## Before you switch anything on (checklist)
+
+1. Run migrations 0042, 0043 and 0044 on Supabase (after 0038 to 0041 if not yet done).
+2. Mobile money: no provider code exists yet. Do not switch Payments on until it is connected and tested with small real amounts.
+3. Decide the numbers in "Prices and percentages" on the switches screen.
+4. Ask an accountant or lawyer about commission, the buyer fee, and any VAT or turnover tax on your income. I am not a lawyer or accountant and could be wrong about Zambian rules.
+5. Update your terms and privacy text to describe fees and location sharing before turning them on.
+6. Test each switch on a test account first.
+
+## Not tested
+
+All of this was tested in the database and with unit tests. It has not been run on a real phone, with a real rider, or with real mobile money.

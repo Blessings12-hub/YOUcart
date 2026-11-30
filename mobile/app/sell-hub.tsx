@@ -9,12 +9,14 @@ import { AccountSection, AccountTypeSwitcher, BusinessSummary, HubSkeleton, Sell
 import { sellingBanner } from '../src/features/account-hub/dashboard';
 import { buildSellCentre, validContext, type HubFacts, type HubItem } from '../src/features/account-hub/hub';
 import { setSellingAccess } from '../src/features/seller/status';
+import { useFlags } from '../src/features/switches/useFlags';
 import { friendlyError } from '../src/lib/errors';
 import { colors, spacing } from '../src/theme';
 
 // Everything about selling and businesses, kept off the buyer's hub. A buyer sees an invitation; an approved seller sees
 // their tools; a business member sees the business centre. The database still decides what anyone may do.
 export default function SellHub() {
+  const flags = useFlags();
   const router = useRouter();
   const { userId } = useAuth();
   const [facts, setFacts] = useState<Omit<HubFacts, 'context'> | null>(null);
@@ -72,6 +74,9 @@ export default function SellHub() {
           <AccountSection section={section} onOpen={open} />
         </View>
       ))}
+      {flags['promotion.enabled'] || flags['ads.campaigns.enabled'] || flags['plans.enabled'] || flags['fees.commission.enabled'] ? (
+        <Button title="Grow your sales and see your fees" variant="secondary" onPress={() => router.push('/growth' as never)} />
+      ) : null}
       {sections.length === 0 && !banner ? <Notice>Nothing to show here yet.</Notice> : null}
     </ScrollView>
   );
