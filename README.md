@@ -16,7 +16,7 @@ Release 1 (the marketplace) is written. Release 2 and 3 exist only as database t
 
 ```
 supabase/
-  migrations/   run in order, 0001 to 0045
+  migrations/   run in order, 0001 to 0046
   tests/        rls_policies.sql, trust_flows.sql, marketplace.sql, orders.sql, user_trust.sql, business_hub.sql, notifications.sql, payments.sql, support.sql, staff_voting.sql, analytics.sql, account_hub.sql, locations.sql, province_towns.sql: tests that roll themselves back
 mobile/
   app/          screens (Expo Router)

@@ -14,6 +14,7 @@ Turn switches on in the app: Staff tools, then "Money and delivery switches" (on
 | Buyer service fee | Adds a service fee to what the buyer pays | Decide the amount, and ask an accountant how it must be described and taxed |
 | Paid promotion | Promoted row on the home page (hand-approved, from migration 0040) | Decide the price |
 | Advertising campaigns | Sellers and businesses ask you to advertise for them | Decide a price list and who does the work |
+| Sign in with phone number (SMS code) | "Use my phone number" option on the sign-in screen | Set up an SMS company in Supabase, accept a price per SMS, keep CAPTCHA and rate limits on (see below) |
 | Seller plans (my suggestion) | Monthly plan with perks | Decide plan names, prices and what each includes |
 
 ## How each income stream works
@@ -48,3 +49,7 @@ Every amount owed or paid goes into one **ledger** (staff see it in "Campaigns, 
 ## Not tested
 
 All of this was tested in the database and with unit tests. It has not been run on a real phone, with a real rider, or with real mobile money.
+
+## Phone sign-in (SMS code) setup
+
+The app side is built and hidden. To use it: (1) in Supabase go to Authentication, then Sign In / Providers, then Phone, and connect an SMS company (Supabase supports Twilio, MessageBird, Vonage and Textlocal); (2) turn on CAPTCHA and keep the rate limits; (3) test with Supabase "test phone numbers" first, which send no real SMS; (4) only then turn the switch on. Twilio's published price for an SMS to Zambia was about $0.39 per message when I checked, which is high: get quotes first, and verify prices yourself because they change. Email sign-in stays free and always works.
