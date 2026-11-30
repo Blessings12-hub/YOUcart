@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -22,6 +22,7 @@ import { watchNotifications, countUnreadNotifications } from '../../src/features
 import { disablePushForThisPhone } from '../../src/features/notifications/push';
 import { setSellingAccess } from '../../src/features/seller/status';
 import { friendlyError } from '../../src/lib/errors';
+import { HOUR, readSnapshot, writeSnapshot } from '../../src/lib/snapshot';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
 
@@ -46,9 +47,23 @@ export default function AccountHub() {
       // Tell the bottom bar and the selling screens what the team has decided about this person.
       setSellingAccess({ status: hub.facts.sellerStatus, hasBusiness: hub.facts.businesses.length > 0 });
       setError('');
+      void writeSnapshot(`hub.${userId}`, hub);
     } catch (e) {
       setError(friendlyError(e));
     }
+  }, [userId]);
+
+  // Show the hub as it was last time at once, then refresh it. Nothing to wait for on a slow connection.
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    void readSnapshot<Awaited<ReturnType<typeof fetchHub>>>(`hub.${userId}`, 12 * HOUR).then((saved) => {
+      if (!alive || !saved) return;
+      setProfile((p) => p ?? saved.profile);
+      setFacts((f) => f ?? saved.facts);
+      setOrders((o) => (o.length === 0 ? saved.orders : o));
+    });
+    return () => { alive = false; };
   }, [userId]);
 
   useFocusEffect(

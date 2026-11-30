@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { clearSnapshots } from '../lib/snapshot';
 import { supabase } from '../lib/supabase';
 
 type AuthState = {
@@ -61,7 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Listen for authentication changes.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Saved copies of someone's screens must not stay on the phone after they sign out.
+      if (event === 'SIGNED_OUT') void clearSnapshots();
       if (mounted) {
         setSession(nextSession);
       }

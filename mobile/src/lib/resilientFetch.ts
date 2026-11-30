@@ -14,13 +14,13 @@ export type ResilientOptions = {
 };
 
 const DEFAULTS: Required<ResilientOptions> = {
-  timeoutMs: 20000,
+  timeoutMs: 12000,
   retries: 3,
   baseDelayMs: 600,
 };
 
 // Database functions that only read. Anything not listed here is treated as a write and is not repeated.
-const READ_RPC = /\/rest\/v1\/rpc\/(search_|featured_|trending_|nearby_|recommended_|recently_|payments_enabled|unread_|seller_agreement_current|seller_application_mine|my_|support_categories)/;
+const READ_RPC = /\/rest\/v1\/rpc\/(search_|featured_|trending_|promoted_|nearby_|recommended_|recently_|payments_enabled|feature_flags|order_fee_quote|delivery_track_view|seller_plans_list|unread_|seller_agreement_current|seller_application_mine|my_|support_categories)/;
 
 export function isSafeToRepeat(method: string, url: string): boolean {
   const m = method.toUpperCase();
@@ -65,7 +65,7 @@ export function createResilientFetch(options: ResilientOptions = {}, baseFetch: 
         callerSignal.addEventListener('abort', onCallerAbort);
       }
       // Uploads need longer than reads.
-      const limit = /\/storage\/v1\/object\//.test(url) && method.toUpperCase() !== 'GET' ? cfg.timeoutMs * 3 : cfg.timeoutMs;
+      const limit = /\/storage\/v1\/object\//.test(url) && method.toUpperCase() !== 'GET' ? cfg.timeoutMs * 5 : cfg.timeoutMs;
       const timer = setTimeout(() => controller.abort(), limit);
 
       try {
