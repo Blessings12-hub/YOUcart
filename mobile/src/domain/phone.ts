@@ -1,0 +1,32 @@
+// Phone sign-in helpers for Zambian numbers. Nothing here sends anything: it only cleans up what the person typed.
+
+// Accepts 0977123456, 977123456, 260977123456, +260 977 123 456, 097-712-3456. Returns +260977123456.
+// A Zambian mobile number has 9 digits after the country code 260, starting with 7 or 9 (MTN, Airtel, Zamtel).
+export function normalizeZambianNumber(input: string): { phone: string } | { error: string } {
+  let digits = input.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) digits = digits.slice(1);
+  else if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('260')) digits = digits.slice(3);
+  else if (digits.startsWith('0')) digits = digits.slice(1);
+  if (!/^\d+$/.test(digits)) return { error: 'Type your phone number using digits only.' };
+  if (digits.length !== 9) return { error: 'A Zambian mobile number has 9 digits after the 0, for example 0977 123 456.' };
+  if (!/^[79]/.test(digits)) return { error: 'Mobile numbers start with 07 or 09, for example 0977 123 456.' };
+  return { phone: `+260${digits}` };
+}
+
+export function maskPhone(phone: string): string {
+  return phone.length < 8 ? phone : `${phone.slice(0, 6)}***${phone.slice(-3)}`;
+}
+
+// The code is digits only. Supabase sends 6 digits by default; accept 6 to 8 in case that setting changes.
+export function parseOtp(input: string): { code: string } | { error: string } {
+  const code = input.replace(/\s/g, '');
+  if (!/^\d{6,8}$/.test(code)) return { error: 'Type the code from the text message (6 digits).' };
+  return { code };
+}
+
+export const OTP_RESEND_SECONDS = 60;
+
+export function resendWait(sentAt: number, now: number = Date.now()): number {
+  return Math.max(0, OTP_RESEND_SECONDS - Math.floor((now - sentAt) / 1000));
+}

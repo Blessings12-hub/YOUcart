@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
+import { useFlags } from '../../src/features/switches/useFlags';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
 
 export default function SignIn() {
+  const flags = useFlags();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,7 @@ export default function SignIn() {
 
           <Button title="Sign in" onPress={signIn} loading={busy} />
           <Button title="Forgot password" variant="secondary" onPress={forgotPassword} />
+          {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Use my phone number instead</Link> : null}
 
           <Text style={styles.footer}>
             New here? <Link href="/sign-up" style={styles.link}>Create an account</Link>
