@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { maskPhone, normalizeZambianNumber, parseOtp, resendWait } from './phone';
+import { formatLocalNumber, maskPhone, normalizeZambianNumber, parseOtp, phoneForSave, resendWait } from './phone';
 
 test('Zambian numbers are turned into +260 form', () => {
   for (const input of ['0977123456', '977123456', '260977123456', '+260 977 123 456', '097-712-3456', '00260977123456']) {
@@ -32,4 +32,17 @@ test('resend waits 60 seconds', () => {
   assert.equal(resendWait(1000, 1000), 60);
   assert.equal(resendWait(1000, 31000), 30);
   assert.equal(resendWait(1000, 90000), 0);
+});
+
+test('numbers are shown the way people write them', () => {
+  assert.equal(formatLocalNumber('+260977123456'), '0977 123 456');
+  assert.equal(formatLocalNumber('not a number'), 'not a number');
+});
+
+test('the profile phone box: empty removes, good numbers are cleaned, bad ones explain', () => {
+  assert.deepEqual(phoneForSave(''), { phone: null });
+  assert.deepEqual(phoneForSave('   '), { phone: null });
+  assert.deepEqual(phoneForSave('0977 123 456'), { phone: '+260977123456' });
+  assert.ok('error' in phoneForSave('12345'));
+  assert.ok('error' in phoneForSave('0577123456'));
 });

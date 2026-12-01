@@ -14,6 +14,19 @@ export function normalizeZambianNumber(input: string): { phone: string } | { err
   return { phone: `+260${digits}` };
 }
 
+// +260977123456 -> 0977 123 456, the way people write it. Anything that is not a Zambian number is returned as it is.
+export function formatLocalNumber(phone: string): string {
+  const m = /^\+260([79]\d{2})(\d{3})(\d{3})$/.exec(phone);
+  return m ? `0${m[1]} ${m[2]} ${m[3]}` : phone;
+}
+
+// What the profile screen does with the phone box: empty means "remove it", otherwise clean it up or explain the problem.
+export function phoneForSave(input: string): { phone: string | null } | { error: string } {
+  if (input.trim() === '') return { phone: null };
+  const r = normalizeZambianNumber(input);
+  return 'error' in r ? r : { phone: r.phone };
+}
+
 export function maskPhone(phone: string): string {
   return phone.length < 8 ? phone : `${phone.slice(0, 6)}***${phone.slice(-3)}`;
 }

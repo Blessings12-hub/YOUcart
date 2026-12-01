@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
@@ -22,28 +22,55 @@ export default function Helpdesk() {
   const [view, setView] = useState('all');
   const [overdue, setOverdue] = useState(false);
   const [search, setSearch] = useState('');
+  const [typed, setTyped] = useState('');
   const [rows, setRows] = useState<QueueRow[]>([]);
   const [overview, setOverview] = useState<{ metric: string; value: number | null }[]>([]);
   const [error, setError] = useState('');
+  const [listing, setListing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const ready = useRef(false);
 
-  const load = useCallback(async () => {
+  // The search box waits for a short pause in typing, so one request is made instead of one per letter.
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(typed.trim()), 400);
+    return () => clearTimeout(t);
+  }, [typed]);
+
+  // Who you are and whether two-factor is done: asked once when the screen opens.
+  const loadAccess = useCallback(async () => {
     if (!userId) return;
     try {
       const [myRoles, level] = await Promise.all([fetchMyRoles(userId), fetchAssurance()]);
       setRoles(myRoles);
-      const ok = level.currentLevel === 'aal2';
-      setTwoFactor(ok);
-      if (canWorkTickets(myRoles) && ok) {
-        const [q, o] = await Promise.all([fetchQueue(null, view, overdue, search), fetchOverview(30)]);
-        setRows(q);
-        setOverview(o);
-      }
+      setTwoFactor(level.currentLevel === 'aal2');
+      ready.current = canWorkTickets(myRoles) && level.currentLevel === 'aal2';
       setError('');
     } catch (e) {
       setError(friendlyError(e));
     }
-  }, [userId, view, overdue, search]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  }, [userId]);
+
+  // The ticket list and the numbers: asked again whenever the filter or the search changes.
+  const loadQueue = useCallback(async () => {
+    if (!ready.current) return;
+    setListing(true);
+    try {
+      const [q, o] = await Promise.all([fetchQueue(null, view, overdue, search), fetchOverview(30)]);
+      setRows(q);
+      setOverview(o);
+      setError('');
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setListing(false);
+    }
+  }, [view, overdue, search]);
+
+  // Keep the newest loadQueue in a box so a filter change does not ask "who are you" again.
+  const queueRef = useRef(loadQueue);
+  queueRef.current = loadQueue;
+  useFocusEffect(useCallback(() => { void loadAccess().then(() => queueRef.current()); }, [loadAccess]));
+  useEffect(() => { void loadQueue(); }, [loadQueue]);
 
   if (!roles && !error) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
   if (!roles || !canWorkTickets(roles)) {
@@ -59,7 +86,12 @@ export default function Helpdesk() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadAccess().then(() => loadQueue()).finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
+    >
       {error ? <Notice tone="error">{error}</Notice> : null}
       <View style={styles.grid}>
         {SHOWN.map((k) => {
@@ -79,8 +111,9 @@ export default function Helpdesk() {
         {VIEWS.map((v) => <Chip key={v.key} label={v.label} selected={view === v.key && !overdue} onPress={() => { setOverdue(false); setView(v.key); }} />)}
         <Chip label="Late" selected={overdue} onPress={() => { setView('all'); setOverdue(true); }} />
       </ScrollView>
-      <Field label="Search by reference or title" value={search} onChangeText={setSearch} autoCapitalize="characters" />
-      {rows.length === 0 ? <Text style={styles.meta}>Nothing matches.</Text> : null}
+      <Field label="Search by reference or title" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
+      {listing ? <ActivityIndicator color={colors.primary} /> : null}
+      {!listing && rows.length === 0 ? <Text style={styles.meta}>{search ? 'Nothing matches that search.' : 'No tickets here. Nice and quiet.'}</Text> : null}
       {rows.map((r) => (
         <Pressable key={r.id} style={[styles.card, r.status === 'escalated' && styles.flag]} onPress={() => router.push(`/helpdesk/ticket/${r.id}`)} accessibilityRole="button">
           <Text style={styles.rowTitle}>{r.ref} · {r.subject}</Text>

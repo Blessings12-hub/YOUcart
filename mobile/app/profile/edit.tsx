@@ -5,7 +5,8 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Field, Notice } from '../../src/components/ui';
-import { avatarUrl, changeAvatar, fetchHub, saveProfile } from '../../src/features/account-hub/api';
+import { avatarUrl, changeAvatar, fetchHub, fetchMyPhone, saveMyPhone, saveProfile } from '../../src/features/account-hub/api';
+import { formatLocalNumber, phoneForSave } from '../../src/domain/phone';
 import { profileProblem } from '../../src/features/account-hub/hub';
 import { deliveryLong, pickDeliveryAddress } from '../../src/features/listings/area';
 import { listMyAddresses, loadPlaces } from '../../src/features/locations/api';
@@ -17,6 +18,8 @@ export default function EditProfile() {
   const { userId } = useAuth();
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
+  const [phone, setPhone] = useState('');
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -44,15 +47,22 @@ export default function EditProfile() {
       .then((h) => { setName(h.profile.displayName); setBio(h.profile.bio); setAvatar(h.profile.avatarPath); })
       .catch((e) => setError(friendlyError(e)))
       .finally(() => setLoading(false));
+    // The phone number loads on its own, so a problem there never blocks the rest of the page.
+    fetchMyPhone()
+      .then((p) => { setSavedPhone(p); setPhone(p ? formatLocalNumber(p) : ''); })
+      .catch(() => undefined);
   }, [userId]);
 
   async function save() {
     if (!userId) return;
     const problem = profileProblem(name, bio);
     if (problem) { setError(problem); setDone(''); return; }
+    const contact = phoneForSave(phone);
+    if ('error' in contact) { setError(contact.error); setDone(''); return; }
     setBusy(true); setError(''); setDone('');
     try {
       await saveProfile(userId, name, bio);
+      if (contact.phone !== savedPhone) await saveMyPhone(contact.phone);
       setDone('Saved.');
       router.back();
     } catch (e) {
@@ -87,6 +97,16 @@ export default function EditProfile() {
       </View>
       <Field label="Name shown to others" value={name} onChangeText={setName} maxLength={60} autoCapitalize="words" />
       <Field label="About you (optional)" value={bio} onChangeText={setBio} maxLength={500} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+      <Field
+        label="Phone number (optional)"
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        maxLength={20}
+        placeholder="0977 123 456"
+      />
+      <Text style={styles.hint}>Kept private. It is not shown on your profile or to buyers and sellers. We do not send anything to it yet. Leave it empty to remove it.</Text>
       <View style={styles.locationCard}>
         <Text style={styles.locationTitle}>Delivery location</Text>
         <Text style={styles.locationLine}>{location ?? 'Not set yet'}</Text>

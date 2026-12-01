@@ -100,6 +100,18 @@ export async function saveProfile(userId: string, displayName: string, bio: stri
   if (error) throw error;
 }
 
+// The private phone number the person typed in. Only they can read it. Nothing is sent to it.
+export async function fetchMyPhone(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('my_phone');
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+export async function saveMyPhone(phone: string | null): Promise<string | null> {
+  const { data, error } = await supabase.rpc('set_my_phone', { p_phone: phone });
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
 // Pick a photo, upload it into the person's own folder in the public avatars bucket, and point the profile at it.
 export async function changeAvatar(userId: string): Promise<string | null> {
   const uri = await pickOnePhoto();

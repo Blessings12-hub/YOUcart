@@ -45,6 +45,18 @@ export function ticketFormProblem(subject: string, description: string): string 
   return null;
 }
 
+// Quick checks before anything is sent, so people get an answer at once instead of after a round trip.
+// The database applies the same rules, these only save the wait.
+export function messageProblem(text: string): string | null {
+  return text.trim().length < 1 ? 'Write a message first.' : null;
+}
+export function resolveProblem(note: string): string | null {
+  return note.trim().length < 10 ? 'Write what was done (at least 10 characters). The customer will read it.' : null;
+}
+export function escalateProblem(reason: string): string | null {
+  return reason.trim().length < 10 ? 'Say why (at least 10 characters).' : null;
+}
+
 export function customerCanReply(status: string): boolean {
   return status !== 'closed';
 }

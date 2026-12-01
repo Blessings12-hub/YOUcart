@@ -1,10 +1,10 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
-import { RESOLUTION_CODES, staffStatusLabel } from '../../../src/domain/support';
+import { RESOLUTION_CODES, escalateProblem, messageProblem, resolveProblem, staffStatusLabel } from '../../../src/domain/support';
 import {
   claimTicket, escalateTicket, evidenceLink, fetchStaffTicket, resolveTicket, setTicketStatus, staffReply,
 } from '../../../src/features/support/api';
@@ -23,6 +23,7 @@ export default function StaffTicketScreen() {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -46,13 +47,24 @@ export default function StaffTicketScreen() {
 
   if (!d) return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>{error ? <Notice tone="error">{error}</Notice> : <Text style={styles.meta}>Loading…</Text>}</ScrollView>;
 
+  // Instant feedback for the common slips; the database applies the same rules.
+  function check(problem: string | null, job: () => Promise<unknown>, after?: () => void) {
+    if (problem) { setError(problem); return; }
+    void run(job, after);
+  }
+
   const t = d.ticket;
   const finished = t.status === 'resolved' || t.status === 'closed';
   const mine = t.assigned_to === userId;
   const youEscalated = t.escalated_by === userId;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
+    >
       {error ? <Notice tone="error">{error}</Notice> : null}
       <View style={styles.card}>
         <Text style={styles.title}>{t.ref} · {t.subject}</Text>
@@ -87,7 +99,7 @@ export default function StaffTicketScreen() {
             <Switch value={internal} onValueChange={setInternal} />
             <Text style={styles.body}>Internal note (the customer will not see it)</Text>
           </View>
-          <Button title={internal ? 'Save note' : 'Send to customer'} loading={busy} onPress={() => run(() => staffReply(t.id, text, internal), () => setText(''))} />
+          <Button title={internal ? 'Save note' : 'Send to customer'} loading={busy} onPress={() => check(messageProblem(text), () => staffReply(t.id, text, internal), () => setText(''))} />
           {t.status === 'waiting_on_customer' ? <Button title="Customer replied: back to in progress" variant="secondary" onPress={() => run(() => setTicketStatus(t.id, 'in_progress'))} /> : null}
 
           <SectionTitle>Resolve</SectionTitle>
@@ -95,13 +107,13 @@ export default function StaffTicketScreen() {
             {RESOLUTION_CODES.map((r) => <Chip key={r.key} label={r.label} selected={code === r.key} onPress={() => setCode(r.key)} />)}
           </View>
           <Field label="What was done (the customer will read this)" value={note} onChangeText={setNote} multiline />
-          <Button title="Mark resolved" loading={busy} disabled={youEscalated} onPress={() => run(() => resolveTicket(t.id, code, note), () => setNote(''))} />
+          <Button title="Mark resolved" loading={busy} disabled={youEscalated} onPress={() => check(resolveProblem(note), () => resolveTicket(t.id, code, note), () => setNote(''))} />
 
           {t.status !== 'escalated' ? (
             <>
               <SectionTitle>Need a second person?</SectionTitle>
               <Field label="Why (at least 10 characters)" value={reason} onChangeText={setReason} multiline />
-              <Button title="Escalate" variant="secondary" loading={busy} onPress={() => run(() => escalateTicket(t.id, reason), () => setReason(''))} />
+              <Button title="Escalate" variant="secondary" loading={busy} onPress={() => check(escalateProblem(reason), () => escalateTicket(t.id, reason), () => setReason(''))} />
             </>
           ) : null}
         </>

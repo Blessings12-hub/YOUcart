@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
-import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
+import { Button, Notice, PasswordField, SectionTitle } from '../../src/components/ui';
 import { ACCOUNT_DELETE } from '../../src/domain/closeAccount';
 import { deleteMyAccount } from '../../src/features/launch/api';
 import { supabase } from '../../src/lib/supabase';
@@ -67,8 +67,8 @@ export default function Security() {
       ) : null}
 
       <SectionTitle>Change password</SectionTitle>
-      <Field label="New password" value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
-      <Field label="Type it again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
+      <PasswordField label="New password" value={next} onChangeText={setNext} autoComplete="new-password" />
+      <PasswordField label="Type it again" value={again} onChangeText={setAgain} autoComplete="new-password" />
       <Button
         title="Change password"
         loading={busy === 'password'}
