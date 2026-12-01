@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { isPublicRoute, isStaffRoute } from '../src/domain/routes';
 import { fetchMyRoles } from '../src/features/admin/api';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
+import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { SplashOverlay } from '../src/components/SplashOverlay';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
@@ -236,10 +237,12 @@ export default function RootLayout() {
   }, []);
   if (!supabaseConfigured) return <NotConfigured />;
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <AuthGate />
-      <SplashOverlay />
-    </AuthProvider>
+    <EnvironmentGuard>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <AuthGate />
+        <SplashOverlay />
+      </AuthProvider>
+    </EnvironmentGuard>
   );
 }
