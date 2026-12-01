@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Field, Notice } from '../../src/components/ui';
+import { MyMemberIds } from '../../src/components/MemberIds';
 import { avatarUrl, changeAvatar, fetchHub, fetchMyPhone, saveMyPhone, saveProfile } from '../../src/features/account-hub/api';
 import { formatLocalNumber, phoneForSave } from '../../src/domain/phone';
 import { profileProblem } from '../../src/features/account-hub/hub';
@@ -95,6 +96,7 @@ export default function EditProfile() {
         {url ? <Image source={{ uri: url }} style={styles.avatar} accessibilityLabel="Your profile photo" /> : <View style={[styles.avatar, styles.empty]}><Text style={styles.initial}>{name.trim().slice(0, 1).toUpperCase()}</Text></View>}
         <View style={{ flex: 1 }}><Button title={url ? 'Change photo' : 'Add a photo'} variant="secondary" onPress={photo} disabled={busy} /></View>
       </View>
+      <MyMemberIds />
       <Field label="Name shown to others" value={name} onChangeText={setName} maxLength={60} autoCapitalize="words" />
       <Field label="About you (optional)" value={bio} onChangeText={setBio} maxLength={500} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
       <Field

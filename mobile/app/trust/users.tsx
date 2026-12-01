@@ -51,7 +51,7 @@ export default function Users() {
             <Chip key={f} label={USER_FILTER_LABELS[f]} selected={filter === f} onPress={() => setFilter(f)} />
           ))}
         </View>
-        <Field label="Search by name" value={search} onChangeText={setSearch} onSubmitEditing={() => load(0)} returnKeyType="search" />
+        <Field label="Search by name or ID number (USR-000123)" value={search} onChangeText={setSearch} onSubmitEditing={() => load(0)} returnKeyType="search" />
         {error ? <Notice tone="error">{error}</Notice> : null}
       </View>
       <FlatList

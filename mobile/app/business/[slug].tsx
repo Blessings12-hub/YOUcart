@@ -1,3 +1,4 @@
+import { PublicIdLine } from '../../src/components/MemberIds';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'react-native';
@@ -110,6 +111,7 @@ export default function BusinessStorefront() {
     <View style={styles.head}>
       <View style={styles.card}>
         <Text style={styles.name}>{shop.name}</Text>
+        <PublicIdLine kind="business" subject={shop.id} />
         {shop.verified ? <Text style={styles.verified}>{registrationBadge(shop.registrationKind, true)} · checked by YOUcart staff</Text> : <Text style={styles.meta}>Not verified yet</Text>}
         {shop.description ? <Text style={styles.text}>{shop.description}</Text> : null}
         <Text style={styles.meta}>{[shop.area, shop.town].filter(Boolean).join(', ') || 'Zambia'}</Text>

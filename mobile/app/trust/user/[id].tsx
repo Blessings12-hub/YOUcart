@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { StaffMemberCodes } from '../../../src/components/MemberIds';
 import { Button, Field, Notice, SectionTitle, VerifiedBadge } from '../../../src/components/ui';
 import { canChangeAccountState, reasonProblem, type AdminRole } from '../../../src/domain/admin';
 import { STATUS_LABELS, nextAccountStates, stateActionLabel } from '../../../src/domain/trustAdmin';
@@ -86,6 +87,7 @@ export default function TrustUserProfile() {
         <Text style={styles.title}>{profile.displayName}</Text>
         <VerifiedBadge level={profile.verificationLevel} />
       </View>
+      <StaffMemberCodes userId={profile.id} />
       <Text style={styles.meta}>Joined {new Date(profile.joinedAt).toLocaleDateString()}</Text>
       {profile.bio ? <Text style={styles.text}>{profile.bio}</Text> : null}
       {profile.staffRoles.length > 0 ? <Notice>Staff member: {profile.staffRoles.join(', ')}</Notice> : null}
