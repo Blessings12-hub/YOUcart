@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { useFlags } from '../../src/features/switches/useFlags';
+import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { signInWait } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
@@ -14,6 +15,7 @@ import { colors, spacing } from '../../src/theme';
 export default function SignIn() {
   const flags = useFlags();
   const failures = useRef<number[]>([]);
+  const captcha = useCaptcha('sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,9 +34,15 @@ export default function SignIn() {
       setError(`Too many tries. Please wait ${wait} seconds and try again.`);
       return;
     }
+    const check = captcha.problem();
+    if (check) {
+      setError(check);
+      return;
+    }
     setBusy(true);
-    const { error: failure } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error: failure } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: captcha.options });
     setBusy(false);
+    captcha.reset();
     if (failure) {
       if (failure.message === 'Invalid login credentials') failures.current = [...failures.current, Date.now()].slice(-10);
       setError(failure.message === 'Invalid login credentials' ? 'That email and password do not match.' : friendlyError(failure));
@@ -48,7 +56,13 @@ export default function SignIn() {
       setError('Enter your email above first.');
       return;
     }
-    const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const check = captcha.problem();
+    if (check) {
+      setError(check);
+      return;
+    }
+    const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), { captchaToken: captcha.options?.captchaToken });
+    captcha.reset();
     if (failure) setError(friendlyError(failure));
     else setInfo('If an account exists for that email, a reset link is on its way.');
   }
@@ -75,6 +89,7 @@ export default function SignIn() {
           />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
 
+          {captcha.box}
           <Button title="Sign in" onPress={signIn} loading={busy} />
           <Button title="Forgot password" variant="secondary" onPress={forgotPassword} />
           {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Use my phone number instead</Link> : null}

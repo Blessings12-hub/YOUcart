@@ -10,6 +10,7 @@ import { deleteMyAccount } from '../../src/features/launch/api';
 import { supabase } from '../../src/lib/supabase';
 import { changePassword, resendConfirmation, sendResetEmail, signOutOtherDevices } from '../../src/features/account-hub/api';
 import { emailStatus, passwordProblem } from '../../src/features/account-hub/hub';
+import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, spacing } from '../../src/theme';
 
@@ -26,9 +27,16 @@ export default function Security() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
 
+  const captcha = useCaptcha('password_reset');
+
   async function run(name: string, job: () => Promise<void>, ok: string) {
-    setBusy(name); setError(''); setDone('');
-    try { await job(); setDone(ok); } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); }
+    setError(''); setDone('');
+    // Only the two email actions need the security check; changing a password does not.
+    const needsCheck = name === 'resend' || name === 'reset';
+    const check = needsCheck ? captcha.problem() : null;
+    if (check) { setError(check); return; }
+    setBusy(name);
+    try { await job(); setDone(ok); } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); if (needsCheck) captcha.reset(); }
   }
 
   async function deleteAccount() {
@@ -51,10 +59,11 @@ export default function Security() {
       {done ? <Notice>{done}</Notice> : null}
 
       <SectionTitle>Email</SectionTitle>
+      {captcha.box}
       <Text style={styles.text}>{email}</Text>
       <Notice tone={confirmed ? 'info' : 'warning'}>{confirmed ? 'Your email address is confirmed.' : 'Your email address is not confirmed yet.'}</Notice>
       {!confirmed ? (
-        <Button title="Send the confirmation email again" variant="secondary" loading={busy === 'resend'} onPress={() => run('resend', () => resendConfirmation(email), 'We sent a new confirmation email. Check your inbox and spam folder.')} />
+        <Button title="Send the confirmation email again" variant="secondary" loading={busy === 'resend'} onPress={() => run('resend', () => resendConfirmation(email, captcha.options?.captchaToken), 'We sent a new confirmation email. Check your inbox and spam folder.')} />
       ) : null}
 
       <SectionTitle>Change password</SectionTitle>
@@ -69,7 +78,7 @@ export default function Security() {
           void run('password', async () => { await changePassword(next); setNext(''); setAgain(''); }, 'Your password was changed.');
         }}
       />
-      <Button title="Email me a reset link instead" variant="secondary" loading={busy === 'reset'} onPress={() => run('reset', () => sendResetEmail(email), 'We sent a reset link to your email.')} />
+      <Button title="Email me a reset link instead" variant="secondary" loading={busy === 'reset'} onPress={() => run('reset', () => sendResetEmail(email, captcha.options?.captchaToken), 'We sent a reset link to your email.')} />
 
       <SectionTitle>Devices</SectionTitle>
       <Text style={styles.text}>If you signed in on a phone you no longer use, you can sign it out. This phone stays signed in.</Text>

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
+import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { maskPhone, normalizeZambianNumber, parseOtp, resendWait } from '../../src/domain/phone';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { friendlyError } from '../../src/lib/errors';
@@ -23,6 +24,7 @@ export default function PhoneSignIn() {
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const captcha = useCaptcha('phone_code');
 
   useEffect(() => {
     if (!phone) return;
@@ -31,13 +33,16 @@ export default function PhoneSignIn() {
   }, [phone]);
 
   async function sendCode(target: string) {
+    const check = captcha.problem();
+    if (check) return setError(check);
     setBusy(true);
     setError('');
     const { error: failure } = await supabase.auth.signInWithOtp({
       phone: target,
-      options: { shouldCreateUser: true, data: { accepted_terms_version: TERMS_VERSION } },
+      options: { shouldCreateUser: true, data: { accepted_terms_version: TERMS_VERSION }, ...captcha.options },
     });
     setBusy(false);
+    captcha.reset();
     if (failure) return setError(friendlyError(failure));
     setPhone(target);
     setSentAt(Date.now());
@@ -88,6 +93,7 @@ export default function PhoneSignIn() {
                       I agree to the <Link href="/legal/terms" style={styles.link}>Terms of Use</Link> and the <Link href="/legal/privacy" style={styles.link}>Privacy Notice</Link>.
                     </Text>
                   </Pressable>
+                  {captcha.box}
                   <Button title="Send me a code" onPress={start} loading={busy} />
                   <Text style={styles.small}>We will text you a code. Your network may charge for receiving texts.</Text>
                 </>
@@ -96,6 +102,7 @@ export default function PhoneSignIn() {
                   <Notice>We sent a code to {maskPhone(phone)}.</Notice>
                   <Field label="Code from the text message" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" maxLength={8} />
                   <Button title="Confirm" onPress={verify} loading={busy} />
+                  {captcha.box}
                   <Button
                     title={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
                     variant="secondary"
