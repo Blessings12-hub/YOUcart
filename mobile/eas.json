@@ -6,13 +6,25 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "channel": "preview"
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "test",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://dknmyaemcbrkhxvxcpgb.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRrbm15YWVtY2Jya2h4dnhjcGdiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwOTIzMTksImV4cCI6MjExMTY2ODMxOX0.-KgcwItwnpB09AhwBx5Qe4kO-cjHVzP7TVSi7CPHam0"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" },
-      "channel": "production"
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "live"
+      }
     }
   },
   "submit": {

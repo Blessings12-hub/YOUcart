@@ -20,7 +20,7 @@ const DEFAULTS: Required<ResilientOptions> = {
 };
 
 // Database functions that only read. Anything not listed here is treated as a write and is not repeated.
-const READ_RPC = /\/rest\/v1\/rpc\/(search_|featured_|trending_|promoted_|nearby_|recommended_|recently_|payments_enabled|feature_flags|order_fee_quote|delivery_track_view|seller_plans_list|unread_|seller_agreement_current|seller_application_mine|my_|support_categories)/;
+const READ_RPC = /\/rest\/v1\/rpc\/(search_|featured_|trending_|promoted_|nearby_|recommended_|recently_|payments_enabled|feature_flags|app_environment|order_fee_quote|delivery_track_view|seller_plans_list|unread_|seller_agreement_current|seller_application_mine|my_|support_categories)/;
 
 export function isSafeToRepeat(method: string, url: string): boolean {
   const m = method.toUpperCase();
