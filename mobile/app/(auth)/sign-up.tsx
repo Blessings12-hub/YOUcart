@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
+import { passwordProblem } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
@@ -23,7 +24,8 @@ export default function SignUp() {
     setError('');
     if (name.trim().length < 2) return setError('Enter the name other people will see.');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address.');
-    if (password.length < 8) return setError('Use a password with at least 8 characters.');
+    const weak = passwordProblem(password, email);
+    if (weak) return setError(weak);
     if (!agreed) return setError('Please agree to the Terms of Use and Privacy Notice to create an account.');
 
     setBusy(true);

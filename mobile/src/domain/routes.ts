@@ -16,3 +16,11 @@ export function isPublicRoute(segments: readonly string[]): boolean {
   if (top === '(tabs)') return segments.length === 1 || segments[1] === 'index' || segments[1] === 'cart';
   return false;
 }
+
+// Screens that are only for staff. A signed-in person without a staff role is sent home instead of seeing an empty staff page.
+// This is a courtesy: the real protection is in the database, which refuses staff data to anyone without the role.
+const STAFF_TOP_LEVEL = new Set(['admin', 'finance', 'helpdesk']);
+
+export function isStaffRoute(segments: readonly string[]): boolean {
+  return segments[0] !== undefined && STAFF_TOP_LEVEL.has(segments[0]);
+}
