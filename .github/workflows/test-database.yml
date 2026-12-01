@@ -62,14 +62,14 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           [ -f supabase/config.toml ] || supabase init --force
-          supabase link --project-ref "$TEST_PROJECT_REF" --password "$TEST_DB_PASSWORD"
+          supabase link --project-ref "$TEST_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          TEST_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
 
       - name: Apply the migrations
         if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push --password "$TEST_DB_PASSWORD" --yes
+        # --remote=<id> names the project explicitly (the newer CLI needs it), so it can never mean anything but the test project.
+        run: supabase db push --remote="$TEST_PROJECT_REF" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          TEST_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
