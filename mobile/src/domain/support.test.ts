@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { customerCanRate, customerCanReply, customerStatusLabel, isOverdue, resolutionLabel, ticketFormProblem } from './support';
+import { customerCanRate, customerCanReply, customerStatusLabel, escalateProblem, isOverdue, messageProblem, resolutionLabel, resolveProblem, ticketFormProblem } from './support';
 
 test('customers see friendly status words', () => {
   assert.equal(customerStatusLabel('escalated'), 'With a senior team member');
@@ -38,4 +38,13 @@ test('resolution wording', () => {
   assert.equal(resolutionLabel('refunded'), 'Refunded');
   assert.equal(resolutionLabel('customer_withdrew'), 'Closed by you');
   assert.equal(resolutionLabel(null), '');
+});
+
+test('quick checks match the database rules', () => {
+  assert.ok(messageProblem('   '));
+  assert.equal(messageProblem('Hello'), null);
+  assert.ok(resolveProblem('too short'));
+  assert.equal(resolveProblem('Refunded the full amount.'), null);
+  assert.ok(escalateProblem('no'));
+  assert.equal(escalateProblem('Needs a second person to approve'), null);
 });

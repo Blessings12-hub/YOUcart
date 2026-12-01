@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
@@ -27,6 +27,7 @@ export default function AdminHome() {
   const [counts, setCounts] = useState<StaffCounts | null>(null);
   const [failed, setFailed] = useState<QueueKey[]>([]);
   const [perms, setPerms] = useState<string[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -147,7 +148,11 @@ export default function AdminHome() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
+    >
       {error ? <Notice tone="error">{error}</Notice> : null}
       <View style={styles.header}>
         <Text style={styles.title}>Staff tools</Text>

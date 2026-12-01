@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
-import { Button, Field, Notice } from '../../src/components/ui';
+import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { signInWait } from '../../src/domain/password';
@@ -87,7 +87,7 @@ export default function SignIn() {
             autoComplete="email"
             keyboardType="email-address"
           />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+          <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="password" />
 
           {captcha.box}
           <Button title="Sign in" onPress={signIn} loading={busy} />

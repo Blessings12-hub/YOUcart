@@ -49,7 +49,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: 'What we keep',
     points: [
-      'Your name, email address and the details you add to your profile, such as an about line, area and delivery addresses.',
+      'Your name, email address and the details you add to your profile, such as an about line, area, delivery addresses and a phone number if you choose to add one.',
       'Your listings, chats, orders, reviews and reports, because these are part of how trading works and how disputes are settled.',
       'For sellers: the identity and business documents you upload for verification.',
       'When the app crashes: the error text, the screen it happened on and the kind of device. No messages or passwords.',
@@ -58,7 +58,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: 'Who sees it',
     points: [
-      'Other people see your display name, profile and listings. They do not see your email address.',
+      'Other people see your display name, profile and listings. They do not see your email address or phone number.',
       'Our staff see only what their job needs, and what they do is written to an audit log.',
       'Verification documents are seen only by the verification team and are deleted after the retention period.',
     ],

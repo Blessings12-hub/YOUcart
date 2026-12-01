@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -61,6 +61,39 @@ export function Field({ label, error, required, style, ...rest }: FieldProps) {
         style={[styles.input, !!error && styles.inputError, style]}
         {...rest}
       />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+// A password box with a Show / Hide button, so people can check what they typed (especially on a small phone keyboard).
+// It starts hidden every time the screen opens. The password is never stored or sent anywhere by this button.
+export function PasswordField({ label, error, required, style, ...rest }: Omit<FieldProps, 'secureTextEntry'>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}{required ? <Star /> : null}</Text>
+      <View>
+        <TextInput
+          placeholderTextColor={colors.muted}
+          style={[styles.input, styles.passwordInput, !!error && styles.inputError, style]}
+          secureTextEntry={!shown}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          {...rest}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+          accessibilityState={{ selected: shown }}
+          hitSlop={8}
+          onPress={() => setShown((v) => !v)}
+          style={styles.reveal}
+        >
+          <Text style={styles.revealText}>{shown ? 'Hide' : 'Show'}</Text>
+        </Pressable>
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
@@ -133,6 +166,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   inputError: { borderColor: colors.danger },
+  passwordInput: { paddingRight: 72 },
+  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.md },
+  revealText: { fontSize: 15, fontWeight: '700', color: colors.primary },
   error: { color: colors.danger, fontSize: 13 },
   chip: {
     paddingHorizontal: spacing.md,

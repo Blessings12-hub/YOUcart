@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
-import { Button, Field, Notice } from '../../src/components/ui';
+import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
@@ -73,11 +73,10 @@ export default function SignUp() {
                 autoComplete="email"
                 keyboardType="email-address"
               />
-              <Field
+              <PasswordField
                 label="Password"
                 value={password}
                 onChangeText={setPassword}
-                secureTextEntry
                 autoComplete="new-password"
               />
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.agree}>

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Button, Notice } from '../../src/components/ui';
 import { customerStatusLabel } from '../../src/domain/support';
@@ -13,18 +13,23 @@ export default function SupportHome() {
   const [items, setItems] = useState<MyTicket[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchMyTickets()
-        .then((r) => { setItems(r); setError(''); })
-        .catch((e) => setError(friendlyError(e)))
-        .finally(() => setLoaded(true));
-    }, []),
-  );
+  const load = useCallback(() => (
+    fetchMyTickets()
+      .then((r) => { setItems(r); setError(''); })
+      .catch((e) => setError(friendlyError(e)))
+      .finally(() => setLoaded(true))
+  ), []);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
+    >
+      {!loaded && !error ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button title="Ask for help" onPress={() => router.push('/support/new')} />
       {loaded && items.length === 0 ? <Text style={styles.empty}>You have not asked for help yet.</Text> : null}

@@ -5,7 +5,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice } from '../../src/components/ui';
 import {
-  MAX_ATTACHMENTS, customerCanRate, customerCanReply, customerStatusLabel, resolutionLabel,
+  MAX_ATTACHMENTS, customerCanRate, customerCanReply, customerStatusLabel, messageProblem, resolutionLabel,
 } from '../../src/domain/support';
 import {
   attachPhoto, closeMyTicket, evidenceLink, fetchTicket, rateTicket, replyToTicket,
@@ -23,6 +23,7 @@ export default function TicketScreen() {
   const [links, setLinks] = useState<Record<string, string>>({});
   const [text, setText] = useState('');
   const [comment, setComment] = useState('');
+  const [stars, setStars] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -87,7 +88,15 @@ export default function TicketScreen() {
       {customerCanReply(ticket.status) ? (
         <>
           <Field label="Your message" value={text} onChangeText={setText} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: 'top' }} />
-          <Button title="Send" loading={busy} onPress={() => run(() => replyToTicket(ticket.id, text), () => setText(''))} />
+          <Button
+            title="Send"
+            loading={busy}
+            onPress={() => {
+              const problem = messageProblem(text);
+              if (problem) { setError(problem); return; }
+              void run(() => replyToTicket(ticket.id, text), () => setText(''));
+            }}
+          />
           {files.length < MAX_ATTACHMENTS && userId ? (
             <Button title="Add a photo" variant="secondary" loading={busy} onPress={() => run(() => attachPhoto(userId, ticket.id))} />
           ) : null}
@@ -102,10 +111,17 @@ export default function TicketScreen() {
           <Text style={styles.bold}>How did we do?</Text>
           <View style={styles.row}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Chip key={n} label={`${n}`} selected={false} onPress={() => run(() => rateTicket(ticket.id, n, comment))} />
+              <Chip key={n} label={`${n}`} selected={stars === n} onPress={() => setStars(n)} />
             ))}
           </View>
+          <Text style={styles.meta}>1 is poor, 5 is excellent.</Text>
           <Field label="Comment (optional)" value={comment} onChangeText={setComment} maxLength={500} />
+          <Button
+            title="Send my rating"
+            loading={busy}
+            disabled={stars === 0}
+            onPress={() => run(() => rateTicket(ticket.id, stars, comment))}
+          />
         </View>
       ) : null}
       {ticket.rating ? <Text style={styles.meta}>You rated this {ticket.rating} out of 5. Thank you.</Text> : null}
