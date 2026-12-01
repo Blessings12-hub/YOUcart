@@ -1,17 +1,19 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { useFlags } from '../../src/features/switches/useFlags';
+import { signInWait } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
 
 export default function SignIn() {
   const flags = useFlags();
+  const failures = useRef<number[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,10 +27,18 @@ export default function SignIn() {
       setError('Enter your email and password.');
       return;
     }
+    const wait = signInWait(failures.current);
+    if (wait > 0) {
+      setError(`Too many tries. Please wait ${wait} seconds and try again.`);
+      return;
+    }
     setBusy(true);
     const { error: failure } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (failure) setError(failure.message === 'Invalid login credentials' ? 'That email and password do not match.' : friendlyError(failure));
+    if (failure) {
+      if (failure.message === 'Invalid login credentials') failures.current = [...failures.current, Date.now()].slice(-10);
+      setError(failure.message === 'Invalid login credentials' ? 'That email and password do not match.' : friendlyError(failure));
+    }
   }
 
   async function forgotPassword() {

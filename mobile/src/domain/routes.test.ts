@@ -62,3 +62,14 @@ test('the terms, privacy notice and safety tips are open to guests, so they can 
   // The welcome screens, invite page and app settings belong to a signed-in person.
   for (const segments of [['welcome'], ['invite'], ['settings', 'app'], ['admin', 'health']]) assert.equal(isPublicRoute(segments), false, segments.join('/'));
 });
+
+test('staff-only areas are recognised', async () => {
+  const { isStaffRoute } = await import('./routes');
+  assert.equal(isStaffRoute(['admin']), true);
+  assert.equal(isStaffRoute(['admin', 'switches']), true);
+  assert.equal(isStaffRoute(['finance', 'refunds']), true);
+  assert.equal(isStaffRoute(['helpdesk']), true);
+  assert.equal(isStaffRoute(['(tabs)', 'account']), false);
+  assert.equal(isStaffRoute(['support']), false);
+  assert.equal(isStaffRoute([]), false);
+});

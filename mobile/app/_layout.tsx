@@ -10,7 +10,8 @@ import { installErrorReporting, reportError, setCurrentRoute } from '../src/lib/
 import { readWelcomeSeen, welcomeSeenNow } from '../src/lib/welcomeSeen';
 
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
-import { isPublicRoute } from '../src/domain/routes';
+import { isPublicRoute, isStaffRoute } from '../src/domain/routes';
+import { fetchMyRoles } from '../src/features/admin/api';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
 import { SplashOverlay } from '../src/components/SplashOverlay';
 import { supabaseConfigured } from '../src/lib/supabase';
@@ -48,6 +49,17 @@ function AuthGate() {
     });
     return () => { cancelled = true; };
   }, [userId]);
+
+  // Someone without a staff role who opens an /admin address is sent home. (The database refuses their requests anyway.)
+  const staffArea = isStaffRoute(segments);
+  useEffect(() => {
+    if (loading || !userId || !staffArea) return;
+    let cancelled = false;
+    fetchMyRoles(userId)
+      .then((roles) => { if (!cancelled && roles.length === 0) router.replace('/'); })
+      .catch(() => { if (!cancelled) router.replace('/'); });
+    return () => { cancelled = true; };
+  }, [loading, userId, staffArea, router]);
 
   useEffect(() => {
     if (loading) return;
