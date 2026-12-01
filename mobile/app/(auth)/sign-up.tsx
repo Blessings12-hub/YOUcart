@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
+import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
@@ -19,6 +20,7 @@ export default function SignUp() {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const captcha = useCaptcha('sign_up');
 
   async function signUp() {
     setError('');
@@ -28,13 +30,17 @@ export default function SignUp() {
     if (weak) return setError(weak);
     if (!agreed) return setError('Please agree to the Terms of Use and Privacy Notice to create an account.');
 
+    const check = captcha.problem();
+    if (check) return setError(check);
+
     setBusy(true);
     const { data, error: failure } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { display_name: name.trim(), accepted_terms_version: TERMS_VERSION } },
+      options: { data: { display_name: name.trim(), accepted_terms_version: TERMS_VERSION }, ...captcha.options },
     });
     setBusy(false);
+    captcha.reset();
 
     if (failure) return setError(friendlyError(failure));
     // With email confirmation switched on there is no session yet.

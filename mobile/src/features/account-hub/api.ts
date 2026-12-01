@@ -117,12 +117,12 @@ export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw error;
 }
-export async function resendConfirmation(email: string) {
-  const { error } = await supabase.auth.resend({ type: 'signup', email });
+export async function resendConfirmation(email: string, captchaToken?: string) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } });
   if (error) throw error;
 }
-export async function sendResetEmail(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+export async function sendResetEmail(email: string, captchaToken?: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken });
   if (error) throw error;
 }
 export async function signOutOtherDevices() {
