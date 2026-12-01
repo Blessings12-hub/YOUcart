@@ -1,3 +1,4 @@
+import { MyMemberIds } from '../../src/components/MemberIds';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
@@ -29,6 +30,7 @@ export default function SupportHome() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
     >
+      <MyMemberIds />
       {!loaded && !error ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button title="Ask for help" onPress={() => router.push('/support/new')} />

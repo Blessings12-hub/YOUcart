@@ -7,6 +7,7 @@ import { ListingCard } from '../../src/components/ListingCard';
 import { Button, Notice, SectionTitle, VerifiedBadge } from '../../src/components/ui';
 import { replySpeedLabel, type ReplySpeed } from '../../src/domain/replySpeed';
 import { sellerLink, sellerShareMessage, webBase, whatsappShareUrl } from '../../src/domain/share';
+import { PublicIdLine } from '../../src/components/MemberIds';
 import { fetchReplySpeed } from '../../src/features/launch/api';
 import { fetchListings, fetchSellerPage, PAGE_SIZE } from '../../src/features/listings/api';
 import { defaultFilters, type ListingSummary, type SellerPage } from '../../src/features/listings/types';
@@ -114,6 +115,7 @@ export default function SellerStorefront() {
     <View style={styles.head}>
       <View style={styles.card}>
         <Text style={styles.name}>{seller.displayName}</Text>
+        <PublicIdLine kind="seller" subject={id} />
         <VerifiedBadge level={seller.level} />
         {replySpeedLabel(speed) ? <Text style={styles.reply}>{replySpeedLabel(speed)}</Text> : null}
         {seller.bio ? <Text style={styles.bio}>{seller.bio}</Text> : null}

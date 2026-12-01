@@ -44,5 +44,14 @@ test('the profile phone box: empty removes, good numbers are cleaned, bad ones e
   assert.deepEqual(phoneForSave('   '), { phone: null });
   assert.deepEqual(phoneForSave('0977 123 456'), { phone: '+260977123456' });
   assert.ok('error' in phoneForSave('12345'));
-  assert.ok('error' in phoneForSave('0577123456'));
+  assert.deepEqual(phoneForSave('0551234567'), { phone: '+260551234567' });
+  assert.ok('error' in phoneForSave('0477123456'));
+});
+
+test('numbers starting 05 (+2605…) are accepted and shown like the others', () => {
+  for (const input of ['0551234567', '551234567', '260551234567', '+260 55 123 4567', '055-123-4567']) {
+    assert.deepEqual(normalizeZambianNumber(input), { phone: '+260551234567' }, input);
+  }
+  assert.equal(formatLocalNumber('+260551234567'), '0551 234 567');
+  assert.ok('error' in normalizeZambianNumber('0451234567'));
 });

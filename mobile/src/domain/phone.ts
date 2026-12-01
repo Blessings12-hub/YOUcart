@@ -1,7 +1,7 @@
 // Phone sign-in helpers for Zambian numbers. Nothing here sends anything: it only cleans up what the person typed.
 
 // Accepts 0977123456, 977123456, 260977123456, +260 977 123 456, 097-712-3456. Returns +260977123456.
-// A Zambian mobile number has 9 digits after the country code 260, starting with 7 or 9 (MTN, Airtel, Zamtel).
+// A Zambian mobile number has 9 digits after the country code 260, starting with 5, 7 or 9. 07 and 09 numbers are MTN, Airtel and Zamtel; 05 numbers (+2605…) are accepted too.
 export function normalizeZambianNumber(input: string): { phone: string } | { error: string } {
   let digits = input.replace(/[^\d+]/g, '');
   if (digits.startsWith('+')) digits = digits.slice(1);
@@ -10,13 +10,13 @@ export function normalizeZambianNumber(input: string): { phone: string } | { err
   else if (digits.startsWith('0')) digits = digits.slice(1);
   if (!/^\d+$/.test(digits)) return { error: 'Type your phone number using digits only.' };
   if (digits.length !== 9) return { error: 'A Zambian mobile number has 9 digits after the 0, for example 0977 123 456.' };
-  if (!/^[79]/.test(digits)) return { error: 'Mobile numbers start with 07 or 09, for example 0977 123 456.' };
+  if (!/^[579]/.test(digits)) return { error: 'Mobile numbers start with 05, 07 or 09, for example 0977 123 456.' };
   return { phone: `+260${digits}` };
 }
 
 // +260977123456 -> 0977 123 456, the way people write it. Anything that is not a Zambian number is returned as it is.
 export function formatLocalNumber(phone: string): string {
-  const m = /^\+260([79]\d{2})(\d{3})(\d{3})$/.exec(phone);
+  const m = /^\+260([579]\d{2})(\d{3})(\d{3})$/.exec(phone);
   return m ? `0${m[1]} ${m[2]} ${m[3]}` : phone;
 }
 

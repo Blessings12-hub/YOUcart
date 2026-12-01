@@ -1,3 +1,4 @@
+import { MyMemberIds } from '../../src/components/MemberIds';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -154,6 +155,7 @@ export default function AdminHome() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }} tintColor={colors.primary} />}
     >
       {error ? <Notice tone="error">{error}</Notice> : null}
+      <MyMemberIds />
       <View style={styles.header}>
         <Text style={styles.title}>Staff tools</Text>
         <View style={styles.roleRow}>

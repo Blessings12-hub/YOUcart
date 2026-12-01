@@ -47,7 +47,9 @@ select zm_test.expect_error($$select public.set_my_phone('0977123456')$$, 'guest
 -- A person saves a number; any common spelling is NOT accepted by the database (the app cleans it first).
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a1');
 select zm_test.expect_error($$select public.set_my_phone('0977123456')$$, 'local format is rejected by the database');
-select zm_test.expect_error($$select public.set_my_phone('+260577123456')$$, 'number not starting 7 or 9');
+select zm_test.expect_error($$select public.set_my_phone('+260477123456')$$, 'number not starting 5, 7 or 9');
+select zm_test.expect_equal(public.set_my_phone('+260551234567'), '+260551234567', 'a +2605 number is accepted');
+select zm_test.expect_equal(public.set_my_phone('+260977123456'), '+260977123456', 'back to a 09 number');
 select zm_test.expect_error($$select public.set_my_phone('+26097712345')$$, 'too short');
 select zm_test.expect_equal(public.set_my_phone('+260977123456'), '+260977123456', 'save returns the number');
 select zm_test.expect_equal(public.my_phone(), '+260977123456', 'read back own number');
