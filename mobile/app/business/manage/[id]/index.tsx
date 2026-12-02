@@ -5,7 +5,8 @@ import { useCallback, useState } from 'react';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { DangerConfirm } from '../../../../src/components/DangerConfirm';
-import { Button, Notice, SectionTitle } from '../../../../src/components/ui';
+import { MenuGroup } from '../../../../src/components/MenuGroup';
+import { Notice, SectionTitle } from '../../../../src/components/ui';
 import { ROLE_EXPLAINED, ROLE_LABELS, roleCan } from '../../../../src/domain/business';
 import { BUSINESS_CLOSE } from '../../../../src/domain/closeAccount';
 import { closeBusiness } from '../../../../src/features/business/api';
@@ -83,36 +84,34 @@ export default function BusinessDashboard() {
         </>
       ) : <ActivityIndicator color={colors.primary} />}
 
-      <SectionTitle>Every day</SectionTitle>
-      {roleCan(role, 'manage_orders') ? <Button title="Orders" onPress={() => go('/business/manage/[id]/orders')} /> : null}
-      {roleCan(role, 'manage_listings') ? <Button title="Listings and prices" variant="secondary" onPress={() => router.push({ pathname: '/selling/listings', params: { business: String(id) } })} /> : null}
-      {roleCan(role, 'manage_inventory') && roleCan(role, 'manage_listings') ? <Button title="Import products" variant="secondary" onPress={() => go('/business/manage/[id]/imports')} /> : null}
-      {roleCan(role, 'manage_inventory') ? <Button title="Stock" variant="secondary" onPress={() => go('/business/manage/[id]/inventory')} /> : null}
-      <Button title="Post a business listing" variant="secondary" onPress={() => router.push('/(tabs)/sell')} />
+      <MenuGroup
+        title="Every day"
+        items={[
+          roleCan(role, 'manage_orders') ? { key: 'orders', title: 'Orders', note: 'New orders, packing and delivery', onPress: () => go('/business/manage/[id]/orders') } : null,
+          roleCan(role, 'manage_listings') ? { key: 'listings', title: 'Listings and prices', note: 'Edit what you sell', onPress: () => router.push({ pathname: '/selling/listings', params: { business: String(id) } }) } : null,
+          roleCan(role, 'manage_inventory') && roleCan(role, 'manage_listings') ? { key: 'import', title: 'Import products', note: 'Add many products from a file', onPress: () => go('/business/manage/[id]/imports') } : null,
+          roleCan(role, 'manage_inventory') ? { key: 'stock', title: 'Stock', note: 'How many you have in each branch', onPress: () => go('/business/manage/[id]/inventory') } : null,
+          { key: 'post', title: 'Post a business listing', note: 'Put a new item on sale', onPress: () => router.push('/(tabs)/sell') },
+        ]}
+      />
 
-      {roleCan(role, 'manage_branches') || roleCan(role, 'manage_catalogues') ? (
-        <>
-          <SectionTitle>Shop setup</SectionTitle>
-          {roleCan(role, 'manage_branches') ? <Button title="Branches" variant="secondary" onPress={() => go('/business/manage/[id]/branches')} /> : null}
-          {roleCan(role, 'manage_branches') ? <Button title="Where we deliver" variant="secondary" onPress={() => router.push({ pathname: '/delivery/areas', params: { businessId: id } })} /> : null}
-          {roleCan(role, 'manage_catalogues') ? <Button title="Catalogues" variant="secondary" onPress={() => go('/business/manage/[id]/catalogues')} /> : null}
-          <Button title="View public page" variant="secondary" onPress={() => router.push({ pathname: '/business/[slug]', params: { slug } })} />
-        </>
-      ) : null}
+      <MenuGroup
+        title="Shop setup"
+        items={[
+          roleCan(role, 'manage_branches') ? { key: 'branches', title: 'Branches', note: 'Your shop locations', onPress: () => go('/business/manage/[id]/branches') } : null,
+          roleCan(role, 'manage_branches') ? { key: 'areas', title: 'Where we deliver', note: 'Areas you deliver to', onPress: () => router.push({ pathname: '/delivery/areas', params: { businessId: id } }) } : null,
+          roleCan(role, 'manage_catalogues') ? { key: 'catalogues', title: 'Catalogues', note: 'Group your products', onPress: () => go('/business/manage/[id]/catalogues') } : null,
+          { key: 'public', title: 'View public page', note: 'See what customers see', onPress: () => router.push({ pathname: '/business/[slug]', params: { slug } }) },
+        ]}
+      />
 
-      {roleCan(role, 'view_analytics') ? (
-        <>
-          <SectionTitle>Numbers</SectionTitle>
-          <Button title="Analytics" variant="secondary" onPress={() => go('/business/manage/[id]/analytics')} />
-        </>
-      ) : null}
-
-      {roleCan(role, 'view_team') ? (
-        <>
-          <SectionTitle>People</SectionTitle>
-          <Button title={roleCan(role, 'manage_team') ? 'Team and invitations' : 'Team'} variant="secondary" onPress={() => go('/business/manage/[id]/team')} />
-        </>
-      ) : null}
+      <MenuGroup
+        title="Numbers and people"
+        items={[
+          roleCan(role, 'view_analytics') ? { key: 'analytics', title: 'Analytics', note: 'Sales and views', onPress: () => go('/business/manage/[id]/analytics') } : null,
+          roleCan(role, 'view_team') ? { key: 'team', title: roleCan(role, 'manage_team') ? 'Team and invitations' : 'Team', note: 'Who works in this business', onPress: () => go('/business/manage/[id]/team') } : null,
+        ]}
+      />
 
       {role === 'owner' ? (
         <>

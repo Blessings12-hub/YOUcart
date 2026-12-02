@@ -4,7 +4,7 @@ import type { ListingSummary } from '../features/listings/types';
 import { colors, spacing } from '../theme';
 import { ListingCard } from './ListingCard';
 
-const CARD_WIDTH = 160;
+const CARD_WIDTH = 168;
 
 // A sideways row of listings under a heading. Renders nothing when there is nothing to show,
 // so an empty "Trending" row never appears on a quiet day.

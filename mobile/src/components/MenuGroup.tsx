@@ -6,7 +6,9 @@ import { colors, radius, spacing } from '../theme';
 // description and an arrow. Used instead of a wall of big buttons, so a page of 10 links stays easy to scan.
 export type MenuGroupItem = { key: string; title: string; note?: string; onPress: () => void };
 
-export function MenuGroup({ title, items }: { title: string; items: MenuGroupItem[] }) {
+export function MenuGroup({ title, items: raw }: { title: string; items: (MenuGroupItem | null | false)[] }) {
+  // A row the person's role may not use is passed as null and simply left out.
+  const items = raw.filter((x): x is MenuGroupItem => !!x);
   if (items.length === 0) return null;
   return (
     <View style={styles.section}>

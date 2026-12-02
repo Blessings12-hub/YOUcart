@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Linking, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { ListingRail } from '../../src/components/ListingRail';
-import { RetryImage } from '../../src/components/RetryImage';
+import { ActionTile } from '../../src/components/ActionTile';
+import { PhotoGallery } from '../../src/components/PhotoGallery';
 import { Button, Notice, SectionTitle, VerifiedBadge } from '../../src/components/ui';
 import { deliverySummary } from '../../src/domain/locations';
 import { fetchListingDeliveryInfo } from '../../src/features/locations/api';
@@ -31,11 +33,9 @@ import { formatKwacha } from '../../src/domain/money';
 import { listingLink, listingShareMessage, webBase, whatsappShareUrl } from '../../src/domain/share';
 import { useDataSaver } from '../../src/lib/dataSaver';
 import { friendlyError } from '../../src/lib/errors';
-import { listingImageUrl } from '../../src/lib/supabase';
 import { colors, radius, spacing } from '../../src/theme';
 import { showAlert } from '../../src/lib/dialog';
 
-const PHOTO_WIDTH = Dimensions.get('window').width;
 
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -193,15 +193,7 @@ export default function ListingScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: spacing.xl }}>
-      {listing.imagePaths.length > 0 ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-          {(saver && !morePhotos ? listing.imagePaths.slice(0, 1) : listing.imagePaths).map((path) => (
-            <RetryImage key={path} source={{ uri: listingImageUrl(path) }} style={styles.photo} resizeMode="cover" />
-          ))}
-        </ScrollView>
-      ) : (
-        <View style={[styles.photo, { backgroundColor: colors.primarySoft }]} />
-      )}
+      <PhotoGallery paths={saver && !morePhotos ? listing.imagePaths.slice(0, 1) : listing.imagePaths} />
       {saver && !morePhotos && listing.imagePaths.length > 1 ? (
         <View style={{ padding: spacing.md }}>
           <Button title={`Load ${listing.imagePaths.length - 1} more photo${listing.imagePaths.length === 2 ? '' : 's'}`} variant="secondary" onPress={() => setMorePhotos(true)} />
@@ -264,42 +256,55 @@ export default function ListingScreen() {
             {listing.status === 'active' ? (
               <>
                 <Button title="Mark as sold" onPress={() => changeStatus('sold')} loading={busy} />
-                <Button title="Share" variant="secondary" onPress={shareListing} />
-                <Button title="Pause this listing" variant="secondary" onPress={() => changeStatus('unavailable')} disabled={busy} />
+                <View style={styles.tiles}>
+                  <ActionTile icon="share-outline" label="Share" onPress={shareListing} />
+                  <ActionTile icon="logo-whatsapp" label="WhatsApp" onPress={shareWhatsApp} />
+                  <ActionTile icon="pause-circle-outline" label="Pause" onPress={() => changeStatus('unavailable')} disabled={busy} />
+                </View>
               </>
             ) : listing.status === 'unavailable' ? (
               <Button title="Make available again" onPress={() => changeStatus('active')} loading={busy} />
             ) : null}
           </View>
         ) : (
-          <View style={{ gap: spacing.sm }}>
+          <View style={{ gap: spacing.md }}>
             {reserved ? <Notice tone="warning">Reserved for another buyer right now. It may come back if that order falls through.</Notice> : null}
-            <Button title="Request to buy" onPress={askToBuy} disabled={!available || reserved || busy} />
-            {inCart(cartItems, listing.id) ? (
-              <Button title="In your cart - view cart" variant="secondary" onPress={() => router.push('/(tabs)/cart')} />
-            ) : (
-              <Button title="Add to cart" variant="secondary" onPress={addToCartPressed} disabled={!available || reserved || busy} />
-            )}
-            <Button title={compareIds.includes(listing.id) ? 'Remove from compare' : 'Compare with other items'} variant="secondary" onPress={() => { if (toggleCompare(listing.id)) showAlert('Compare list is full', 'You can compare up to 4 items. Remove one first.'); }} />
-            {compareIds.length >= 2 ? <Button title={`Compare ${compareIds.length} items`} onPress={() => router.push('/compare')} /> : null}
-            <Button title="Message seller" variant="secondary" onPress={messageSeller} disabled={!available || busy} />
-            <Button title={saved ? 'Remove from saved' : 'Save for later'} variant="secondary" onPress={toggleSaved} />
-            <Button title="Share" variant="secondary" onPress={shareListing} />
-            <Button title="Share on WhatsApp" variant="secondary" onPress={shareWhatsApp} />
-            <Button
-              title="Report this listing"
-              variant="danger"
+            <View style={styles.ctaRow}>
+              <View style={{ flex: 1 }}><Button title="Request to buy" onPress={askToBuy} disabled={!available || reserved || busy} /></View>
+              <View style={{ flex: 1 }}>
+                {inCart(cartItems, listing.id) ? (
+                  <Button title="View cart" variant="secondary" onPress={() => router.push('/(tabs)/cart')} />
+                ) : (
+                  <Button title="Add to cart" variant="secondary" onPress={addToCartPressed} disabled={!available || reserved || busy} />
+                )}
+              </View>
+            </View>
+            <View style={styles.tiles}>
+              <ActionTile icon="chatbubble-ellipses-outline" label="Message" onPress={messageSeller} disabled={!available || busy} />
+              <ActionTile icon={saved ? 'heart' : 'heart-outline'} label={saved ? 'Saved' : 'Save'} onPress={toggleSaved} active={saved} />
+              <ActionTile icon="git-compare-outline" label={compareIds.includes(listing.id) ? 'In compare' : 'Compare'} active={compareIds.includes(listing.id)} onPress={() => { if (toggleCompare(listing.id)) showAlert('Compare list is full', 'You can compare up to 4 items. Remove one first.'); }} />
+              <ActionTile icon="share-outline" label="Share" onPress={shareListing} />
+              <ActionTile icon="logo-whatsapp" label="WhatsApp" onPress={shareWhatsApp} />
+            </View>
+            {compareIds.length >= 2 ? <Button title={`Compare ${compareIds.length} items`} variant="secondary" onPress={() => router.push('/compare')} /> : null}
+            {isModerator && available ? (
+              <View style={styles.card}>
+                <SectionTitle>Staff tools</SectionTitle>
+                <Button title={listing.status === 'active' ? 'Feature for 7 days' : 'Feature'} variant="secondary" onPress={() => toggleFeatured(true)} disabled={busy} />
+                <Button title="Remove from featured" variant="secondary" onPress={() => toggleFeatured(false)} disabled={busy} />
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              style={styles.reportRow}
               onPress={() => {
                 if (needAccount()) return;
                 router.push({ pathname: '/report', params: { targetType: 'listing', targetId: listing.id } });
               }}
-            />
-            {isModerator && available ? (
-              <>
-                <Button title="Feature for 7 days (staff)" variant="secondary" onPress={() => toggleFeatured(true)} disabled={busy} />
-                <Button title="Remove from featured (staff)" variant="secondary" onPress={() => toggleFeatured(false)} disabled={busy} />
-              </>
-            ) : null}
+            >
+              <Ionicons name="flag-outline" size={16} color={colors.danger} />
+              <Text style={styles.reportText}>Report this listing</Text>
+            </Pressable>
           </View>
         )}
       </View>
@@ -312,7 +317,10 @@ export default function ListingScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
-  photo: { width: PHOTO_WIDTH, height: PHOTO_WIDTH * 0.75 },
+  ctaRow: { flexDirection: 'row', gap: spacing.sm },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
+  reportRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44 },
+  reportText: { color: colors.danger, fontWeight: '600', fontSize: 14 },
   body: { padding: spacing.lg, gap: spacing.md },
   price: { fontSize: 28, fontWeight: '800', color: colors.text },
   title: { fontSize: 20, fontWeight: '600', color: colors.text },

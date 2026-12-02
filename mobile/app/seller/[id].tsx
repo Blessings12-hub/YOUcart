@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { useGrid } from '../../src/lib/useGrid';
 import { ListingCard } from '../../src/components/ListingCard';
 import { Button, Notice, SectionTitle, VerifiedBadge } from '../../src/components/ui';
 import { replySpeedLabel, type ReplySpeed } from '../../src/domain/replySpeed';
@@ -18,6 +19,7 @@ import { colors, radius, spacing } from '../../src/theme';
 // A seller's public page: who they are, what they are selling and what buyers said.
 // Anyone can open it, including guests, so it also works as the link a seller shares.
 export default function SellerStorefront() {
+  const grid = useGrid();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useAuth();
@@ -169,12 +171,13 @@ export default function SellerStorefront() {
       style={styles.screen}
       data={items}
       keyExtractor={(i) => i.id}
-      numColumns={2}
-      columnWrapperStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
+      key={grid.columns}
+      numColumns={grid.columns}
+      columnWrapperStyle={{ gap: grid.gap, paddingHorizontal: grid.gutter }}
       contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
       ListHeaderComponent={header}
       ListFooterComponent={footer}
-      renderItem={({ item }) => <ListingCard listing={item} />}
+      renderItem={({ item }) => <ListingCard listing={item} width={grid.cardWidth} />}
       onEndReached={loadMore}
       onEndReachedThreshold={0.4}
     />

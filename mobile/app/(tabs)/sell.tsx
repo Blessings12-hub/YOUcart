@@ -172,7 +172,7 @@ function SellScreen() {
             accessibilityLabel={`Remove photo ${index + 1}`}
             onPress={() => setPhotos((current) => current.filter((p) => p.uri !== photo.uri))}
           >
-            <Image source={{ uri: photo.uri }} style={styles.thumb} />
+            <Image source={{ uri: photo.uri }} style={styles.thumb} resizeMode="contain" />
             <Text style={styles.remove}>Remove</Text>
           </Pressable>
         ))}
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl * 2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  thumb: { width: 92, height: 92, borderRadius: radius.sm },
+  thumb: { width: 92, height: 92, borderRadius: radius.sm, backgroundColor: colors.primarySoft },
   addPhoto: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   addPhotoText: { color: colors.primary, fontWeight: '600' },
   remove: { textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 2 },

@@ -1,14 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { AnnouncementBanner } from '../../src/components/AnnouncementBanner';
 import { AreaSheet } from '../../src/components/AreaSheet';
 import { DeliveryBar } from '../../src/components/DeliveryBar';
 import { FilterSheet } from '../../src/components/FilterSheet';
-import { ListingCard } from '../../src/components/ListingCard';
+import { ListingCard, ListingCardSkeleton } from '../../src/components/ListingCard';
+import { useGrid } from '../../src/lib/useGrid';
 import { ListingRail } from '../../src/components/ListingRail';
 import { Notice } from '../../src/components/ui';
 import type { Place } from '../../src/domain/locations';
@@ -54,6 +55,7 @@ const safely = (p: Promise<ListingSummary[]>) => p.catch(() => [] as ListingSumm
 
 export default function BrowseScreen() {
   const router = useRouter();
+  const grid = useGrid();
   const { session, userId } = useAuth();
   const signedIn = !!session;
 
@@ -281,6 +283,25 @@ export default function BrowseScreen() {
         ) : null}
       </View>
 
+      {categories.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chipRow}>
+          {[{ id: null as number | null, name: 'All' }, ...categories].map((c) => {
+            const on = filters.categoryId === c.id;
+            return (
+              <Pressable
+                key={String(c.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => setFilters((f) => ({ ...f, categoryId: c.id }))}
+                style={[styles.chip, on && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{c.name}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
       {error ? (
         <View style={{ padding: spacing.lg }}>
           <Notice tone="error">{error}</Notice>
@@ -290,11 +311,12 @@ export default function BrowseScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
-        contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
+        key={grid.columns}
+        numColumns={grid.columns}
+        columnWrapperStyle={{ gap: grid.gap, paddingHorizontal: grid.gutter }}
+        contentContainerStyle={{ gap: grid.gap, paddingBottom: spacing.xl }}
         ListHeaderComponent={header}
-        renderItem={({ item }) => <ListingCard listing={item} />}
+        renderItem={({ item }) => <ListingCard listing={item} width={grid.cardWidth} />}
         onEndReached={() => {
           if (!loading && !finished) load(page + 1, false);
         }}
@@ -305,7 +327,11 @@ export default function BrowseScreen() {
           void loadRails();
         }}
         ListEmptyComponent={
-          loading ? null : (
+          loading ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap, paddingHorizontal: grid.gutter }}>
+              {Array.from({ length: grid.columns * 2 }).map((_, i) => <ListingCardSkeleton key={i} width={grid.cardWidth} />)}
+            </View>
+          ) : (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>Nothing found</Text>
               <Text style={styles.emptyText}>Try a different word or clear some filters.</Text>
@@ -373,6 +399,12 @@ const styles = StyleSheet.create({
   nearButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface },
   nearOn: { backgroundColor: colors.primarySoft },
   nearText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.primary },
+  chipScroll: { flexGrow: 0, marginBottom: spacing.sm },
+  chipRow: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  chip: { paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
+  chipTextOn: { color: '#fff' },
   allTitle: { fontSize: 18, fontWeight: '700', color: colors.text, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   empty: { alignItems: 'center', padding: spacing.xl, gap: spacing.xs },
   emptyTitle: { fontSize: 18, fontWeight: '600', color: colors.text },
