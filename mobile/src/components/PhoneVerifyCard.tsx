@@ -29,7 +29,7 @@ export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) =
     try {
       // Ask the server which number is verified for this account.
       const { data } = await supabase.auth.getUser();
-      const confirmed = data.user?.phone && data.user.phone_confirmed_at ? `+${data.user.phone.replace(/^\+/, '')}` : null;
+      const confirmed = smsOn && data.user?.phone && data.user.phone_confirmed_at ? `+${data.user.phone.replace(/^\+/, '')}` : null;
       setVerified(confirmed);
       onChange?.(confirmed !== null);
       if (!confirmed) {
@@ -37,7 +37,7 @@ export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) =
         if (saved) setNumber(formatLocalNumber(saved));
       }
     } catch (e) { console.error('[phone] could not load', e); }
-  }, [onChange]);
+  }, [onChange, smsOn]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!pending) return;

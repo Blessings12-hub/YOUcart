@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/domain/legal';
+import { useFlags } from '../../src/features/switches/useFlags';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
@@ -21,6 +22,7 @@ export default function SignUp() {
   const [sent, setSent] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const captcha = useCaptcha('sign_up');
+  const flags = useFlags();
 
   async function signUp() {
     setError('');
@@ -86,6 +88,7 @@ export default function SignUp() {
                 </Text>
               </Pressable>
               <Button title="Create account" onPress={signUp} loading={busy} />
+              {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Create an account with my phone number instead</Link> : null}
               <Text style={styles.footer}>
                 Already have an account? <Link href="/sign-in" style={styles.link}>Sign in</Link>
               </Text>
