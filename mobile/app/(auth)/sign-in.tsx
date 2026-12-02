@@ -92,7 +92,7 @@ export default function SignIn() {
           {captcha.box}
           <Button title="Sign in" onPress={signIn} loading={busy} />
           <Button title="Forgot password" variant="secondary" onPress={forgotPassword} />
-          {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Use my phone number instead</Link> : null}
+          {flags['auth.phone.enabled'] && flags['sms.verification.enabled'] ? <Link href="/phone" style={styles.link}>Use my phone number instead</Link> : null}
 
           <Text style={styles.footer}>
             New here? <Link href="/sign-up" style={styles.link}>Create an account</Link>

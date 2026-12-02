@@ -9,8 +9,7 @@ import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
 import { Button, Notice } from './ui';
 
-// "Verify your email address" step for people applying to sell. Phone verification is not here on purpose:
-// it needs an SMS company, which has not been chosen yet. Calls onChange(true) once the email is confirmed.
+// "Verify your email address" step for people applying to sell. The phone step is PhoneVerifyCard. Calls onChange(true) once the email is confirmed.
 export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) => void }) {
   const { session } = useAuth();
   const email = session?.user.email ?? '';
@@ -61,7 +60,6 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
           <Button title="Send the email again" variant="secondary" loading={busy === 'resend'} onPress={resend} />
         </>
       )}
-      <Text style={styles.small}>Phone number checks will be added once we choose an SMS company. Until then your email is enough.</Text>
     </View>
   );
 }
@@ -70,5 +68,4 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, lineHeight: 22, color: colors.text },
-  small: { fontSize: 13, lineHeight: 18, color: colors.muted },
 });

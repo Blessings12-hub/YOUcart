@@ -11,11 +11,13 @@ export type FeatureKey =
   | 'promotion.enabled'
   | 'ads.campaigns.enabled'
   | 'plans.enabled'
-  | 'auth.phone.enabled';
+  | 'auth.phone.enabled'
+  | 'sms.verification.enabled';
 
 export const FEATURE_KEYS: FeatureKey[] = [
   'payments.enabled', 'delivery.live_tracking.enabled', 'delivery.partner.enabled', 'fees.commission.enabled',
   'fees.buyer_service.enabled', 'promotion.enabled', 'ads.campaigns.enabled', 'plans.enabled', 'auth.phone.enabled',
+  'sms.verification.enabled',
 ];
 
 export type FeatureFlags = Record<FeatureKey, boolean>;
@@ -24,6 +26,7 @@ export const ALL_OFF: FeatureFlags = {
   'payments.enabled': false, 'delivery.live_tracking.enabled': false, 'delivery.partner.enabled': false,
   'fees.commission.enabled': false, 'fees.buyer_service.enabled': false, 'promotion.enabled': false,
   'ads.campaigns.enabled': false, 'plans.enabled': false, 'auth.phone.enabled': false,
+  'sms.verification.enabled': false,
 };
 
 // Anything missing, malformed or not exactly `true` is OFF. If in doubt, a feature stays hidden.

@@ -4,6 +4,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
+import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
+import { useFlags } from '../../src/features/switches/useFlags';
 import { Button, Chip, Field, Notice, RequiredLegend, SectionTitle, Star } from '../../src/components/ui';
 import { makeSlug, slugProblem, validateBusinessName } from '../../src/domain/trust';
 import * as api from '../../src/features/business-onboarding/api';
@@ -87,6 +89,8 @@ function Application({ businessId }: { businessId: string }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [emailOk, setEmailOk] = useState(true);
+  const [phoneOk, setPhoneOk] = useState(true);
+  const smsOn = useFlags()['sms.verification.enabled'];
   const dirty = useRef(false); // typed but not saved: a reload must not wipe it
   const busyRef = useRef(false); // a second tap while something runs is ignored
 
@@ -180,7 +184,7 @@ function Application({ businessId }: { businessId: string }) {
   const app = mine.application;
   const status = model.status;
   const informal = form.route === 'informal_trader';
-  const missing = missingBeforeSend(form, parties, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk });
+  const missing = missingBeforeSend(form, parties, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) });
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -212,6 +216,7 @@ function Application({ businessId }: { businessId: string }) {
       {model.editable ? (
         <>
           <EmailVerifyCard onChange={setEmailOk} />
+          {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
           <RequiredLegend />
           <SectionTitle required>Type of business</SectionTitle>
           <View style={styles.chips}>

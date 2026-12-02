@@ -1,0 +1,37 @@
+name: Deploy the SMS sender
+
+# Sends supabase/functions/send-sms to ONE project that you pick. Run it by hand: Actions, Deploy the SMS sender, Run workflow.
+# The function does nothing until three secrets are set in Supabase and the switch "SMS verification codes" is turned on,
+# so deploying it is safe. See docs/SMS_SETUP.md.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which Supabase project"
+        type: choice
+        options: [test, live]
+        default: test
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy send-sms
+    runs-on: ubuntu-latest
+    env:
+      TEST_PROJECT_REF: dknmyaemcbrkhxvxcpgb
+      LIVE_PROJECT_REF: dbjyvwmrlijibsxtzjuz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy
+        run: |
+          if [ "${{ inputs.target }}" = "live" ]; then REF="$LIVE_PROJECT_REF"; else REF="$TEST_PROJECT_REF"; fi
+          [ -f supabase/config.toml ] || supabase init --force
+          # --no-verify-jwt: Supabase calls an Auth hook with a signature, not a login token (the function checks the signature).
+          supabase functions deploy send-sms --project-ref "$REF" --no-verify-jwt --use-api
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
