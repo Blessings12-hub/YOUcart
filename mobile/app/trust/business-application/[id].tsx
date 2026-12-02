@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
+import { DocumentReviewCard } from '../../../src/components/DocumentReviewCard';
 import * as api from '../../../src/features/business-onboarding/api';
 import { BIZ_DOC_LABEL } from '../../../src/features/business-onboarding/domain';
 import { openDocument, reviewDocument } from '../../../src/features/seller-onboarding/api';
@@ -77,9 +78,6 @@ export default function BusinessApplicationReview() {
   const docs: any[] = d.documents ?? [];
   const checks: any[] = d.checks ?? [];
   const parseQa = () => qa.split('\n').map((l) => l.split('|')).filter((p) => p[0]?.trim() && p[1]?.trim()).map((p) => ({ q: (p[0] ?? '').trim(), a: (p[1] ?? '').trim() }));
-  const open = async (doc: string) => {
-    try { await Linking.openURL(await openDocument(doc)); } catch (e) { setError(friendlyError(e)); }
-  };
   const informal = d.route === 'informal_trader';
 
   return (
@@ -129,17 +127,18 @@ export default function BusinessApplicationReview() {
       <SectionTitle>Documents (needed: {(d.required_documents ?? []).map((k: string) => BIZ_DOC_LABEL[k] ?? k).join(', ')})</SectionTitle>
       {docs.length === 0 ? <Text style={styles.text}>Nothing uploaded yet.</Text> : null}
       {docs.map((x) => (
-        <View key={x.id} style={styles.card}>
-          <Text style={styles.title}>{BIZ_DOC_LABEL[x.kind] ?? x.kind}</Text>
-          <Text style={styles.text}>Scan: {x.scan} · Review: {x.review}</Text>
-          <Button title="Open (audited, link lasts a minute)" variant="secondary" disabled={busy} onPress={() => void open(x.id)} />
-          {mineNow ? (
-            <View style={styles.row}>
-              <Button title="Accept" disabled={busy} onPress={() => run(() => reviewDocument(x.id, true, ''), 'Document accepted.')} />
-              <Button title="Reject" variant="danger" disabled={busy || !text.trim()} onPress={() => run(() => reviewDocument(x.id, false, text), 'Document rejected.')} />
-            </View>
-          ) : null}
-        </View>
+        <DocumentReviewCard
+          key={x.id}
+          title={BIZ_DOC_LABEL[x.kind] ?? x.kind}
+          scan={String(x.scan)}
+          review={String(x.review)}
+          canReview={mineNow}
+          note={text}
+          openDocument={() => openDocument(x.id)}
+          reviewDocument={(accept) => reviewDocument(x.id, accept, accept ? '' : text)}
+          onDone={async (m) => { setError(''); setMessage(m); if (m) setText(''); await load(); }}
+          onError={setError}
+        />
       ))}
       {mineNow && docs.length > 0 ? <Field label="Note (needed to reject a document)" value={text} onChangeText={setText} /> : null}
 

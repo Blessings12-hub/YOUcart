@@ -87,6 +87,10 @@ export const reviewDocument = (doc: string, accept: boolean, note: string) => rp
 // and only then signs a link that lasts a minute. There is no direct storage read for staff.
 export async function openDocument(doc: string): Promise<string> {
   const { data, error } = await supabase.functions.invoke('verification-document-url', { body: { document_id: doc } });
-  if (error) throw error;
+  if (error) {
+    // The generic "non-2xx" text hides the real reason; the function puts it in the body of its answer.
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(typeof body?.error === 'string' ? body.error : error.message);
+  }
   return (data as { url: string }).url;
 }
