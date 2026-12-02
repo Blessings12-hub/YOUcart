@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
 import { Button, Notice, PasswordField, SectionTitle } from '../../src/components/ui';
 import { ACCOUNT_DELETE } from '../../src/domain/closeAccount';
@@ -65,6 +66,9 @@ export default function Security() {
       {!confirmed ? (
         <Button title="Send the confirmation email again" variant="secondary" loading={busy === 'resend'} onPress={() => run('resend', () => resendConfirmation(email, captcha.options?.captchaToken), 'We sent a new confirmation email. Check your inbox and spam folder.')} />
       ) : null}
+
+      <SectionTitle>Phone number</SectionTitle>
+      <PhoneVerifyCard />
 
       <SectionTitle>Change password</SectionTitle>
       <PasswordField label="New password" value={next} onChangeText={setNext} autoComplete="new-password" />

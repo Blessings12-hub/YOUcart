@@ -1,11 +1,10 @@
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice } from '../../src/components/ui';
-import { TERMS_VERSION } from '../../src/domain/legal';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { maskPhone, normalizeZambianNumber, parseOtp, resendWait } from '../../src/domain/phone';
 import { useFlags } from '../../src/features/switches/useFlags';
@@ -19,7 +18,6 @@ export default function PhoneSignIn() {
   const [number, setNumber] = useState('');
   const [phone, setPhone] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [agreed, setAgreed] = useState(false);
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -39,11 +37,11 @@ export default function PhoneSignIn() {
     setError('');
     const { error: failure } = await supabase.auth.signInWithOtp({
       phone: target,
-      options: { shouldCreateUser: true, data: { accepted_terms_version: TERMS_VERSION }, ...captcha.options },
+      options: { shouldCreateUser: false, ...captcha.options },
     });
     setBusy(false);
     captcha.reset();
-    if (failure) return setError(friendlyError(failure));
+    if (failure) return setError(/signups? not allowed|not found|user/i.test(failure.message) ? 'No account has this number verified yet. Sign in with your email, then add and verify your number in Settings, Security.' : friendlyError(failure));
     setPhone(target);
     setSentAt(Date.now());
     setNow(Date.now());
@@ -52,7 +50,6 @@ export default function PhoneSignIn() {
   function start() {
     const parsed = normalizeZambianNumber(number);
     if ('error' in parsed) return setError(parsed.error);
-    if (!agreed) return setError('Please agree to the Terms of Use and Privacy Notice to continue.');
     void sendCode(parsed.phone);
   }
 
@@ -76,7 +73,7 @@ export default function PhoneSignIn() {
           <View style={styles.hero}><Logo size={56} /></View>
           <Text style={styles.title}>Use my phone number</Text>
 
-          {!flags['auth.phone.enabled'] ? (
+          {!(flags['auth.phone.enabled'] && flags['sms.verification.enabled']) ? (
             <>
               <Notice>Signing in with a phone number is not available yet. Please use your email for now.</Notice>
               <Link href="/sign-in" style={styles.link}>Back to sign in</Link>
@@ -87,15 +84,9 @@ export default function PhoneSignIn() {
               {!phone ? (
                 <>
                   <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
-                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.agree}>
-                    <View style={[styles.box, agreed ? styles.boxOn : null]}>{agreed ? <Text style={styles.tick}>✓</Text> : null}</View>
-                    <Text style={styles.agreeText}>
-                      I agree to the <Link href="/legal/terms" style={styles.link}>Terms of Use</Link> and the <Link href="/legal/privacy" style={styles.link}>Privacy Notice</Link>.
-                    </Text>
-                  </Pressable>
                   {captcha.box}
                   <Button title="Send me a code" onPress={start} loading={busy} />
-                  <Text style={styles.small}>We will text you a code. Your network may charge for receiving texts.</Text>
+                  <Text style={styles.small}>Only for accounts that already have this number verified. It never creates a new account. Your network may charge for receiving texts.</Text>
                 </>
               ) : (
                 <>
@@ -128,9 +119,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
   link: { color: colors.primary, fontWeight: '600', textAlign: 'center' },
   small: { fontSize: 13, color: colors.muted, textAlign: 'center' },
-  agree: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  agreeText: { flex: 1, color: colors.text, fontSize: 14 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tick: { color: colors.onPrimary, fontWeight: '800' },
 });

@@ -4,6 +4,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
+import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
+import { useFlags } from '../../src/features/switches/useFlags';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
 import { Button, Chip, Field, Notice, RequiredLegend, SectionTitle, Star } from '../../src/components/ui';
 import { SELLER_CLOSE } from '../../src/domain/closeAccount';
@@ -35,6 +37,8 @@ export default function SellerApplication() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [emailOk, setEmailOk] = useState(true);
+  const [phoneOk, setPhoneOk] = useState(true);
+  const smsOn = useFlags()['sms.verification.enabled'];
   // Answers typed but not saved yet. A reload (after an upload, say) must not wipe them.
   const dirty = useRef(false);
   // A second tap while something is running is ignored.
@@ -117,7 +121,7 @@ export default function SellerApplication() {
   const model = buildSellerScreen(mine);
   const app = mine.application;
   const status = model.status;
-  const missing = missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk });
+  const missing = missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) });
 
   async function closeAccount() {
     if (busyRef.current) return;
@@ -202,6 +206,7 @@ export default function SellerApplication() {
       {model.editable ? (
         <>
           <EmailVerifyCard onChange={setEmailOk} />
+          {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
           <RequiredLegend />
           <SectionTitle>About you</SectionTitle>
           <Field required label="Full legal name" value={form.legal_name} onChangeText={(v) => set('legal_name', v)} />
