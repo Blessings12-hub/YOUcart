@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { useGrid } from '../src/lib/useGrid';
 import { ListingCard } from '../src/components/ListingCard';
 import { Notice } from '../src/components/ui';
 import { fetchFavourites } from '../src/features/listings/api';
@@ -10,6 +11,7 @@ import { friendlyError } from '../src/lib/errors';
 import { colors, spacing } from '../src/theme';
 
 export default function SavedScreen() {
+  const grid = useGrid();
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -41,12 +43,13 @@ export default function SavedScreen() {
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
-        numColumns={2}
-        columnWrapperStyle={{ gap: spacing.md }}
+        key={grid.columns}
+      numColumns={grid.columns}
+        columnWrapperStyle={{ gap: grid.gap }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
         refreshing={loading}
         onRefresh={load}
-        renderItem={({ item }) => <ListingCard listing={item} />}
+        renderItem={({ item }) => <ListingCard listing={item} width={grid.cardWidth} />}
         ListEmptyComponent={
           loading ? null : (
             <View style={styles.empty}>

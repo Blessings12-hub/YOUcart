@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,57 +12,71 @@ import { colors, radius, spacing } from '../theme';
 import { RetryImage } from './RetryImage';
 import { VerifiedBadge } from './ui';
 
-export function ListingCard({ listing, width }: { listing: ListingSummary; width?: number }) {
+// A listing tile: a large photo, the price first, then the title. The whole photo is always shown (never cropped).
+// The width is given in pixels by the screen (see useGrid), so tiles keep their shape in every list.
+export function ListingCard({ listing, width }: { listing: ListingSummary; width: number }) {
   const router = useRouter();
   const saver = useDataSaver();
   const [shown, setShown] = useState(false);
   const hidePhoto = saver && !shown && !!listing.imagePath;
+  const frame = { width, height: Math.round(width * 1.15) };
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${listing.title}, ${formatKwacha(listing.price)}`}
-      style={[styles.card, width ? { flex: 0, width } : null]}
+      style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.92 }]}
       onPress={() => router.push(`/listing/${listing.id}`)}
     >
-      {hidePhoto ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Show photo" onPress={() => setShown(true)} style={[styles.image, styles.noImage, styles.showPhoto]}>
-          <Text style={styles.showText}>Show photo</Text>
-        </Pressable>
-      ) : listing.imagePath ? (
-        <RetryImage source={{ uri: listingImageUrl(listing.imagePath) }} style={styles.image} resizeMode="cover" />
-      ) : (
-        <View style={[styles.image, styles.noImage]} />
-      )}
+      <View style={[styles.frame, frame]}>
+        {hidePhoto ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Show photo" onPress={() => setShown(true)} style={styles.center}>
+            <Text style={styles.showText}>Show photo</Text>
+          </Pressable>
+        ) : listing.imagePath ? (
+          <RetryImage source={{ uri: listingImageUrl(listing.imagePath) }} style={frame} resizeMode="contain" accessibilityLabel={listing.title} />
+        ) : (
+          <View style={styles.center}>
+            <Ionicons name="image-outline" size={32} color={colors.muted} accessibilityElementsHidden />
+            <Text style={styles.noPhoto}>No photo</Text>
+          </View>
+        )}
+      </View>
       <View style={styles.body}>
         <Text style={styles.price}>{formatKwacha(listing.price)}</Text>
-        <Text style={styles.title} numberOfLines={2}>
-          {listing.title}
-        </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {listing.area} · {conditionLabel(listing.condition)}
-        </Text>
+        <Text style={styles.title} numberOfLines={2}>{listing.title}</Text>
+        <Text style={styles.meta} numberOfLines={1}>{listing.area} · {conditionLabel(listing.condition)}</Text>
+        {listing.sellerName ? <Text style={styles.seller} numberOfLines={1}>{listing.sellerName}</Text> : null}
         <VerifiedBadge level={listing.sellerLevel} />
       </View>
     </Pressable>
   );
 }
 
+// Grey placeholder tiles shown while the first listings load, so the page never looks empty or broken.
+export function ListingCardSkeleton({ width }: { width: number }) {
+  return (
+    <View style={[styles.card, { width }]}>
+      <View style={[styles.frame, { width, height: Math.round(width * 1.15) }]} />
+      <View style={styles.body}>
+        <View style={[styles.bar, { width: '45%', height: 16 }]} />
+        <View style={[styles.bar, { width: '90%' }]} />
+        <View style={[styles.bar, { width: '60%' }]} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  image: { width: '100%', aspectRatio: 4 / 3, backgroundColor: colors.primarySoft },
-  noImage: { backgroundColor: colors.primarySoft },
-  showPhoto: { alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  frame: { backgroundColor: '#F6F0E7', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, flex: 1, alignSelf: 'stretch' },
   showText: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  body: { padding: spacing.md, gap: spacing.xs },
-  price: { fontSize: 17, fontWeight: '700', color: colors.text },
-  title: { fontSize: 14, color: colors.text },
+  noPhoto: { fontSize: 12, color: colors.muted },
+  body: { padding: spacing.md, gap: 3 },
+  price: { fontSize: 18, fontWeight: '800', color: colors.primaryDark },
+  title: { fontSize: 14, lineHeight: 19, color: colors.text, minHeight: 38 },
   meta: { fontSize: 12, color: colors.muted },
+  seller: { fontSize: 12, color: colors.muted },
+  bar: { height: 12, borderRadius: 6, backgroundColor: colors.border },
 });

@@ -99,7 +99,7 @@ function SellerListing() {
       {photos.length === 0 ? <Text style={styles.text}>No photos yet.</Text> : null}
       {photos.map((p, i) => (
         <View key={p.id} style={styles.photoRow}>
-          <Image source={{ uri: listingImageUrl(p.path) }} style={styles.photo} />
+          <Image source={{ uri: listingImageUrl(p.path) }} style={styles.photo} resizeMode="contain" />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <Text style={styles.name}>{i === 0 ? 'Cover photo' : `Photo ${i + 1}`}</Text>
             <View style={styles.chips}>

@@ -2,6 +2,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { MAX_PHOTOS, type ItemCondition } from '../../domain/listing';
+import { photoResizeFor } from '../../domain/photo';
 import { parsePrice } from '../../domain/money';
 import { cleanSearchTerm } from '../../domain/search';
 import { supabase } from '../../lib/supabase';
@@ -25,7 +26,6 @@ import type {
 } from './types';
 
 export const PAGE_SIZE = 20;
-const PHOTO_WIDTH = 1280;
 
 type RawImage = { storage_path: string; position: number };
 type RawListing = {
@@ -457,6 +457,7 @@ export async function pickPhotos(remaining: number): Promise<PickedPhoto[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: true,
+    allowsEditing: false, // never crop: the whole photo is kept
     selectionLimit: Math.min(remaining, MAX_PHOTOS),
     quality: 1,
   });
@@ -464,7 +465,8 @@ export async function pickPhotos(remaining: number): Promise<PickedPhoto[]> {
 
   const prepared: PickedPhoto[] = [];
   for (const asset of result.assets) {
-    const actions = asset.width > PHOTO_WIDTH ? [{ resize: { width: PHOTO_WIDTH } }] : [];
+    const resize = photoResizeFor(asset.width, asset.height);
+    const actions = resize ? [{ resize }] : [];
     const out = await ImageManipulator.manipulateAsync(asset.uri, actions, {
       compress: 0.75,
       format: ImageManipulator.SaveFormat.JPEG,

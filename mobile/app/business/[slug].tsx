@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'react-native';
 
+import { useGrid } from '../../src/lib/useGrid';
 import { ListingCard } from '../../src/components/ListingCard';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
 import {
@@ -23,6 +24,7 @@ import { colors, radius, spacing } from '../../src/theme';
 
 // A business's public page. Anyone can open it, including people who are not signed in.
 export default function BusinessStorefront() {
+  const grid = useGrid();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [shop, setShop] = useState<Storefront | null>(null);
   const [branches, setBranches] = useState<StorefrontBranch[]>([]);
@@ -156,11 +158,12 @@ export default function BusinessStorefront() {
       style={styles.screen}
       data={cards}
       keyExtractor={(i) => i.id}
-      numColumns={2}
-      columnWrapperStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
+      key={grid.columns}
+      numColumns={grid.columns}
+      columnWrapperStyle={{ gap: grid.gap, paddingHorizontal: grid.gutter }}
       contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
       ListHeaderComponent={header}
-      renderItem={({ item }) => <ListingCard listing={item} />}
+      renderItem={({ item }) => <ListingCard listing={item} width={grid.cardWidth} />}
       onEndReached={() => {
         if (!finished) load(items.length);
       }}
