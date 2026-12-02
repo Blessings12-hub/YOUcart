@@ -41,7 +41,7 @@ type RawListing = {
 const SUMMARY_COLUMNS = `
   id, title, price_zmw, condition,
   location:locations(area, town),
-  seller:profiles!inner(id, display_name, verification_level),
+  seller:profiles!listings_seller_id_fkey!inner(id, display_name, verification_level),
   images:listing_images(storage_path, position)
 `;
 
