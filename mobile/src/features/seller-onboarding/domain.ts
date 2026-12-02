@@ -122,7 +122,7 @@ export function draftProblems(f: Form): string[] {
 export function missingBeforeSend(f: Form, o: { agreementAccepted: boolean; documentKinds: string[]; contactVerified: boolean }): string[] {
   const out: string[] = [];
   const len = (v: string) => v.trim().length;
-  if (!o.contactVerified) out.push('Verify your email and phone number first');
+  if (!o.contactVerified) out.push('Verify your email address first');
   if (len(f.legal_name) < LIMITS.legal_name.min) out.push('Your full legal name');
   if (len(f.nationality) < LIMITS.nationality.min) out.push('Your nationality');
   if (!f.is_adult) out.push('Confirm that you are 18 or older');

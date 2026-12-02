@@ -130,7 +130,7 @@ export function draftProblems(f: BizForm, parties: Party[] = []): string[] {
 
 export function missingBeforeSend(f: BizForm, parties: Party[], o: { agreementAccepted: boolean; documentKinds: string[]; contactVerified: boolean }): string[] {
   const out: string[] = [];
-  if (!o.contactVerified) out.push('Verify your email and phone number first');
+  if (!o.contactVerified) out.push('Verify your email address first');
   const informal = f.route === 'informal_trader';
   if (f.legal_name.trim().length < LIMITS.legal_name.min) out.push(informal ? 'Your full name' : 'The legal name of the business');
   if (!informal && !f.business_type) out.push('The type of business');

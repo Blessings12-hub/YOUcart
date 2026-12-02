@@ -75,7 +75,7 @@ export async function fetchPendingListings(): Promise<QueuedListing[]> {
     .from('listings')
     .select(
       `id, title, price_zmw, condition, moderation_note, created_at,
-       seller:profiles!inner(id, display_name, account_state),
+       seller:profiles!listings_seller_id_fkey!inner(id, display_name, account_state),
        images:listing_images(storage_path, position)`,
     )
     .eq('moderation_status', 'pending')

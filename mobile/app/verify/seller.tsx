@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
 import { Button, Chip, Field, Notice, RequiredLegend, SectionTitle, Star } from '../../src/components/ui';
 import { SELLER_CLOSE } from '../../src/domain/closeAccount';
@@ -33,6 +34,7 @@ export default function SellerApplication() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [emailOk, setEmailOk] = useState(true);
   // Answers typed but not saved yet. A reload (after an upload, say) must not wipe them.
   const dirty = useRef(false);
   // A second tap while something is running is ignored.
@@ -115,7 +117,7 @@ export default function SellerApplication() {
   const model = buildSellerScreen(mine);
   const app = mine.application;
   const status = model.status;
-  const missing = missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: true });
+  const missing = missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk });
 
   async function closeAccount() {
     if (busyRef.current) return;
@@ -199,6 +201,7 @@ export default function SellerApplication() {
 
       {model.editable ? (
         <>
+          <EmailVerifyCard onChange={setEmailOk} />
           <RequiredLegend />
           <SectionTitle>About you</SectionTitle>
           <Field required label="Full legal name" value={form.legal_name} onChangeText={(v) => set('legal_name', v)} />
