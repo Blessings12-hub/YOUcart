@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
+import { DocumentReviewCard } from '../../../src/components/DocumentReviewCard';
 import * as api from '../../../src/features/seller-onboarding/api';
 import { DOC_LABEL, RISK_LABEL, staffActions, STATUS_LABEL, type Action, type AppStatus } from '../../../src/features/seller-onboarding/domain';
 import { friendlyError } from '../../../src/lib/errors';
@@ -43,10 +44,6 @@ export default function SellerApplicationReview() {
   const docs: any[] = d.documents ?? [];
   const parseQa = () => qa.split('\n').map((l) => l.split('|')).filter((p) => p[0]?.trim() && p[1]?.trim()).map((p) => ({ q: (p[0] ?? '').trim(), a: (p[1] ?? '').trim() }));
 
-  const open = async (doc: string) => {
-    try { await Linking.openURL(await api.openDocument(doc)); } catch (e) { setError(friendlyError(e)); }
-  };
-
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -71,17 +68,18 @@ export default function SellerApplicationReview() {
 
       <SectionTitle>Documents</SectionTitle>
       {docs.map((x) => (
-        <View key={x.id} style={styles.card}>
-          <Text style={styles.title}>{DOC_LABEL[x.kind] ?? x.kind}</Text>
-          <Text style={styles.text}>Scan: {x.scan_status ?? x.scan} · Review: {x.review_status ?? x.review}</Text>
-          <Button title="Open (audited, link lasts a minute)" variant="secondary" disabled={busy} onPress={() => open(x.id)} />
-          {a.assigned_to === userId ? (
-            <View style={styles.row}>
-              <Button title="Accept" disabled={busy} onPress={() => run(() => api.reviewDocument(x.id, true, ''), 'Document accepted.')} />
-              <Button title="Reject" variant="danger" disabled={busy || !text.trim()} onPress={() => run(() => api.reviewDocument(x.id, false, text), 'Document rejected.')} />
-            </View>
-          ) : null}
-        </View>
+        <DocumentReviewCard
+          key={x.id}
+          title={DOC_LABEL[x.kind] ?? x.kind}
+          scan={String(x.scan_status ?? x.scan)}
+          review={String(x.review_status ?? x.review)}
+          canReview={a.assigned_to === userId}
+          note={text}
+          openDocument={() => api.openDocument(x.id)}
+          reviewDocument={(accept) => api.reviewDocument(x.id, accept, accept ? '' : text)}
+          onDone={async (m) => { setError(''); setMessage(m); if (m) setText(''); await load(); }}
+          onError={setError}
+        />
       ))}
       {a.assigned_to === userId && docs.length > 0 ? <Field label="Note (needed to reject a document)" value={text} onChangeText={setText} /> : null}
 
