@@ -7,12 +7,13 @@ import { useCaptcha } from '../features/captcha/useCaptcha';
 import { friendlyError } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
-import { Button, Notice } from './ui';
+import { Button, Field, Notice } from './ui';
 
 // "Verify your email address" step for people applying to sell. The phone step is PhoneVerifyCard. Calls onChange(true) once the email is confirmed.
 export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) => void }) {
   const { session } = useAuth();
   const email = session?.user.email ?? '';
+  const [newEmail, setNewEmail] = useState('');
   const [confirmed, setConfirmed] = useState(!!session?.user.email_confirmed_at);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -34,6 +35,18 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
     } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); }
   }
 
+  // People who joined with a phone number have no email yet: let them add one. A confirmation link is sent to it.
+  async function addEmail() {
+    const value = newEmail.trim();
+    if (!/^\S+@\S+\.\S+$/.test(value)) return setError('Enter a valid email address.');
+    setBusy('add'); setError(''); setDone('');
+    try {
+      const { error: e } = await supabase.auth.updateUser({ email: value });
+      if (e) throw e;
+      setDone(`We sent a confirmation link to ${value}. Tap it, then come back and press the button below.`);
+    } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); }
+  }
+
   async function resend() {
     setError(''); setDone('');
     const problem = captcha.problem();
@@ -48,7 +61,16 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>Verify your email address</Text>
-      {confirmed ? (
+      {!email ? (
+        <>
+          <Text style={styles.text}>You joined with your phone number. Add an email address to apply to sell. We will send it a confirmation link.</Text>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          {done ? <Notice>{done}</Notice> : null}
+          <Field label="Email" value={newEmail} onChangeText={setNewEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+          <Button title="Send the confirmation link" loading={busy === 'add'} onPress={addEmail} />
+          <Button title="I have confirmed it" variant="secondary" loading={busy === 'check'} onPress={check} />
+        </>
+      ) : confirmed ? (
         <Notice>{`Your email address ${email} is confirmed.`}</Notice>
       ) : (
         <>

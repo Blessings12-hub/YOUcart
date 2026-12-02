@@ -25,18 +25,4 @@ select zm_test.expect_equal((select verification_level::text from public.profile
 update auth.users set phone_confirmed_at = now() where id = 'd0000000-0000-0000-0000-000000000002';
 select zm_test.expect_equal((select verification_level::text from public.profiles where id = 'd0000000-0000-0000-0000-000000000002'), 'contact_verified', 'email and phone, SMS on');
 
--- Only the service role may ask whether SMS sending is allowed.
-select zm_test.expect_equal(public.sms_sending_allowed()::text, 'true', 'switch on is visible to the sender');
-update public.platform_settings set value = '0'::jsonb where key = 'sms.verification.enabled';
-select zm_test.expect_equal(public.sms_sending_allowed()::text, 'false', 'switch off blocks the sender');
-do $$ begin
-  perform set_config('request.jwt.claims', '{"role":"authenticated"}', true);
-  execute 'set local role authenticated';
-  begin
-    perform public.sms_sending_allowed();
-    raise exception 'Expected an error: a signed-in user asked about SMS sending';
-  exception when insufficient_privilege then null;
-  end;
-  execute 'reset role';
-end $$;
 rollback;

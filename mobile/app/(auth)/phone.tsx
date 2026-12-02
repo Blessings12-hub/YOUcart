@@ -1,108 +1,107 @@
 import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
-import { Button, Field, Notice } from '../../src/components/ui';
+import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
+import { normalizeZambianNumber } from '../../src/domain/phone';
+import { TERMS_VERSION } from '../../src/domain/legal';
+import { passwordProblem } from '../../src/domain/password';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
-import { maskPhone, normalizeZambianNumber, parseOtp, resendWait } from '../../src/domain/phone';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
 
-// Sign in or create an account with a phone number and an SMS code. Hidden until the owner switches it on.
-export default function PhoneSignIn() {
+// Create an account or sign in with a phone number and a password. No text message is sent: numbers are not confirmed
+// until a text message company is connected (Staff, Switches). Hidden until the owner switches phone accounts on.
+export default function PhoneAccount() {
   const flags = useFlags();
+  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [name, setName] = useState('');
   const [number, setNumber] = useState('');
-  const [phone, setPhone] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [sentAt, setSentAt] = useState(0);
-  const [now, setNow] = useState(Date.now());
+  const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const captcha = useCaptcha('phone_code');
+  const captcha = useCaptcha(mode === 'up' ? 'sign_up' : 'sign_in');
 
-  useEffect(() => {
-    if (!phone) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [phone]);
-
-  async function sendCode(target: string) {
-    const check = captcha.problem();
-    if (check) return setError(check);
-    setBusy(true);
+  async function submit() {
     setError('');
-    const { error: failure } = await supabase.auth.signInWithOtp({
-      phone: target,
-      options: { shouldCreateUser: false, ...captcha.options },
-    });
-    setBusy(false);
-    captcha.reset();
-    if (failure) return setError(/signups? not allowed|not found|user/i.test(failure.message) ? 'No account has this number verified yet. Sign in with your email, then add and verify your number in Settings, Security.' : friendlyError(failure));
-    setPhone(target);
-    setSentAt(Date.now());
-    setNow(Date.now());
-  }
-
-  function start() {
     const parsed = normalizeZambianNumber(number);
     if ('error' in parsed) return setError(parsed.error);
-    void sendCode(parsed.phone);
-  }
+    if (mode === 'up') {
+      if (name.trim().length < 2) return setError('Enter the name other people will see.');
+      const weak = passwordProblem(password, parsed.phone);
+      if (weak) return setError(weak);
+      if (!agreed) return setError('Please agree to the Terms of Use and Privacy Notice to create an account.');
+    } else if (!password) {
+      return setError('Enter your password.');
+    }
+    const check = captcha.problem();
+    if (check) return setError(check);
 
-  async function verify() {
-    const parsed = parseOtp(code);
-    if ('error' in parsed) return setError(parsed.error);
     setBusy(true);
-    setError('');
-    const { error: failure } = await supabase.auth.verifyOtp({ phone: phone!, token: parsed.code, type: 'sms' });
+    const result = mode === 'up'
+      ? await supabase.auth.signUp({
+          phone: parsed.phone,
+          password,
+          options: { data: { display_name: name.trim(), accepted_terms_version: TERMS_VERSION }, ...captcha.options },
+        })
+      : await supabase.auth.signInWithPassword({ phone: parsed.phone, password, options: captcha.options });
     setBusy(false);
-    // On success the app notices the new session by itself and moves on.
-    if (failure) setError(/expired|invalid/i.test(failure.message) ? 'That code is wrong or has expired. Check it, or ask for a new one.' : friendlyError(failure));
+    captcha.reset();
+
+    if (result.error) {
+      const wrongLogin = mode === 'in' && /invalid login|credentials/i.test(result.error.message);
+      const taken = mode === 'up' && /already|registered|exists/i.test(result.error.message);
+      return setError(wrongLogin ? 'That number and password do not match.'
+        : taken ? 'This number already has an account. Sign in instead.' : friendlyError(result.error));
+    }
+    // On success the app notices the new session by itself and moves on. If creating the account gave no session, the
+    // phone sign-in setting in Supabase is not finished yet.
+    if (mode === 'up' && !result.data.session) setError('Your account was created but could not be opened yet. Please try signing in.');
   }
 
-  const wait = phone ? resendWait(sentAt, now) : 0;
+  const off = !flags['auth.phone.enabled'];
 
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}><Logo size={56} /></View>
-          <Text style={styles.title}>Use my phone number</Text>
+          <Text style={styles.title}>{mode === 'up' ? 'Create an account with your number' : 'Sign in with your number'}</Text>
 
-          {!(flags['auth.phone.enabled'] && flags['sms.verification.enabled']) ? (
+          {off ? (
             <>
-              <Notice>Signing in with a phone number is not available yet. Please use your email for now.</Notice>
+              <Notice>Phone number accounts are not available yet. Please use your email for now.</Notice>
               <Link href="/sign-in" style={styles.link}>Back to sign in</Link>
             </>
           ) : (
             <>
               {error ? <Notice tone="error">{error}</Notice> : null}
-              {!phone ? (
-                <>
-                  <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
-                  {captcha.box}
-                  <Button title="Send me a code" onPress={start} loading={busy} />
-                  <Text style={styles.small}>Only for accounts that already have this number verified. It never creates a new account. Your network may charge for receiving texts.</Text>
-                </>
-              ) : (
-                <>
-                  <Notice>We sent a code to {maskPhone(phone)}.</Notice>
-                  <Field label="Code from the text message" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" maxLength={8} />
-                  <Button title="Confirm" onPress={verify} loading={busy} />
-                  {captcha.box}
-                  <Button
-                    title={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
-                    variant="secondary"
-                    disabled={wait > 0 || busy}
-                    onPress={() => sendCode(phone)}
-                  />
-                  <Button title="Use a different number" variant="secondary" onPress={() => { setPhone(null); setCode(''); setError(''); }} />
-                </>
-              )}
+              {mode === 'up' ? <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} /> : null}
+              <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
+              <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'password'} />
+              {mode === 'up' ? (
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.agree}>
+                  <View style={[styles.box, agreed ? styles.boxOn : null]}>{agreed ? <Text style={styles.tick}>✓</Text> : null}</View>
+                  <Text style={styles.agreeText}>
+                    I agree to the <Link href="/legal/terms" style={styles.link}>Terms of Use</Link> and the <Link href="/legal/privacy" style={styles.link}>Privacy Notice</Link>.
+                  </Text>
+                </Pressable>
+              ) : null}
+              {captcha.box}
+              <Button title={mode === 'up' ? 'Create account' : 'Sign in'} onPress={submit} loading={busy} />
+              <Text style={styles.small}>
+                {mode === 'up'
+                  ? 'Your number is not checked by text message yet. To sell on YOUcart you will also need to confirm an email address.'
+                  : 'Forgot your password? Sign in with your email instead, or ask support.'}
+              </Text>
+              <Pressable onPress={() => { setMode(mode === 'up' ? 'in' : 'up'); setError(''); }}>
+                <Text style={styles.link}>{mode === 'up' ? 'I already have an account' : 'Create an account with my number'}</Text>
+              </Pressable>
               <Link href="/sign-in" style={styles.link}>Use email instead</Link>
             </>
           )}
@@ -119,4 +118,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
   link: { color: colors.primary, fontWeight: '600', textAlign: 'center' },
   small: { fontSize: 13, color: colors.muted, textAlign: 'center' },
+  agree: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  agreeText: { flex: 1, fontSize: 14, color: colors.text },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tick: { color: '#fff', fontWeight: '800' },
 });
