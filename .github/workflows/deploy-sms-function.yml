@@ -32,6 +32,6 @@ jobs:
           if [ "${{ inputs.target }}" = "live" ]; then REF="$LIVE_PROJECT_REF"; else REF="$TEST_PROJECT_REF"; fi
           [ -f supabase/config.toml ] || supabase init --force
           # --no-verify-jwt: Supabase calls an Auth hook with a signature, not a login token (the function checks the signature).
-          supabase functions deploy send-sms --project-ref "$REF" --no-verify-jwt --use-api
+          supabase functions deploy send-sms --remote="$REF" --no-verify-jwt --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
