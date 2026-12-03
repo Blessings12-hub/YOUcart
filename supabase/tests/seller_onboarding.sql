@@ -127,7 +127,7 @@ create function zm_test.submitted(p_user uuid, p_catalogue integer default 20, p
 begin
   perform zm_test.act_as(p_user);
   perform public.seller_application_save(zm_test.full_form(p_catalogue, p_name));
-  perform public.seller_agreement_accept(2);
+  perform public.seller_agreement_accept((select version from public.seller_agreement_current()));
   perform public.seller_application_set_contact('+260971000111', 'call');
   perform zm_test.act_as_admin();
   perform zm_test.nrc_docs(p_user);
@@ -193,7 +193,7 @@ select zm_test.expect_error($q$select public.seller_application_save('{"selling_
 select public.seller_application_save(zm_test.full_form(20));
 select zm_test.expect_equal(zm_test.status_of(:'A'), 'draft', 'draft created');
 select zm_test.expect_error('select public.seller_application_submit()', 'cannot send without the agreement');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select zm_test.expect_error('select public.seller_agreement_accept(99)', 'only the current agreement can be accepted');
 select zm_test.expect_error('select public.seller_application_submit()', 'cannot send without documents');
 -- registering a document checks the real stored file
@@ -231,7 +231,7 @@ select zm_test.act_as_admin();
 insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000d1', 'd@example.test', '{"display_name":"Dina"}');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d1');
 select public.seller_application_save(zm_test.full_form());
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select zm_test.act_as_admin();
 select zm_test.nrc_docs('00000000-0000-0000-0000-0000000000d1');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d1');
@@ -486,7 +486,7 @@ grant execute on all functions in schema zm_test to anon, authenticated, service
 
 select zm_test.act_as(:'D');
 select public.seller_application_save(zm_test.full_form(20, 'Dalitso Banda'));
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select zm_test.act_as_admin();
 select zm_test.nrc_docs(:'D');
 select zm_test.act_as(:'D');

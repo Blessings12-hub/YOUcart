@@ -223,7 +223,7 @@ select zm_test.act_as(:'O1');
 
 -- 3. Ownership, documents, submit -------------------------------------------------------------------------------
 select zm_test.expect_error(format($q$select public.business_application_submit(%L)$q$, zm_test.bapp(:'B1')), 'cannot send without agreement, directors and documents');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_set_parties(zm_test.bapp(:'B1'), '[{"kind":"director","full_name":"Owner One","nationality":"Zambian"},{"kind":"beneficial_owner","full_name":"Owner One","nationality":"Zambian","ownership_pct":60}]');
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O1', :'B1', array['pacra_certificate', 'tpin_certificate', 'premises_evidence', 'director_id']);
@@ -247,6 +247,8 @@ select zm_test.expect_error(format($q$select public.verification_register_docume
 select zm_test.act_as(:'O1');
 select public.verification_register_document('business_application', zm_test.bapp(:'B1'), 'permit', 'business-documents', :'O1' || '/business/extra.pdf');
 select public.business_application_set_contact(zm_test.bapp(:'B1'), '+260971000111', '+260971000222', 'call');
+select zm_test.expect_error(format($q$select public.business_application_submit(%L)$q$, zm_test.bapp(:'B1')), 'cannot send without the business agreement accepted by the representative');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B1'));
 select public.business_application_submit(zm_test.bapp(:'B1'));
 select zm_test.expect_equal(zm_test.bstatus(:'B1'), 'submitted', 'submitted');
 select zm_test.expect_equal(zm_test.bq($z$select risk_level from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a1'$z$), 'standard', 'an established registered business is standard risk');
@@ -344,7 +346,7 @@ select zm_test.expect_error($q$update public.businesses set registration_kind = 
 
 -- 6. Informal trader route -----------------------------------------------------------------------------------------
 select zm_test.act_as(:'O2');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B2', jsonb_build_object('route', 'informal_trader', 'business_type', 'informal_trader', 'legal_name', 'Chanda Mulenga',
   'physical_address', 'Soweto Market, Stall 14, Lusaka', 'selling_location_id', (select id from public.locations where area = 'Kabulonga'),
   'phone', '+260971000333', 'email', 'chanda@example.test', 'category_ids', jsonb_build_array((select id from public.categories where slug = 'electronics')),
@@ -355,6 +357,7 @@ select zm_test.act_as_admin();
 select zm_test.bdocs(:'O2', :'B2', array['director_id', 'premises_evidence', 'ownership_evidence']);
 select zm_test.act_as(:'O2');
 select public.business_application_set_contact(zm_test.bapp(:'B2'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B2'));
 select public.business_application_submit(zm_test.bapp(:'B2'));
 select zm_test.expect_equal(zm_test.bq($z$select route from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a2'$z$), 'informal_trader', 'informal route recorded');
 select zm_test.act_as(:'S2', 'aal2');
@@ -372,13 +375,14 @@ select zm_test.expect_equal((select verified::text from public.public_businesses
 
 -- 7. Higher risk: new registration needs two officers --------------------------------------------------------------
 select zm_test.act_as(:'O3');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B3', zm_test.reg_form(800, (current_date - 30)::text));
 select public.business_application_set_parties(zm_test.bapp(:'B3'), zm_test.parties_ok());
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O3', :'B3', array['pacra_certificate', 'tpin_certificate', 'premises_evidence', 'director_id']);
 select zm_test.act_as(:'O3');
 select public.business_application_set_contact(zm_test.bapp(:'B3'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B3'));
 select public.business_application_submit(zm_test.bapp(:'B3'));
 select zm_test.expect_equal(zm_test.bq($z$select risk_level from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a3'$z$), 'high', 'a new registration with a large catalogue is higher risk');
 select zm_test.act_as(:'S3', 'aal2');
@@ -409,7 +413,7 @@ insert into public.businesses (id, owner_id, name, slug, description) values ('2
 \set O4 '00000000-0000-0000-0000-0000000000a4'
 \set B4 '20000000-0000-0000-0000-0000000000a4'
 select zm_test.act_as(:'O4');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B4', zm_test.reg_form(10) || '{"rep_is_director": false}');
 select public.business_application_set_parties(zm_test.bapp(:'B4'), zm_test.parties_ok());
 select zm_test.act_as_admin();
@@ -422,6 +426,7 @@ select zm_test.bdoc(:'O4', :'B4', 'authority_letter');
 select zm_test.bq($z$update public.verification_documents set created_at = now() - interval '1 hour' where kind = 'authority_letter' returning 'x'$z$);
 select zm_test.act_as(:'O4');
 select public.business_application_set_contact(zm_test.bapp(:'B4'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B4'));
 select public.business_application_submit(zm_test.bapp(:'B4'));
 select zm_test.act_as(:'S1', 'aal2');
 select public.business_application_claim(zm_test.bapp(:'B4'));

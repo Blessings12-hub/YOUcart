@@ -114,7 +114,7 @@ create function zm_test.submitted(p_user uuid) returns void language plpgsql as 
 begin
   perform zm_test.act_as(p_user);
   perform public.seller_application_save(zm_test.full_form());
-  perform public.seller_agreement_accept(2);
+  perform public.seller_agreement_accept((select version from public.seller_agreement_current()));
   perform public.seller_application_set_contact('+260971000111', 'call');
   perform zm_test.act_as_admin();
   perform zm_test.doc(p_user, 'id_front'); perform zm_test.doc(p_user, 'id_back');
@@ -231,7 +231,7 @@ select zm_test.expect_equal(zm_test.q($z$select count(*) from public.seller_appl
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'id_number', '123456/10/1', 'later saves keep earlier answers');
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'agreement_accepted', 'false', 'agreement not yet accepted');
 select zm_test.expect_error('select public.seller_application_submit()', 'cannot send without the agreement and documents');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'agreement_accepted', 'true', 'agreement accepted');
 select zm_test.act_as_admin();
 select zm_test.doc(zm_test.u(2), 'id_front'); select zm_test.doc(zm_test.u(2), 'id_back');
