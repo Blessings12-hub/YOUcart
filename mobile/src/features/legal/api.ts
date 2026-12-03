@@ -63,3 +63,12 @@ export async function setMarketingConsent(granted: boolean): Promise<void> {
   const { error } = await supabase.rpc('marketing_consent_set', { p_granted: granted });
   if (error) throw error;
 }
+
+export type MyAcceptance = { docType: LegalType; version: number; context: string; acceptedAt: string; subjectId: string | null };
+export async function fetchMyAcceptances(): Promise<MyAcceptance[]> {
+  const { data, error } = await supabase.rpc('legal_my_acceptances');
+  if (error) throw error;
+  return ((data ?? []) as { doc_type: LegalType; version: number; context: string; accepted_at: string; subject_id: string | null }[]).map((r) => ({
+    docType: r.doc_type, version: r.version, context: r.context, acceptedAt: r.accepted_at, subjectId: r.subject_id,
+  }));
+}

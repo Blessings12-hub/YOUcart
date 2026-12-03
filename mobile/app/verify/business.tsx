@@ -4,6 +4,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
+import { ContactFields } from '../../src/components/ContactFields';
+import { LegalSections } from '../../src/components/LegalView';
+import type { LegalDoc } from '../../src/domain/legal';
+import { normalizeZambianNumber } from '../../src/domain/phone';
+import { fetchMyPhone } from '../../src/features/account-hub/api';
+import { acceptLegal, fetchLegalDoc, fetchMyAcceptances } from '../../src/features/legal/api';
 import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { Button, Chip, Field, Notice, RequiredLegend, SectionTitle, Star } from '../../src/components/ui';
@@ -83,6 +89,10 @@ function Application({ businessId }: { businessId: string }) {
   const [options, setOptions] = useState<Awaited<ReturnType<typeof api.fetchOptions>> | null>(null);
   const [agreement, setAgreement] = useState<{ version: number; title: string; body: string } | null>(null);
   const [reply, setReply] = useState('');
+  const [bizDoc, setBizDoc] = useState<LegalDoc | null>(null);
+  const [bizAccepted, setBizAccepted] = useState(false);
+  const [repPhone, setRepPhone] = useState('');
+  const [preferred, setPreferred] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -103,6 +113,11 @@ function Application({ businessId }: { businessId: string }) {
           setMine(m);
           setOptions(o);
           setAgreement(a);
+          // The Business Seller Agreement is accepted by the person applying, for this application.
+          const [doc, accepted] = await Promise.all([fetchLegalDoc('business_agreement'), fetchMyAcceptances()]);
+          setBizDoc(doc);
+          setBizAccepted(!!doc && !!m.application && accepted.some((x) => x.docType === 'business_agreement' && x.version === doc.version && x.subjectId === m.application?.id));
+          fetchMyPhone().then((p) => { if (p) setRepPhone((cur) => cur || p); }).catch(() => undefined);
           if (!dirty.current) {
             const saved = formFromApplication(m);
             setForm(saved.form);
@@ -153,12 +168,13 @@ function Application({ businessId }: { businessId: string }) {
     setParties((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   };
 
-  const saveAll = async () => {
+  const saveAll = async (): Promise<string> => {
     const id = await api.saveApplication(businessId, form);
     await api.setParties(id, parties);
     await api.setBranches(id, branches.filter((b) => b.name.trim() || b.address.trim()).map((b) => ({ name: b.name, address: b.address, phone: b.phone || undefined })));
     await api.setPermits(id, permits.filter((p) => p.permit_type.trim()).map((p) => ({ permit_type: p.permit_type, permit_number: p.permit_number || undefined, issuer: p.issuer || undefined, expires_on: p.expires_on || undefined })));
     dirty.current = false;
+    return id;
   };
   const withValidForm = (action: () => void) => {
     const problems = draftProblems(form, parties);
@@ -184,7 +200,15 @@ function Application({ businessId }: { businessId: string }) {
   const app = mine.application;
   const status = model.status;
   const informal = form.route === 'informal_trader';
-  const missing = missingBeforeSend(form, parties, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) });
+  const contactProblems: string[] = [];
+  if ('error' in normalizeZambianNumber(form.phone)) contactProblems.push('a valid business telephone number');
+  if ('error' in normalizeZambianNumber(repPhone)) contactProblems.push("the representative's own telephone number");
+  if (!preferred) contactProblems.push('how we should contact you');
+  if (bizDoc && !bizAccepted) contactProblems.push('acceptance of the Business Seller Agreement');
+  const missing = [
+    ...missingBeforeSend(form, parties, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) }),
+    ...contactProblems,
+  ];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -344,6 +368,15 @@ function Application({ businessId }: { businessId: string }) {
               </View>
             );
           })}
+          <ContactFields
+            phoneLabel="Representative's own telephone number" phone={repPhone} onPhone={setRepPhone} preferred={preferred} onPreferred={setPreferred}
+            extra={<Text style={styles.text}>The business telephone number is the one you typed above. An officer will call both numbers.</Text>} />
+          <SectionTitle required>Business Seller Agreement</SectionTitle>
+          {bizDoc ? <LegalSections sections={bizDoc.body} /> : null}
+          {bizAccepted ? <Notice>You accepted the Business Seller Agreement for this business.</Notice> : bizDoc ? (
+            <Button title="I am authorised and I accept for the business" variant="secondary" disabled={busy}
+              onPress={() => run(() => acceptLegal('business_agreement', bizDoc.version, 'business_application', app.id), 'Agreement accepted.')} />
+          ) : null}
           <SectionTitle required>Agreement</SectionTitle>
           {agreement ? <Text style={styles.text}>{agreement.body}</Text> : null}
           {app.agreement_accepted ? <Notice>You accepted the agreement.</Notice> : agreement ? (
@@ -351,7 +384,7 @@ function Application({ businessId }: { businessId: string }) {
           ) : null}
           {missing.length > 0 ? <Notice tone="warning">Still needed: {missing.join('; ')}.</Notice> : null}
           <Button title="Send application" loading={busy} disabled={missing.length > 0 || busy}
-            onPress={() => withValidForm(() => void run(async () => { await saveAll(); await api.submitApplication(app.id); }, 'Sent. We will tell you when it moves.'))} />
+            onPress={() => withValidForm(() => void run(async () => { const id = await saveAll(); const biz = normalizeZambianNumber(form.phone); const rep = normalizeZambianNumber(repPhone); if ('phone' in biz && 'phone' in rep) await api.setContact(id, biz.phone, rep.phone, preferred); await api.submitApplication(app.id); }, 'Sent. We will tell you when it moves.'))} />
           <Button title="Withdraw application" variant="danger" disabled={busy} onPress={() => run(() => api.withdrawApplication(app.id), 'Application withdrawn.')} />
         </>
       ) : null}
