@@ -128,6 +128,7 @@ begin
   perform zm_test.act_as(p_user);
   perform public.seller_application_save(zm_test.full_form(p_catalogue, p_name));
   perform public.seller_agreement_accept(2);
+  perform public.seller_application_set_contact('+260971000111', 'call');
   perform zm_test.act_as_admin();
   perform zm_test.nrc_docs(p_user);
   perform zm_test.act_as(p_user);
@@ -140,11 +141,22 @@ create function zm_test.doc_id(p_user uuid, p_kind text default null) returns uu
   select id from public.verification_documents where owner_id = p_user and (p_kind is null or kind = p_kind) order by created_at limit 1 $$;
 create function zm_test.due() returns uuid[] language sql security definer as $$
   select coalesce(array_agg(id), '{}') from public.verification_documents where purge_after < now() and deleted_at is null $$;
+-- Accepts every scanned document, then records what an officer must also record before approval: a call that
+-- confirmed the applicant's identity and the identity checklist. (Approval is refused without these.)
 create function zm_test.review_all(p_user uuid) returns void language plpgsql security definer as $$
-declare d uuid; begin
+declare d uuid; a uuid := zm_test.app_of(p_user); o uuid := (select user_id from public.admin_roles where role = 'support' limit 1); ck text;
+begin
   for d in select id from public.verification_documents where owner_id = p_user and deleted_at is null and scan_status = 'clean' loop
     perform public.verification_review_document(d, true);
-  end loop; end $$;
+  end loop;
+  if not exists (select 1 from public.verification_contact_checks where subject_id = a and outcome = 'identity_confirmed') then
+    insert into public.verification_contact_checks (subject_type, subject_id, contact_role, number_contacted, outcome, notes, officer_id)
+    values ('seller_application', a, 'applicant', public.verification_number_for('seller_application', a, 'applicant'), 'identity_confirmed', 'Called the number and confirmed the applicant', o);
+  end if;
+  foreach ck in array array['name_matches_id', 'photo_matches_selfie', 'id_number_consistent', 'documents_genuine', 'address_proof_matches', 'address_proof_recent'] loop
+    insert into public.seller_application_checks (application_id, check_type, result, notes, checked_by) values (a, ck, 'passed', 'Checked by the officer in this test', o);
+  end loop;
+end $$;
 grant execute on all functions in schema zm_test to anon, authenticated, service_role;
 
 \set A '00000000-0000-0000-0000-00000000000a'
@@ -206,6 +218,7 @@ select zm_test.expect_error('select public.seller_application_submit()', 'a pers
 select public.seller_application_save('{"is_adult": true, "declarations": {"sells_only_legal_goods": true}}');
 select zm_test.expect_error('select public.seller_application_submit()', 'every questionnaire answer is required');
 select public.seller_application_save(zm_test.full_form(20));
+select public.seller_application_set_contact('+260971000111', 'call');
 select public.seller_application_submit();
 select zm_test.expect_equal(zm_test.status_of(:'A'), 'submitted', 'application submitted');
 select zm_test.expect_error($q$select public.seller_application_save('{"legal_name":"Changed Name"}')$q$, 'cannot edit while it is being reviewed');
@@ -454,5 +467,82 @@ select zm_test.expect_error(format($q$select * from public.verification_open_doc
 select zm_test.expect_equal((select count(*)::text from public.verification_queue('approved')), '1', 'approved queue (B; A was revoked)');
 select zm_test.expect_equal((select count(*)::text from public.verification_queue('rejected')), '3', 'rejected queue (S3, C twice)');
 select zm_test.expect_equal((select count(*)::text from public.verification_queue('suspended')), '1', 'revoked sellers sit in the suspended and revoked queue');
+
+
+-- 15. Telephone verification and checklist are enforced by the database ------------------------------------------------
+select zm_test.act_as_admin();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000000d', 'd@example.test', '{"display_name":"Applicant Dalitso"}', now());
+update public.profiles set verification_level = 'contact_verified' where id = '00000000-0000-0000-0000-00000000000d';
+\set D '00000000-0000-0000-0000-00000000000d'
+create function zm_test.guard_msg(p_sql text) returns text language plpgsql security definer as $$
+begin execute p_sql; return 'no error'; exception when others then return sqlerrm; end $$;
+create function zm_test.accept_docs(p_user uuid) returns void language plpgsql security definer as $$
+declare d uuid; begin
+  for d in select id from public.verification_documents where owner_id = p_user and deleted_at is null and scan_status = 'clean' loop
+    perform public.verification_review_document(d, true);
+  end loop; end $$;
+grant execute on all functions in schema zm_test to anon, authenticated, service_role;
+
+select zm_test.act_as(:'D');
+select public.seller_application_save(zm_test.full_form(20, 'Dalitso Banda'));
+select public.seller_agreement_accept(2);
+select zm_test.act_as_admin();
+select zm_test.nrc_docs(:'D');
+select zm_test.act_as(:'D');
+select zm_test.expect_error($q$select public.seller_application_submit()$q$, 'cannot send without a telephone number');
+select zm_test.expect_error($q$select public.seller_application_set_contact('12345', 'call')$q$, 'a number that is not Zambian is refused');
+select zm_test.expect_error($q$select public.seller_application_set_contact('+260971000222', 'pigeon')$q$, 'unknown contact method refused');
+select public.seller_application_set_contact('0971000222', 'whatsapp');
+select zm_test.expect_equal(zm_test.q($z$select phone from public.profile_contacts where user_id = '00000000-0000-0000-0000-00000000000d'$z$), '+260971000222', 'local format is saved as +260');
+select zm_test.expect_error($q$select phone from public.profile_contacts$q$, 'telephone numbers cannot be read straight from the table');
+select public.seller_application_submit();
+select zm_test.act_as(:'S1', 'aal2');
+select public.seller_application_claim(zm_test.app_of(:'D'));
+select zm_test.accept_docs(:'D');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))),
+  'A call that confirmed the applicant''s identity must be recorded first.', 'documents alone do not approve a seller');
+select zm_test.expect_error(format($q$select public.verification_record_contact('seller_application', %L, 'applicant', 'identity_confirmed', 'x')$q$, zm_test.app_of(:'D')), 'call notes cannot be a single letter');
+select public.verification_record_contact('seller_application', zm_test.app_of(:'D'), 'applicant', 'unreachable', 'Rang three times, voicemail');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))),
+  'A call that confirmed the applicant''s identity must be recorded first.', 'an unreachable number does not confirm');
+select public.verification_record_contact('seller_application', zm_test.app_of(:'D'), 'applicant', 'identity_confirmed', 'Applicant answered, confirmed name and address');
+select zm_test.expect_equal(left(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))), 36),
+  'These identity checks are not record', 'a confirmed call without the checklist does not approve');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'name_matches_id', 'passed', 'Name matches the NRC');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'photo_matches_selfie', 'inconclusive', 'Selfie is too dark to compare');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'id_number_consistent', 'passed', 'Number consistent on both sides');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'documents_genuine', 'passed', 'No signs of editing');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'address_proof_matches', 'passed', 'Utility bill matches');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'address_proof_recent', 'failed', 'Bill is 8 months old');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))),
+  'These identity checks are not recorded as passed: photo_matches_selfie, address_proof_recent.', 'failed and inconclusive items block approval');
+select zm_test.expect_equal((select count(*)::text from jsonb_array_elements(public.verification_checklist('seller_application', zm_test.app_of(:'D')))), '6', 'staff see the checklist');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'photo_matches_selfie', 'passed', 'Compared on the video call');
+select public.seller_application_record_check(zm_test.app_of(:'D'), 'address_proof_recent', 'passed', 'Fresh bill supplied');
+-- A later call that contradicts the earlier one reopens the question.
+select public.verification_record_contact('seller_application', zm_test.app_of(:'D'), 'applicant', 'belongs_to_another', 'Second call: the number is someone else''s');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))),
+  'A call that confirmed the applicant''s identity must be recorded first.', 'a later wrong-person call cancels the earlier confirmation');
+select public.verification_record_contact('seller_application', zm_test.app_of(:'D'), 'applicant', 'identity_confirmed', 'Third call to the right number, confirmed');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))), 'no error', 'all conditions met: the database allows approval');
+-- (now prove a changed number voids the confirmation)
+select zm_test.act_as_admin();
+update public.seller_applications set status = 'under_review' where id = zm_test.app_of(:'D');
+update public.profile_contacts set phone = '+260971999999' where user_id = :'D';
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.seller_applications set status = 'approved' where id = %L$q$, zm_test.app_of(:'D'))),
+  'A call that confirmed the applicant''s identity must be recorded first.', 'a call to an old number does not confirm a new number');
+
+-- Privacy: contact records are closed to ordinary users, moderators and media staff.
+select zm_test.act_as(:'D');
+select zm_test.expect_error($q$select * from public.verification_contact_checks$q$, 'applicants cannot read call records');
+select zm_test.expect_error(format($q$select public.verification_contact_overview('seller_application', %L)$q$, zm_test.app_of(:'D')), 'applicants cannot read the contact overview');
+select zm_test.act_as(:'MOD', 'aal2');
+select zm_test.expect_error(format($q$select public.verification_contact_overview('seller_application', %L)$q$, zm_test.app_of(:'D')), 'moderators cannot read the contact overview');
+select zm_test.expect_error(format($q$select public.verification_record_contact('seller_application', %L, 'applicant', 'identity_confirmed', 'Moderator tries to confirm')$q$, zm_test.app_of(:'D')), 'moderators cannot record calls');
+select zm_test.act_as(:'S1', 'aal2');
+select zm_test.expect_equal((public.verification_contact_overview('seller_application', zm_test.app_of(:'D')) ->> 'preferred'), 'whatsapp', 'support officers see the preferred method');
+select zm_test.expect_equal(zm_test.audits('verification.contacts_viewed'), '1', 'viewing contact details is audited');
+select zm_test.expect_error('update public.verification_contact_checks set notes = ''edited''', 'call records cannot be edited');
 
 rollback;
