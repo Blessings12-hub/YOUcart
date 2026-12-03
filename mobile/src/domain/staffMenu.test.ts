@@ -16,6 +16,16 @@ test('each role sees only its own tools, plus the shared team tools', () => {
   assert.ok(!keys(['tech_admin']).includes('finance') && !keys(['moderator']).includes('team'));
 });
 
+test('support reaches seller and business applications from the Staff tools home', () => {
+  for (const k of ['seller_apps', 'business_apps']) {
+    assert.ok(keys(['support']).includes(k), k);
+    for (const r of ['moderator', 'finance', 'tech_admin', 'media'] as const) assert.ok(!keys([r]).includes(k), `${r} ${k}`);
+  }
+  const rows = staffMenu(['support']).flatMap((s) => s.items);
+  assert.equal(rows.find((i) => i.key === 'business_apps')?.href, '/trust/business-applications');
+  assert.equal(rows.find((i) => i.key === 'seller_apps')?.href, '/trust/seller-applications');
+});
+
 test('keys are unique, every row has a note, and empty sections are dropped', () => {
   assert.equal(new Set(STAFF_MENU_KEYS).size, STAFF_MENU_KEYS.length);
   for (const s of staffMenu(['finance', 'moderator', 'support', 'tech_admin'])) {

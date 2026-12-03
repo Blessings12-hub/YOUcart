@@ -1,5 +1,5 @@
 import {
-  canHandleReports, canManageTeam, canModerate, canReadTrust, canSeeFinance, canSeeTrustAudit, canSupport, canWorkTickets,
+  canHandleReports, canManageTeam, canModerate, canReadTrust, canReviewApplications, canSeeFinance, canSeeTrustAudit, canSupport, canWorkTickets,
   type AdminRole,
 } from './admin';
 
@@ -25,7 +25,9 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     title: 'People and support',
     items: [
       { key: 'users', title: 'Users and trust', note: 'Find a person, see their history, change account state', href: '/trust', allowed: canSeeTrustAudit },
-      { key: 'verifications', title: 'Verification requests', note: 'Identity and business checks', href: '/admin/verifications', allowed: canSupport },
+      { key: 'seller_apps', title: 'Seller applications', note: 'People applying to sell: documents, calls and checks', href: '/trust/seller-applications', allowed: canReviewApplications },
+      { key: 'business_apps', title: 'Business applications', note: 'Businesses and informal traders applying to be verified', href: '/trust/business-applications', allowed: canReviewApplications },
+      { key: 'verifications', title: 'Earlier verification requests', note: 'Older identity and business checks from before applications', href: '/admin/verifications', allowed: canSupport },
       { key: 'disputes', title: 'Disputes', note: 'Orders where buyer and seller disagree', href: '/admin/disputes', allowed: canSupport },
       { key: 'helpdesk', title: 'Help desk', note: 'Customer tickets and replies', href: '/helpdesk', allowed: canWorkTickets },
     ],

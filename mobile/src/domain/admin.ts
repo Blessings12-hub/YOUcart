@@ -102,12 +102,17 @@ export const ROLE_JOBS: Record<AdminRole, RoleJobs> = {
   },
   moderator: {
     summary: 'Keeping listings and reports within the rules.',
-    enforced: ['Approve, reject or remove listings.', 'Handle reports and risk flags.', 'Review appeals and verification requests.'],
+    enforced: ['Approve, reject or remove listings.', 'Handle reports and risk flags.', 'Review appeals.'],
     coming: ['Work the product moderation queue, highest risk first.'],
   },
   support: {
     summary: 'Helping people with their orders, accounts and disputes.',
-    enforced: ['Work help desk tickets.', 'Handle reports and disputes.', 'Read the user trust view.'],
+    enforced: [
+      'Work help desk tickets.',
+      'Handle reports and disputes.',
+      'Read the user trust view.',
+      'Verify sellers and businesses: claim an application, record calls and checks, then approve or reject it.',
+    ],
     coming: [],
   },
   tech_admin: {
