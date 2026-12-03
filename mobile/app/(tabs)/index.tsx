@@ -370,7 +370,7 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  searchRow: { flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm },
+  searchRow: { flexShrink: 0, flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: spacing.sm },
   search: {
     flex: 1,
     minHeight: 46,
@@ -395,12 +395,13 @@ const styles = StyleSheet.create({
   saveRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   saveText: { color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' },
   link: { color: colors.primary, fontWeight: '600' },
-  nearRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  nearRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   nearButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface },
   nearOn: { backgroundColor: colors.primarySoft },
   nearText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.primary },
-  chipScroll: { flexGrow: 0, marginBottom: spacing.sm },
-  chipRow: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  // Fixed height and no shrinking: otherwise the list below squashes this row and the chips look cut off.
+  chipScroll: { flexGrow: 0, flexShrink: 0, height: 44, marginBottom: spacing.sm },
+  chipRow: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: 'center' },
   chip: { paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
