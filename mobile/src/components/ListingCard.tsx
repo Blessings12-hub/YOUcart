@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAuth } from '../auth/AuthProvider';
 import { conditionLabel } from '../domain/listing';
 import { formatKwacha } from '../domain/money';
 import type { ListingSummary } from '../features/listings/types';
@@ -16,6 +17,7 @@ import { VerifiedBadge } from './ui';
 // The width is given in pixels by the screen (see useGrid), so tiles keep their shape in every list.
 export function ListingCard({ listing, width }: { listing: ListingSummary; width: number }) {
   const router = useRouter();
+  const { userId } = useAuth();
   const saver = useDataSaver();
   const [shown, setShown] = useState(false);
   const hidePhoto = saver && !shown && !!listing.imagePath;
@@ -26,7 +28,8 @@ export function ListingCard({ listing, width }: { listing: ListingSummary; width
       accessibilityRole="button"
       accessibilityLabel={`${listing.title}, ${formatKwacha(listing.price)}`}
       style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.92 }]}
-      onPress={() => router.push(`/listing/${listing.id}`)}
+      // A seller's own item opens in their selling tools, not the buyer view.
+      onPress={() => router.push(userId && listing.sellerId === userId ? `/selling/listing/${listing.id}` : `/listing/${listing.id}`)}
     >
       <View style={[styles.frame, frame]}>
         {hidePhoto ? (
