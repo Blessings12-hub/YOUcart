@@ -67,7 +67,7 @@ export async function uploadDocument(userId: string, appId: string, kind: string
 // ----- staff -----
 export type BizQueueRow = {
   id: string; business_id: string; business_name: string; route: string; applicant_name: string; status: string; risk_level: string;
-  escalated: boolean; awaiting_second: boolean; assigned_to: string | null; assigned_name: string | null; overdue: boolean; pending_documents: number; mine: boolean;
+  escalated: boolean; awaiting_second: boolean; assigned_to: string | null; assigned_name: string | null; submitted_at: string | null; overdue: boolean; pending_documents: number; mine: boolean;
 };
 export const fetchQueue = (queue: string) => rpc<BizQueueRow[]>('business_verification_queue', { p_queue: queue, p_limit: 50, p_offset: 0 });
 export const fetchDetail = (id: string) => rpc<Record<string, any>>('business_application_detail', { p_id: id });
