@@ -17,9 +17,11 @@ type ButtonProps = {
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   loading?: boolean;
+  // A smaller button that only takes the room it needs, for use beside text in a row.
+  compact?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', disabled, loading, compact }: ButtonProps) {
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -28,6 +30,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading 
       disabled={inactive}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         variant === 'secondary' && styles.buttonSecondary,
         variant === 'danger' && styles.buttonDanger,
         inactive && styles.buttonDisabled,
@@ -37,7 +40,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading 
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.primary} />
       ) : (
-        <Text style={[styles.buttonText, variant !== 'primary' && styles.buttonTextAlt, variant === 'danger' && { color: colors.danger }]}>
+        <Text style={[styles.buttonText, compact && { fontSize: 14 }, variant !== 'primary' && styles.buttonTextAlt, variant === 'danger' && { color: colors.danger }]}>
           {title}
         </Text>
       )}
@@ -147,6 +150,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
+  buttonCompact: { minHeight: 40, paddingVertical: 8, paddingHorizontal: spacing.lg, alignSelf: 'center' },
   buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   buttonDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
   buttonDisabled: { opacity: 0.5 },

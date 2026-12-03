@@ -253,8 +253,10 @@ export default function ReportDetail() {
             maxLength={500}
             style={{ minHeight: 80, textAlignVertical: 'top' }}
           />
-          <Button title={describe(pending).confirm} onPress={confirm} loading={busy} variant={pending.kind === 'report' ? 'primary' : 'danger'} />
-          <Button title="Back" variant="secondary" onPress={() => setPending(null)} disabled={busy} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ flex: 1 }}><Button title="Back" variant="secondary" onPress={() => setPending(null)} disabled={busy} /></View>
+            <View style={{ flex: 2 }}><Button title={describe(pending).confirm} onPress={confirm} loading={busy} variant={pending.kind === 'report' ? 'primary' : 'danger'} /></View>
+          </View>
         </View>
       ) : (
         <View style={{ gap: spacing.sm }}>
@@ -271,16 +273,16 @@ export default function ReportDetail() {
           ) : null}
 
           {mayModerate && account && !sameAsMe ? (
-            <>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               {account.state === 'active' ? (
-                <Button title="Restrict account" variant="danger" onPress={() => start({ kind: 'account', state: 'restricted' })} />
+                <View style={{ flex: 1 }}><Button title="Restrict account" variant="danger" onPress={() => start({ kind: 'account', state: 'restricted' })} /></View>
               ) : (
-                <Button title="Restore account" variant="secondary" onPress={() => start({ kind: 'account', state: 'active' })} />
+                <View style={{ flex: 1 }}><Button title="Restore account" variant="secondary" onPress={() => start({ kind: 'account', state: 'active' })} /></View>
               )}
               {account.state !== 'suspended' ? (
-                <Button title="Suspend account" variant="danger" onPress={() => start({ kind: 'account', state: 'suspended' })} />
+                <View style={{ flex: 1 }}><Button title="Suspend account" variant="danger" onPress={() => start({ kind: 'account', state: 'suspended' })} /></View>
               ) : null}
-            </>
+            </View>
           ) : null}
 
           {mayClose && !closed ? (
@@ -288,8 +290,10 @@ export default function ReportDetail() {
               {report.status === 'open' ? (
                 <Button title="Mark as in review" variant="secondary" onPress={() => start({ kind: 'report', status: 'in_review' })} />
               ) : null}
-              <Button title="Close as actioned" onPress={() => start({ kind: 'report', status: 'actioned' })} />
-              <Button title="Dismiss report" variant="secondary" onPress={() => start({ kind: 'report', status: 'dismissed' })} />
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <View style={{ flex: 1 }}><Button title="Close as actioned" onPress={() => start({ kind: 'report', status: 'actioned' })} /></View>
+                <View style={{ flex: 1 }}><Button title="Dismiss" variant="secondary" onPress={() => start({ kind: 'report', status: 'dismissed' })} /></View>
+              </View>
             </>
           ) : null}
         </View>

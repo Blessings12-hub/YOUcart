@@ -87,10 +87,10 @@ export default function Growth() {
           <Text style={styles.small}>{c.days} days · {CAMPAIGN_STATUS[c.status] ?? c.status}{c.quote !== null ? ` · ${formatKwacha(c.quote)}` : ''}</Text>
           {c.staffNote ? <Text style={styles.line}>{c.staffNote}</Text> : null}
           {c.status === 'quoted' ? (
-            <>
-              <Button title="Accept the price" disabled={busy} onPress={() => run(() => answerQuote(c.id, true))} />
-              <Button title="Decline" variant="secondary" disabled={busy} onPress={() => run(() => answerQuote(c.id, false))} />
-            </>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 2 }}><Button title="Accept the price" disabled={busy} onPress={() => run(() => answerQuote(c.id, true))} /></View>
+              <View style={{ flex: 1 }}><Button title="Decline" variant="secondary" disabled={busy} onPress={() => run(() => answerQuote(c.id, false))} /></View>
+            </View>
           ) : null}
           {c.status === 'requested' || c.status === 'accepted' ? <Button title="Cancel" variant="secondary" disabled={busy} onPress={() => run(() => cancelCampaign(c.id))} /> : null}
         </View>
