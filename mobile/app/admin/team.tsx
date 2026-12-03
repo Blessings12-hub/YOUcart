@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
+import { Button, Chip, Field, Notice, SectionTitle, ButtonRow } from '../../src/components/ui';
 import { ROLE_LABELS, type AdminRole } from '../../src/domain/admin';
 import {
   decideApproval,
@@ -85,8 +85,10 @@ export default function Team() {
           </Text>
           {revoking === key(m) ? (
             <>
-              <Button title="Yes, remove this role" variant="danger" onPress={() => run(async () => { await revokeRole(m.userId, m.role); setRevoking(null); })} loading={busy} />
-              <Button title="Keep it" variant="secondary" onPress={() => setRevoking(null)} disabled={busy} />
+              <ButtonRow>
+                <Button title="Keep it" variant="secondary" onPress={() => setRevoking(null)} disabled={busy} />
+                <Button title="Yes, remove" variant="danger" onPress={() => run(async () => { await revokeRole(m.userId, m.role); setRevoking(null); })} loading={busy} />
+              </ButtonRow>
             </>
           ) : m.userId === userId && m.role === 'tech_admin' ? null : (
             <Button title="Remove role" variant="secondary" onPress={() => setRevoking(key(m))} />
@@ -136,8 +138,10 @@ export default function Team() {
             <Text style={styles.meta}>You asked for this, so someone else has to decide.</Text>
           ) : (
             <>
-              <Button title="Approve" onPress={() => run(() => decideApproval(a.id, true))} loading={busy} />
-              <Button title="Reject" variant="secondary" onPress={() => run(() => decideApproval(a.id, false))} disabled={busy} />
+              <ButtonRow>
+                <Button title="Approve" onPress={() => run(() => decideApproval(a.id, true))} loading={busy} />
+                <Button title="Reject" variant="secondary" onPress={() => run(() => decideApproval(a.id, false))} disabled={busy} />
+              </ButtonRow>
             </>
           )}
         </View>

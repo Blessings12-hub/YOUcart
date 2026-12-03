@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -45,6 +45,18 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
         </Text>
       )}
     </Pressable>
+  );
+}
+
+// Buttons side by side, each taking an equal share (or `flex` shares when given). Empty children are skipped.
+export function ButtonRow({ children, weights }: { children: ReactNode; weights?: number[] }) {
+  const items = Children.toArray(children);
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      {items.map((c, i) => (
+        <View key={i} style={{ flex: weights?.[i] ?? 1 }}>{c}</View>
+      ))}
+    </View>
   );
 }
 

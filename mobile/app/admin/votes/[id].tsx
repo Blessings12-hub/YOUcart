@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
+import { Button, Chip, Field, Notice, SectionTitle, ButtonRow } from '../../../src/components/ui';
 import { reasonProblem } from '../../../src/domain/admin';
 import {
   CHOICE_LABELS,
@@ -255,8 +255,10 @@ function CancelBlock(props: { open: boolean; setOpen: (v: boolean) => void; reas
   return (
     <View style={styles.box}>
       <Field label="Reason for cancelling (saved in the audit trail)" value={props.reason} onChangeText={props.setReason} error={problem ?? undefined} maxLength={500} />
-      <Button title="Yes, cancel it" variant="danger" loading={props.busy} disabled={!props.reason || !!problem} onPress={props.onConfirm} />
-      <Button title="Keep it" variant="secondary" disabled={props.busy} onPress={() => props.setOpen(false)} />
+      <ButtonRow>
+        <Button title="Keep it" variant="secondary" disabled={props.busy} onPress={() => props.setOpen(false)} />
+        <Button title="Yes, cancel it" variant="danger" loading={props.busy} disabled={!props.reason || !!problem} onPress={props.onConfirm} />
+      </ButtonRow>
     </View>
   );
 }
