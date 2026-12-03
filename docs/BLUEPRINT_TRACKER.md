@@ -41,7 +41,7 @@ Release numbers follow blueprint section 11: R1 marketplace MVP, R2 delivery, R3
 | Smart search and filters (location, price) | R1 | Built | `domain/search.ts`, `index.tsx` |
 | In-app chat | R1 | Built | `chat/[id].tsx`, realtime |
 | In-app calls | later | Planned | not in any release table in the blueprint; decide after R1 pilot |
-| Integrated delivery (Yango, inDrive) | R2 | Schema; External | `deliveries`, provider approval needed |
+| Delivery through YOUcart's own appointed delivery partner | R2 | Schema; External | `deliveries`; the partner's name and terms are still to be decided (the app says "the appointed delivery partner") |
 | Live tracking (map + ETA) | R2 | Schema | `delivery_locations`; maps SDK not added |
 | Seller and buyer verification | R1 | Built (not run) | submit screens `app/verify`, staff review `app/admin/verifications.tsx`; phone check still needs an SMS provider |
 | Reviews and ratings | R1 | Built (not run) | `app/review`, `app/seller/[id].tsx`, staff can hide a review (migration 0007) |
@@ -98,15 +98,16 @@ Release numbers follow blueprint section 11: R1 marketplace MVP, R2 delivery, R3
 
 Order confirmed, driver assigned, at pickup, collected, in transit, delivered, with the recipients named in the blueprint table. Statuses exist in the `delivery_status` enum; recipients of each update are enforced by who can read the row (`is_delivery_party`). The "never promise an ETA" warning is enforced by the ETA source constraint and by `etaLabel` in `domain/delivery.ts`, which says "estimate".
 
-## 5. Yango and inDrive strategy
+## 5. Delivery partner strategy
+
+Decision (this directive): YOUcart does not integrate with Yango, inDrive or any other third-party ride or courier app. Delivery is carried out by YOUcart's own appointed delivery partner. The partner's name is a placeholder until it is chosen.
 
 | Requirement | Status |
 |---|---|
-| Investigate Yango business delivery, request formal discussion | Owner / External |
-| Ask for API docs, sandbox, commercial terms, coverage, vehicle classes, tracking events, cancellation rules, data-sharing terms | Owner / External |
-| Confirm driver data may legally be passed on | Owner / External |
-| Written agreement: service levels, liability, insurance, escalation, retention, incident notice | Owner / External |
-| inDrive: do not assume an API; manual workflow with booking reference only | Schema (provider enum has yango, indrive, zedmarket; manual flow means a booking reference only, no UI yet) |
+| Choose and appoint the delivery partner | Owner / External |
+| Written agreement with the partner: service levels, liability, insurance, escalation, data protection (what personal data it may use, how long it keeps it), incident notice | Owner / External |
+| Confirm the data shared with the partner (pick-up and drop-off places, a contact number for that delivery) matches the Privacy Notice and Delivery Policy | Owner / lawyer |
+| Database only accepts the own-delivery provider value (older `yango` and `indrive` enum values are unused and blocked by a constraint, migration 0058) | Built |
 | Never scrape, automate unauthorised access, share driver info without permission, or show a fabricated map | Built (nothing of the kind exists; no fake map in the app) |
 | Provider-neutral architecture, adapters convert provider events to standard statuses | R2 Planned (`supabase/functions/` adapters) |
 | Standard statuses: requested, assigned, at_pickup, picked_up, in_transit, delivered, cancelled / failed with reason | Built (enum + check constraint) |
@@ -241,7 +242,7 @@ Almost all of this is business and legal work, not code. This repo only provides
 | Release | Scope in blueprint | Status |
 |---|---|---|
 | R1 | Authentication, profiles, listings, photos, categories, search, filters, messaging, favourites, basic verification, reports, admin moderation | Built (not run). Admin moderation screens are written inside the app (`mobile/app/admin`): staff two-factor setup, listing review queue, report queue and report detail with listing removal, account restrict/suspend/restore and audited conversation reading. Not run yet. |
-| R2 | Delivery records, manual provider workflow, adapter, Yango if approved, tracking, ETA, collection confirmation | Schema only |
+| R2 | Delivery records, own delivery partner workflow, tracking, ETA, collection confirmation | Schema only |
 | R3 | Storefronts, inventory, subscriptions, promoted listings, payments, analytics, multiple providers, advanced fraud detection | Schema for payments; rest Planned |
 
 ### Stack
@@ -273,7 +274,7 @@ Almost all of this is business and legal work, not code. This repo only provides
 
 ### Illustrative TypeScript delivery model
 
-The blueprint's type has `provider: 'yango' | 'indrive' | 'zedmarket'` and six statuses. The repo's version (`domain/delivery.ts`) adds `at_pickup` and `failed`, to match the blueprint's own status table in section 5, and keeps driver personal data and precise location out of the main record, as the note under the type asks.
+The blueprint's type had three providers; YOUcart now uses only its own delivery (`zedmarket`) and six statuses. The repo's version (`domain/delivery.ts`) adds `at_pickup` and `failed`, to match the blueprint's own status table in section 5, and keeps driver personal data and precise location out of the main record, as the note under the type asks.
 
 ## 12. Launch and growth strategy
 

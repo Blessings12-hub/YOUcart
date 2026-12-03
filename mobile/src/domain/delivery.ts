@@ -3,7 +3,9 @@
 // The blueprint's example type lists six statuses, while its status table also
 // defines at_pickup and failed. All eight are included here.
 
-export type DeliveryProvider = 'yango' | 'indrive' | 'zedmarket';
+// YOUcart delivers through its own appointed delivery partner, not through third-party ride or courier apps.
+// 'zedmarket' is own delivery (an old internal name kept so existing rows stay valid); 'partner' is the appointed delivery partner.
+export type DeliveryProvider = 'zedmarket' | 'partner';
 
 export type DeliveryStatus =
   | 'requested'
