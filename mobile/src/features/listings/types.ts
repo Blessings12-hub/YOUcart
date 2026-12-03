@@ -16,6 +16,8 @@ export type ListingSummary = {
   imagePath: string | null;
   sellerName: string;
   sellerLevel: VerificationLevel;
+  // Who posted it. Used to keep a seller's own items off their Home page.
+  sellerId?: string;
 };
 
 export type ListingDetail = ListingSummary & {

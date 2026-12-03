@@ -59,6 +59,7 @@ function toSummary(row: RawListing): ListingSummary {
     imagePath: sortedImages(row.images)[0]?.storage_path ?? null,
     sellerName: row.seller?.display_name ?? '',
     sellerLevel: row.seller?.verification_level ?? 'unverified',
+    sellerId: row.seller?.id,
   };
 }
 
@@ -130,6 +131,7 @@ function fromPublic(row: PublicRow): ListingSummary {
     imagePath: row.image_path,
     sellerName: row.seller_name,
     sellerLevel: row.seller_level,
+    sellerId: row.seller_id,
   };
 }
 
