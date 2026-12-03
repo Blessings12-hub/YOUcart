@@ -4,6 +4,8 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
+import { ChecklistPanel, ContactPanel } from '../../../src/components/VerificationPanels';
+import { SELLER_REQUIRED_CHECKS } from '../../../src/domain/verificationChecks';
 import { DocumentReviewCard } from '../../../src/components/DocumentReviewCard';
 import * as api from '../../../src/features/seller-onboarding/api';
 import { DOC_LABEL, RISK_LABEL, staffActions, STATUS_LABEL, type Action, type AppStatus } from '../../../src/features/seller-onboarding/domain';
@@ -82,6 +84,9 @@ export default function SellerApplicationReview() {
         />
       ))}
       {a.assigned_to === userId && docs.length > 0 ? <Field label="Note (needed to reject a document)" value={text} onChangeText={setText} /> : null}
+
+      <ContactPanel type="seller_application" id={id} canAct={a.assigned_to === userId && status === 'under_review'} />
+      <ChecklistPanel type="seller_application" id={id} required={SELLER_REQUIRED_CHECKS} canAct={a.assigned_to === userId && status === 'under_review'} />
 
       {(d.interviews ?? []).length > 0 ? (<><SectionTitle>Interviews</SectionTitle>{(d.interviews as any[]).map((i) => <Text key={i.id} style={styles.text}>{i.channel} · {i.outcome} · {(i.answers ?? []).length} answers recorded</Text>)}</>) : null}
 

@@ -12,6 +12,7 @@ import { readWelcomeSeen, welcomeSeenNow } from '../src/lib/welcomeSeen';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { isPublicRoute, isStaffRoute } from '../src/domain/routes';
 import { fetchMyRoles } from '../src/features/admin/api';
+import { fetchLegalPending } from '../src/features/legal/api';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { SplashOverlay } from '../src/components/SplashOverlay';
@@ -51,6 +52,21 @@ function AuthGate() {
     return () => { cancelled = true; };
   }, [userId]);
 
+  // Terms and Privacy Notice: until the current version is accepted the person is kept on the acceptance screen.
+  // Once nothing is pending we stop asking (a new version is noticed the next time the app starts).
+  const [legalPending, setLegalPending] = useState<boolean | null>(null);
+  const routeKey = segments.join('/');
+  useEffect(() => {
+    if (!userId) { setLegalPending(null); return; }
+    if (legalPending === false) return;
+    let cancelled = false;
+    fetchLegalPending()
+      .then((rows) => { if (!cancelled) setLegalPending(rows.length > 0); })
+      .catch(() => { if (!cancelled) setLegalPending(false); }); // never lock someone out because the check failed
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, routeKey]);
+
   // Someone without a staff role who opens an /admin address is sent home. (The database refuses their requests anyway.)
   const staffArea = isStaffRoute(segments);
   useEffect(() => {
@@ -67,9 +83,10 @@ function AuthGate() {
     const showWelcome = !!userId && !welcomeSeenNow(userId) && shouldShowWelcome(welcomeSeen, welcomeChecked);
     const inAuthGroup = segments[0] === '(auth)';
     if (!session && !isPublicRoute(segments)) router.replace('/sign-in');
+    else if (session && legalPending === true && segments[0] !== 'legal' && !inAuthGroup) router.replace('/legal/accept');
     else if (session && inAuthGroup) router.replace(showWelcome ? '/welcome' : '/');
     else if (session && showWelcome && segments[0] === '(tabs)') router.replace('/welcome');
-  }, [session, userId, loading, segments, router, welcomeSeen, welcomeChecked]);
+  }, [session, userId, loading, segments, router, welcomeSeen, welcomeChecked, legalPending]);
 
   if (loading) {
     return (
@@ -189,8 +206,9 @@ function AuthGate() {
       <Stack.Screen name="invite" options={{ title: 'Invite friends' }} />
       <Stack.Screen name="safety" options={{ title: 'Safety tips' }} />
       <Stack.Screen name="settings/app" options={{ title: 'Data saver' }} />
-      <Stack.Screen name="legal/terms" options={{ title: 'Terms of Use' }} />
-      <Stack.Screen name="legal/privacy" options={{ title: 'Privacy Notice' }} />
+      <Stack.Screen name="legal/index" options={{ title: 'Legal and policies' }} />
+      <Stack.Screen name="legal/[type]" options={{ title: 'Legal' }} />
+      <Stack.Screen name="legal/accept" options={{ title: 'Terms and Privacy', headerBackVisible: false }} />
       <Stack.Screen name="admin/health" options={{ title: 'App health' }} />
       <Stack.Screen name="admin/promotions" options={{ title: 'Promotion requests' }} />
       <Stack.Screen name="promote/[listingId]" options={{ title: 'Promote a listing' }} />

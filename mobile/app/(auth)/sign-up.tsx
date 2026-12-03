@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
-import { TERMS_VERSION } from '../../src/domain/legal';
+import { fetchLegalList } from '../../src/features/legal/api';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
@@ -35,11 +35,14 @@ export default function SignUp() {
     const check = captcha.problem();
     if (check) return setError(check);
 
+    // The Terms version the person is agreeing to now (read before signing up, so it works for visitors). Their acceptance is
+    // recorded in the database the first time they are signed in.
+    const termsVersion = await fetchLegalList().then((l) => String(l.find((d) => d.docType === 'terms')?.version ?? '')).catch(() => '');
     setBusy(true);
     const { data, error: failure } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { display_name: name.trim(), accepted_terms_version: TERMS_VERSION }, ...captcha.options },
+      options: { data: { display_name: name.trim(), accepted_terms_version: termsVersion }, ...captcha.options },
     });
     setBusy(false);
     captcha.reset();

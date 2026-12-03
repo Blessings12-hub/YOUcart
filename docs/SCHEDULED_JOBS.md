@@ -12,6 +12,8 @@ Some work has to happen on a timer. These are written as database functions that
 | `purge_old_notifications()` | Deletes old read notifications and very old unread ones | Once a day |
 | `staff_vote_tick()` | Opens staff votes whose start time has come and closes votes whose deadline has passed (migration 0015) | Every 5 minutes |
 | `run_staff_birthdays()` | Creates today's staff birthday events (organisation timezone) and sends the greeting and the colleague notices, once each (migration 0017) | Every 15 minutes |
+| `run_retention_jobs()` (migration 0057) | Runs every retention purge in one call (browsing history, notifications, crash reports, rate-limit rows, birthday logs, identity numbers in old rejected applications) and reports what it did | Once a day. Scheduled with pg_cron if the database has it, otherwise by the GitHub workflow below |
+| Edge Function `retention-worker` | Calls `run_retention_jobs()` and then deletes the stored FILES of expired verification documents (SQL cannot delete storage files) | Once a day, by `.github/workflows/retention-jobs.yml` |
 | `purge_old_birthday_access_logs()` | Deletes birthday calendar and board access logs older than 90 days | Once a day |
 
 The app stays correct without the first one, because a stale reservation is released when the next buyer asks, but requests would stay open past their deadline, and orders would not complete by themselves, until the job runs.
@@ -55,3 +57,13 @@ Nothing runs these yet; they need a worker you provide (an Edge Function or scri
 Closing a business (`business_close`) schedules its application documents for purge with the same retention worker as seller documents. The worker, and the malware scanner that moves documents from `pending` to `clean`, are still not built: until the scanner exists no business document can be opened by staff, so no business can be approved in production.
 
 App crash log: `select cron.schedule('zedmarket-client-errors', '41 3 * * *', $$select public.purge_old_client_errors()$$);` deletes crash reports older than 30 days. Granted to `service_role` only. If it is never scheduled the table only grows slowly, because the same crash in the same hour is stored once and at most 500 different crashes are kept per hour. Untested on a real Supabase project.
+
+## Retention jobs (added with migration 0057)
+
+1. Deploy the function: `supabase functions deploy retention-worker --no-verify-jwt` on the live project (and the test project if you want it there).
+2. Set the secret `WORKER_SECRET` on that Supabase project (any long random text).
+3. In GitHub, repository Settings, Secrets and variables, Actions, add `RETENTION_URL` (the function address, `https://<project-ref>.supabase.co/functions/v1/retention-worker`) and `WORKER_SECRET` (the same value). For the test project add `RETENTION_URL_TEST` and `WORKER_SECRET_TEST`.
+4. The workflow "Run retention jobs" then runs every day at 03:17 UTC. You can also press "Run workflow" to try it. Until the secrets exist it only prints a warning.
+5. Migration 0057 also tries to schedule `run_retention_jobs()` with pg_cron when the database has it. If both run, nothing breaks (the purges are safe to repeat), but the file deletion only happens through the worker.
+
+I have not been able to run the worker or the workflow against a real project. Test it with "Run workflow" and read the output before relying on it.

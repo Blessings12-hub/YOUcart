@@ -1,14 +1,13 @@
 import { Fragment } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { LEGAL_DRAFT_NOTE, type LegalSection } from '../domain/legal';
+import type { LegalSection } from '../domain/legal';
 import { colors, spacing } from '../theme';
-import { Notice, SectionTitle } from './ui';
+import { SectionTitle } from './ui';
 
-export function LegalView({ sections }: { sections: LegalSection[] }) {
+export function LegalSections({ sections }: { sections: LegalSection[] }) {
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Notice tone="warning">{LEGAL_DRAFT_NOTE}</Notice>
+    <>
       {sections.map((s) => (
         <Fragment key={s.title}>
           <SectionTitle>{s.title}</SectionTitle>
@@ -17,12 +16,15 @@ export function LegalView({ sections }: { sections: LegalSection[] }) {
           ))}
         </Fragment>
       ))}
-    </ScrollView>
+    </>
   );
 }
 
+export function formatDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
-  text: { fontSize: 15, color: colors.text, lineHeight: 22 },
+  text: { fontSize: 15, color: colors.text, lineHeight: 22, marginBottom: spacing.xs },
 });

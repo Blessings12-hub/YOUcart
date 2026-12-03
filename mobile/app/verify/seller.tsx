@@ -4,6 +4,9 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
+import { ContactFields } from '../../src/components/ContactFields';
+import { normalizeZambianNumber } from '../../src/domain/phone';
+import { fetchMyPhone } from '../../src/features/account-hub/api';
 import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
 import { useFlags } from '../../src/features/switches/useFlags';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
@@ -31,6 +34,8 @@ export default function SellerApplication() {
   const [options, setOptions] = useState<Awaited<ReturnType<typeof api.fetchOptions>> | null>(null);
   const [agreement, setAgreement] = useState<{ version: number; title: string; body: string } | null>(null);
   const [reply, setReply] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [preferred, setPreferred] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,6 +60,8 @@ export default function SellerApplication() {
           setOptions(o);
           setAgreement(a);
           if (!dirty.current) setForm(formFromApplication(m));
+          // Fill in the private number they already gave on their profile (only they can read it).
+          fetchMyPhone().then((p) => { if (p) setContactPhone((cur) => cur || p); }).catch(() => undefined);
           setError('');
           setLoadFailed(false);
           return m;
@@ -121,7 +128,13 @@ export default function SellerApplication() {
   const model = buildSellerScreen(mine);
   const app = mine.application;
   const status = model.status;
-  const missing = missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) });
+  const contactProblems: string[] = [];
+  if ('error' in normalizeZambianNumber(contactPhone)) contactProblems.push('your telephone number (for example 0971 000 111)');
+  if (!preferred) contactProblems.push('how we should contact you');
+  const missing = [
+    ...missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) }),
+    ...contactProblems,
+  ];
 
   async function closeAccount() {
     if (busyRef.current) return;
@@ -274,6 +287,7 @@ export default function SellerApplication() {
               </View>
             );
           })}
+          <ContactFields phoneLabel="Your telephone number" phone={contactPhone} onPhone={setContactPhone} preferred={preferred} onPreferred={setPreferred} />
           <SectionTitle required>Seller agreement</SectionTitle>
           {agreement ? <Text style={styles.text}>{agreement.body}</Text> : null}
           {app.agreement_accepted ? <Notice>You accepted the agreement.</Notice> : agreement ? (
@@ -281,7 +295,7 @@ export default function SellerApplication() {
           ) : null}
           {missing.length > 0 ? <Notice tone="warning">Still needed: {missing.join('; ')}.</Notice> : null}
           <Button title="Send application" loading={busy} disabled={missing.length > 0 || busy}
-            onPress={() => withValidForm(() => void run(async () => { await saveForm(); await api.submitApplication(); }, 'Sent. We will tell you when it moves.'))} />
+            onPress={() => withValidForm(() => void run(async () => { await saveForm(); const n = normalizeZambianNumber(contactPhone); if ('phone' in n) await api.setContact(n.phone, preferred); await api.submitApplication(); }, 'Sent. We will tell you when it moves.'))} />
           <Button title="Withdraw application" variant="danger" disabled={busy} onPress={() => run(() => api.withdrawApplication(), 'Application withdrawn.')} />
         </>
       ) : null}

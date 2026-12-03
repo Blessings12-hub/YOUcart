@@ -45,6 +45,8 @@ export const setParties = (appId: string, parties: Party[]) =>
   });
 export const setBranches = (appId: string, branches: { name: string; address: string; phone?: string }[]) => rpc<void>('business_application_set_branches', { p_id: appId, p_branches: branches });
 export const setPermits = (appId: string, permits: { permit_type: string; permit_number?: string; issuer?: string; expires_on?: string }[]) => rpc<void>('business_application_set_permits', { p_id: appId, p_permits: permits });
+export const setContact = (appId: string, businessPhone: string, repPhone: string, preferred: string) =>
+  rpc<void>('business_application_set_contact', { p_id: appId, p_business_phone: businessPhone, p_rep_phone: repPhone, p_preferred: preferred });
 export const submitApplication = (appId: string) => rpc<void>('business_application_submit', { p_id: appId });
 export const withdrawApplication = (appId: string) => rpc<void>('business_application_withdraw', { p_id: appId });
 export const respondToRequest = (id: string, text: string) => rpc<void>('business_application_respond', { p_request: id, p_response: text });

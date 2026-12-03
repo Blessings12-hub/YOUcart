@@ -28,6 +28,7 @@ export const saveApplication = (f: Partial<Form>) =>
     p_data: { ...f, expected_catalogue_size: f.expected_catalogue_size ? Number(f.expected_catalogue_size) : undefined },
   });
 export const acceptAgreement = (version: number) => rpc<void>('seller_agreement_accept', { p_version: version });
+export const setContact = (phone: string, preferred: string) => rpc<void>('seller_application_set_contact', { p_phone: phone, p_preferred: preferred });
 export const submitApplication = () => rpc<void>('seller_application_submit');
 export const withdrawApplication = () => rpc<void>('seller_application_withdraw');
 // Closes my selling account (I stay a buyer). The database refuses while orders are open and says which ones.

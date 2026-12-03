@@ -11,6 +11,7 @@ import {
   type Channels,
   type NotificationSetting,
 } from '../src/features/notifications/api';
+import { fetchMarketingConsent, setMarketingConsent } from '../src/features/legal/api';
 import { enablePush } from '../src/features/notifications/push';
 import { friendlyError } from '../src/lib/errors';
 import { colors, radius, spacing } from '../src/theme';
@@ -20,10 +21,12 @@ export default function NotificationSettingsScreen() {
   const [channels, setChannels] = useState<Channels>({ push: true, email: false, sms: false });
   const [error, setError] = useState('');
   const [pushNote, setPushNote] = useState('');
+  const [marketing, setMarketing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [s, c] = await Promise.all([fetchSettings(), fetchChannels()]);
+      const [s, c, m] = await Promise.all([fetchSettings(), fetchChannels(), fetchMarketingConsent()]);
+      setMarketing(m);
       setSettings(s);
       setChannels(c);
       setError('');
@@ -49,6 +52,16 @@ export default function NotificationSettingsScreen() {
     }
   }
 
+  async function changeMarketing(v: boolean) {
+    setMarketing(v);
+    try {
+      await setMarketingConsent(v);
+    } catch (e) {
+      setMarketing(!v);
+      setError(friendlyError(e));
+    }
+  }
+
   async function turnOnPush() {
     const r = await enablePush();
     setPushNote(
@@ -68,6 +81,11 @@ export default function NotificationSettingsScreen() {
       {!channels.email && !channels.sms ? (
         <Notice>Email and SMS are not available yet. In-app and push are.</Notice>
       ) : null}
+      <View style={styles.card}>
+        <Text style={styles.title}>Offers and news from YOUcart</Text>
+        <Text style={styles.hint}>Optional. Off unless you turn it on. You can turn it off at any time. You do not need it to use YOUcart.</Text>
+        <Line label="Send me offers and news" value={marketing} onChange={changeMarketing} />
+      </View>
       {CATEGORIES.map((c) => {
         const s = settings.find((x) => x.category === c.key);
         if (!s) return null;
