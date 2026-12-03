@@ -2,6 +2,7 @@ import { canHandleReports, canModerate, canReviewApplications, canSupport, type 
 import type { ItemCondition } from '../../domain/listing';
 import { supabase } from '../../lib/supabase';
 import { toMessage, type Message } from '../chat/api';
+import { fetchQueue as fetchBusinessQueue } from '../business-onboarding/api';
 import { fetchQueue } from '../seller-onboarding/api';
 import type { QueueFact, QueueKey, StaffCounts } from './dashboard';
 
@@ -529,6 +530,12 @@ export async function fetchStaffCounts(roles: AdminRole[]): Promise<{ counts: St
   if (canReviewApplications(roles)) {
     jobs.push(['applications', async () => {
       const rows = await fetchQueue('sellers');
+      const dates = rows.map((r) => r.submitted_at).filter((d): d is string => !!d).sort();
+      return { count: rows.length, oldest: dates[0] ?? null, overdue: rows.filter((r) => r.overdue).length };
+    }]);
+    // Business and informal-trader applications have their own queue and table. Without this they never reach the board.
+    jobs.push(['businesses', async () => {
+      const rows = await fetchBusinessQueue('sellers');
       const dates = rows.map((r) => r.submitted_at).filter((d): d is string => !!d).sort();
       return { count: rows.length, oldest: dates[0] ?? null, overdue: rows.filter((r) => r.overdue).length };
     }]);

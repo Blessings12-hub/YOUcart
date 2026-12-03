@@ -2,7 +2,7 @@
 // the database still checks every action, so hiding a card is a convenience, never a lock.
 import { canHandleReports, canModerate, canReviewApplications, canSupport, type AdminRole } from '../../domain/admin';
 
-export type QueueKey = 'applications' | 'listings' | 'reports' | 'disputes' | 'appeals' | 'flags' | 'verifications';
+export type QueueKey = 'applications' | 'businesses' | 'listings' | 'reports' | 'disputes' | 'appeals' | 'flags' | 'verifications';
 export type QueueFact = { count: number; oldest: string | null; overdue?: number };
 export type StaffCounts = Partial<Record<QueueKey, QueueFact>>;
 
@@ -11,8 +11,9 @@ type QueueDef = { key: QueueKey; title: string; href: string; allowed: (roles: A
 // The oldest item matters more than the size of the queue: a seller waiting a week is worse than ten waiting an hour.
 const QUEUES: QueueDef[] = [
   { key: 'applications', title: 'Seller applications', href: '/trust/seller-applications', allowed: canReviewApplications, urgentAfterHours: 48 },
+  { key: 'businesses', title: 'Business applications', href: '/trust/business-applications', allowed: canReviewApplications, urgentAfterHours: 48 },
   { key: 'disputes', title: 'Disputes', href: '/admin/disputes', allowed: canSupport, urgentAfterHours: 72 },
-  { key: 'verifications', title: 'Verification requests', href: '/admin/verifications', allowed: canSupport, urgentAfterHours: 72 },
+  { key: 'verifications', title: 'Earlier verification requests', href: '/admin/verifications', allowed: canSupport, urgentAfterHours: 72 },
   { key: 'reports', title: 'Reports', href: '/admin/reports', allowed: canHandleReports, urgentAfterHours: 48 },
   { key: 'listings', title: 'Listings to review', href: '/admin/listings', allowed: canModerate, urgentAfterHours: 24 },
   { key: 'appeals', title: 'Appeals', href: '/admin/appeals', allowed: canModerate, urgentAfterHours: 72 },

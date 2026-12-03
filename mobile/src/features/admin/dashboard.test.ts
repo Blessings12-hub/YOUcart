@@ -38,6 +38,15 @@ test('each role only sees the queues it may work', () => {
   assert.ok(!keys(['support'], all).includes('listings'));
 });
 
+test('a waiting business application shows on the support board, and only there', () => {
+  const counts = { businesses: { count: 1, oldest: ago(2) } };
+  assert.deepEqual(keys(['support'], counts), ['businesses']);
+  assert.deepEqual(keys(['moderator'], counts), []);
+  const b = staffBoard(['support'], counts, NOW);
+  assert.equal(b.cards[0]?.href, '/trust/business-applications');
+  assert.equal(b.allClear, false);
+});
+
 test('urgent cards come first, then the one waiting longest', () => {
   const counts = {
     listings: { count: 9, oldest: ago(2) },
