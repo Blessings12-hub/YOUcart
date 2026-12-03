@@ -133,6 +133,25 @@ create function zm_test.parties_ok() returns jsonb language sql as $$
            {"kind":"beneficial_owner","full_name":"Mary Banda","nationality":"Zambian","ownership_pct":40,"id_number":"222222/10/1"}]'::jsonb $$;
 create function zm_test.msg(p_sql text) returns text language plpgsql as $$
 begin execute p_sql; return 'no error'; exception when others then return sqlerrm; end $$;
+-- What an officer records before approving, besides documents: confirming calls and the extra checks.
+create function zm_test.bextras(p_biz uuid) returns void language plpgsql security definer as $$
+declare a uuid := zm_test.bapp(p_biz); o uuid; rt text; r text; ck text;
+begin
+  select assigned_to, route into o, rt from public.business_applications where id = a;
+  foreach r in array case when rt = 'registered' then array['business', 'representative'] else array['representative'] end loop
+    insert into public.verification_contact_checks (subject_type, subject_id, contact_role, number_contacted, outcome, notes, officer_id)
+    values ('business_application', a, r, public.verification_number_for('business_application', a, r), 'identity_confirmed', 'Called and confirmed', o);
+  end loop;
+  foreach ck in array case when rt = 'registered' then array['tpin_check', 'address_check', 'ownership_review'] else array['trading_activity'] end loop
+    insert into public.business_application_checks (application_id, check_type, result, notes, checked_by) values (a, ck, 'passed', 'Checked by the officer in this test', o);
+  end loop;
+  if exists (select 1 from public.business_application_permits where application_id = a) then
+    insert into public.business_application_checks (application_id, check_type, result, notes, checked_by) values (a, 'permit_check', 'passed', 'Permit checked in this test', o);
+  end if;
+end $$;
+-- Runs a statement as the table owner (so only the database's own guards can stop it) and reports the message.
+create function zm_test.guard_msg(p_sql text) returns text language plpgsql security definer as $$
+begin execute p_sql; return 'no error'; exception when others then return sqlerrm; end $$;
 grant execute on all functions in schema zm_test to anon, authenticated, service_role;
 
 \set O1 '00000000-0000-0000-0000-0000000000a1'
@@ -204,7 +223,7 @@ select zm_test.act_as(:'O1');
 
 -- 3. Ownership, documents, submit -------------------------------------------------------------------------------
 select zm_test.expect_error(format($q$select public.business_application_submit(%L)$q$, zm_test.bapp(:'B1')), 'cannot send without agreement, directors and documents');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_set_parties(zm_test.bapp(:'B1'), '[{"kind":"director","full_name":"Owner One","nationality":"Zambian"},{"kind":"beneficial_owner","full_name":"Owner One","nationality":"Zambian","ownership_pct":60}]');
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O1', :'B1', array['pacra_certificate', 'tpin_certificate', 'premises_evidence', 'director_id']);
@@ -227,6 +246,9 @@ select zm_test.act_as(:'MG');
 select zm_test.expect_error(format($q$select public.verification_register_document('business_application', %L, 'permit', 'business-documents', %L)$q$, zm_test.bapp(:'B1'), :'O1' || '/business/extra.pdf'), 'a manager cannot upload ownership documents');
 select zm_test.act_as(:'O1');
 select public.verification_register_document('business_application', zm_test.bapp(:'B1'), 'permit', 'business-documents', :'O1' || '/business/extra.pdf');
+select public.business_application_set_contact(zm_test.bapp(:'B1'), '+260971000111', '+260971000222', 'call');
+select zm_test.expect_error(format($q$select public.business_application_submit(%L)$q$, zm_test.bapp(:'B1')), 'cannot send without the business agreement accepted by the representative');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B1'));
 select public.business_application_submit(zm_test.bapp(:'B1'));
 select zm_test.expect_equal(zm_test.bstatus(:'B1'), 'submitted', 'submitted');
 select zm_test.expect_equal(zm_test.bq($z$select risk_level from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a1'$z$), 'standard', 'an established registered business is standard risk');
@@ -270,6 +292,32 @@ select public.business_application_record_check(zm_test.bapp(:'B1'), 'registry_l
 select public.business_application_record_check(zm_test.bapp(:'B1'), 'authority_confirmed', 'passed', 'Called the number on the registry, owner confirmed the applicant acts for the company');
 select zm_test.expect_error(format($q$select public.business_application_decide(%L, 'approve', 'documents look fine')$q$, zm_test.bapp(:'B1')), 'an interview is required for every business');
 select public.business_application_record_interview(zm_test.bapp(:'B1'), 'video', 'passed', '[{"q":"What do you sell?","a":"Phones and chargers"}]', 'Shop visible on camera');
+-- The database refuses approval on its own, whatever function asks for it (direct update stands for any bypass).
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))),
+  'A call to the business that confirmed it is reachable must be recorded first.', 'no approval without a confirmed call to the business');
+select zm_test.expect_error(format($q$select public.verification_record_contact('business_application', %L, 'business', 'identity_confirmed', 'x')$q$, zm_test.bapp(:'B1')), 'a call record needs real notes');
+select public.verification_record_contact('business_application', zm_test.bapp(:'B1'), 'business', 'call_attempted', 'Rang the shop line, no answer');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))),
+  'A call to the business that confirmed it is reachable must be recorded first.', 'an attempt is not a confirmation');
+select public.verification_record_contact('business_application', zm_test.bapp(:'B1'), 'business', 'identity_confirmed', 'Shop line answered and the business details match');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))),
+  'A call that confirmed the representative''s identity must be recorded first.', 'the representative must also be called');
+select public.verification_record_contact('business_application', zm_test.bapp(:'B1'), 'representative', 'belongs_to_another', 'The number belongs to a different person');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))),
+  'A call that confirmed the representative''s identity must be recorded first.', 'a number that belongs to another person does not confirm');
+select public.verification_record_contact('business_application', zm_test.bapp(:'B1'), 'representative', 'identity_confirmed', 'Representative answered and confirmed their role');
+select zm_test.expect_equal(left(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))), 40),
+  'These checks are not recorded as passed:', 'registry-only checks are not enough for a registered business');
+select zm_test.bextras(:'B1');
+select public.business_application_record_check(zm_test.bapp(:'B1'), 'ownership_review', 'inconclusive', 'Second owner could not be reached yet');
+select zm_test.expect_equal(zm_test.guard_msg(format($q$update public.business_applications set status = 'approved' where id = %L$q$, zm_test.bapp(:'B1'))),
+  'These checks are not recorded as passed: ownership_review.', 'an inconclusive check is not a pass');
+select public.business_application_record_check(zm_test.bapp(:'B1'), 'ownership_review', 'passed', 'Both owners confirmed by phone');
+select public.business_application_record_check(zm_test.bapp(:'B1'), 'registry_lookup', 'failed', 'Registry status shows deregistered');
+select zm_test.expect_error(format($q$select public.business_application_decide(%L, 'approve', 'documents look fine')$q$, zm_test.bapp(:'B1')), 'a later failed registry check blocks approval');
+select public.business_application_record_check(zm_test.bapp(:'B1'), 'registry_lookup', 'passed', 'Registry re-checked, company active');
+select zm_test.expect_equal((select count(*)::text from jsonb_array_elements(public.verification_contact_overview('business_application', zm_test.bapp(:'B1')) -> 'history')), '6', 'staff can read the call history');
+select zm_test.bextras(:'B1');
 select zm_test.expect_equal(public.business_application_decide(zm_test.bapp(:'B1'), 'approve', 'Registry, authority and interview all confirmed'), 'approved', 'standard business approved by one officer');
 select zm_test.expect_equal((select publish_state from public.businesses where id = :'B1'), 'active', 'publishing is on');
 select zm_test.expect_equal((select verification_status::text from public.businesses where id = :'B1'), 'verified', 'verified badge');
@@ -298,7 +346,7 @@ select zm_test.expect_error($q$update public.businesses set registration_kind = 
 
 -- 6. Informal trader route -----------------------------------------------------------------------------------------
 select zm_test.act_as(:'O2');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B2', jsonb_build_object('route', 'informal_trader', 'business_type', 'informal_trader', 'legal_name', 'Chanda Mulenga',
   'physical_address', 'Soweto Market, Stall 14, Lusaka', 'selling_location_id', (select id from public.locations where area = 'Kabulonga'),
   'phone', '+260971000333', 'email', 'chanda@example.test', 'category_ids', jsonb_build_array((select id from public.categories where slug = 'electronics')),
@@ -308,6 +356,8 @@ select public.business_application_save(:'B2', jsonb_build_object('route', 'info
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O2', :'B2', array['director_id', 'premises_evidence', 'ownership_evidence']);
 select zm_test.act_as(:'O2');
+select public.business_application_set_contact(zm_test.bapp(:'B2'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B2'));
 select public.business_application_submit(zm_test.bapp(:'B2'));
 select zm_test.expect_equal(zm_test.bq($z$select route from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a2'$z$), 'informal_trader', 'informal route recorded');
 select zm_test.act_as(:'S2', 'aal2');
@@ -317,6 +367,7 @@ select public.business_application_record_check(zm_test.bapp(:'B2'), 'authority_
 select public.business_application_record_interview(zm_test.bapp(:'B2'), 'phone', 'passed', '[{"q":"Where do you trade?","a":"Soweto market"}]');
 select zm_test.expect_error(format($q$select public.business_application_decide(%L, 'approve', 'Trader confirmed')$q$, zm_test.bapp(:'B2')), 'an informal trader needs the trading place checked');
 select public.business_application_record_check(zm_test.bapp(:'B2'), 'address_check', 'passed', 'Trading place confirmed with the market association');
+select zm_test.bextras(:'B2');
 select zm_test.expect_equal(public.business_application_decide(zm_test.bapp(:'B2'), 'approve', 'Trader and trading place confirmed'), 'approved', 'informal trader approved');
 select zm_test.act_as_guest();
 select zm_test.expect_equal((select registration_kind from public.public_businesses where id = :'B2'), 'informal_trader', 'an informal trader is never shown as a registered company');
@@ -324,12 +375,14 @@ select zm_test.expect_equal((select verified::text from public.public_businesses
 
 -- 7. Higher risk: new registration needs two officers --------------------------------------------------------------
 select zm_test.act_as(:'O3');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B3', zm_test.reg_form(800, (current_date - 30)::text));
 select public.business_application_set_parties(zm_test.bapp(:'B3'), zm_test.parties_ok());
 select zm_test.act_as_admin();
 select zm_test.bdocs(:'O3', :'B3', array['pacra_certificate', 'tpin_certificate', 'premises_evidence', 'director_id']);
 select zm_test.act_as(:'O3');
+select public.business_application_set_contact(zm_test.bapp(:'B3'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B3'));
 select public.business_application_submit(zm_test.bapp(:'B3'));
 select zm_test.expect_equal(zm_test.bq($z$select risk_level from public.business_applications where business_id = '20000000-0000-0000-0000-0000000000a3'$z$), 'high', 'a new registration with a large catalogue is higher risk');
 select zm_test.act_as(:'S3', 'aal2');
@@ -343,6 +396,7 @@ select zm_test.review_b(:'B3');
 select public.business_application_record_check(zm_test.bapp(:'B3'), 'registry_lookup', 'passed', 'Company found, incorporated recently');
 select public.business_application_record_check(zm_test.bapp(:'B3'), 'authority_confirmed', 'passed', 'Director confirmed by phone');
 select public.business_application_record_interview(zm_test.bapp(:'B3'), 'video', 'passed', '[{"q":"Where does your stock come from?","a":"Direct importer"}]');
+select zm_test.bextras(:'B3');
 select zm_test.expect_equal(public.business_application_decide(zm_test.bapp(:'B3'), 'approve', 'Checks and interview passed'), 'awaiting_second_approval', 'first officer cannot finish a higher-risk approval alone');
 select zm_test.expect_equal(zm_test.bq($z$select publish_state from public.businesses where id = '20000000-0000-0000-0000-0000000000a3'$z$), 'none', 'still not publishing');
 select zm_test.expect_error(format($q$select public.business_application_claim(%L)$q$, zm_test.bapp(:'B3')), 'the first approver cannot claim it again');
@@ -359,7 +413,7 @@ insert into public.businesses (id, owner_id, name, slug, description) values ('2
 \set O4 '00000000-0000-0000-0000-0000000000a4'
 \set B4 '20000000-0000-0000-0000-0000000000a4'
 select zm_test.act_as(:'O4');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select public.business_application_save(:'B4', zm_test.reg_form(10) || '{"rep_is_director": false}');
 select public.business_application_set_parties(zm_test.bapp(:'B4'), zm_test.parties_ok());
 select zm_test.act_as_admin();
@@ -371,6 +425,8 @@ select zm_test.bdoc(:'O4', :'B4', 'authority_letter');
 -- (inside one test transaction every timestamp is close together, so make this first letter clearly older)
 select zm_test.bq($z$update public.verification_documents set created_at = now() - interval '1 hour' where kind = 'authority_letter' returning 'x'$z$);
 select zm_test.act_as(:'O4');
+select public.business_application_set_contact(zm_test.bapp(:'B4'), '+260971000111', '+260971000222', 'call');
+select public.legal_accept('business_agreement', (public.legal_document('business_agreement') ->> 'version')::int, 'business_application', zm_test.bapp(:'B4'));
 select public.business_application_submit(zm_test.bapp(:'B4'));
 select zm_test.act_as(:'S1', 'aal2');
 select public.business_application_claim(zm_test.bapp(:'B4'));

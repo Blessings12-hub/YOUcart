@@ -59,7 +59,7 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
 -- An approved seller, set up directly as the superuser.
 update public.profiles set seller_status = 'active' where id = :'SELLER';
 insert into public.seller_applications (user_id, status) values (:'SELLER', 'approved');
-insert into public.seller_agreement_acceptances (user_id, version) values (:'SELLER', 1);
+insert into public.seller_agreement_acceptances (user_id, version) values (:'SELLER', 3);
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
   select :'SELLER', c.id, l.id, 'Phone for sale', 'Good phone', 500, 'used_good', 'unavailable', 'approved'
   from public.categories c, public.locations l limit 1;

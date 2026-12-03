@@ -114,7 +114,8 @@ create function zm_test.submitted(p_user uuid) returns void language plpgsql as 
 begin
   perform zm_test.act_as(p_user);
   perform public.seller_application_save(zm_test.full_form());
-  perform public.seller_agreement_accept(2);
+  perform public.seller_agreement_accept((select version from public.seller_agreement_current()));
+  perform public.seller_application_set_contact('+260971000111', 'call');
   perform zm_test.act_as_admin();
   perform zm_test.doc(p_user, 'id_front'); perform zm_test.doc(p_user, 'id_back');
   perform zm_test.doc(p_user, 'selfie_with_id'); perform zm_test.doc(p_user, 'proof_of_address');
@@ -122,11 +123,22 @@ begin
   perform public.seller_application_submit();
   perform zm_test.act_as_admin();
 end $$;
+-- Accepts every scanned document, then records what an officer must also record before approval: a call that
+-- confirmed the applicant's identity and the identity checklist. (Approval is refused without these.)
 create function zm_test.review_all(p_user uuid) returns void language plpgsql security definer as $$
-declare d uuid; begin
+declare d uuid; a uuid := zm_test.app_of(p_user); o uuid := (select user_id from public.admin_roles where role = 'support' limit 1); ck text;
+begin
   for d in select id from public.verification_documents where owner_id = p_user and deleted_at is null and scan_status = 'clean' loop
     perform public.verification_review_document(d, true);
-  end loop; end $$;
+  end loop;
+  if not exists (select 1 from public.verification_contact_checks where subject_id = a and outcome = 'identity_confirmed') then
+    insert into public.verification_contact_checks (subject_type, subject_id, contact_role, number_contacted, outcome, notes, officer_id)
+    values ('seller_application', a, 'applicant', public.verification_number_for('seller_application', a, 'applicant'), 'identity_confirmed', 'Called the number and confirmed the applicant', o);
+  end if;
+  foreach ck in array array['name_matches_id', 'photo_matches_selfie', 'id_number_consistent', 'documents_genuine', 'address_proof_matches', 'address_proof_recent'] loop
+    insert into public.seller_application_checks (application_id, check_type, result, notes, checked_by) values (a, ck, 'passed', 'Checked by the officer in this test', o);
+  end loop;
+end $$;
 create function zm_test.claim(p_user uuid) returns void language plpgsql as $$
 begin
   perform zm_test.act_as(zm_test.u(8), 'aal2');
@@ -219,13 +231,14 @@ select zm_test.expect_equal(zm_test.q($z$select count(*) from public.seller_appl
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'id_number', '123456/10/1', 'later saves keep earlier answers');
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'agreement_accepted', 'false', 'agreement not yet accepted');
 select zm_test.expect_error('select public.seller_application_submit()', 'cannot send without the agreement and documents');
-select public.seller_agreement_accept(2);
+select public.seller_agreement_accept((select version from public.seller_agreement_current()));
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'agreement_accepted', 'true', 'agreement accepted');
 select zm_test.act_as_admin();
 select zm_test.doc(zm_test.u(2), 'id_front'); select zm_test.doc(zm_test.u(2), 'id_back');
 select zm_test.doc(zm_test.u(2), 'selfie_with_id'); select zm_test.doc(zm_test.u(2), 'proof_of_address');
 select zm_test.act_as(zm_test.u(2));
 select zm_test.expect_equal(jsonb_array_length(public.seller_application_mine() -> 'documents')::text, '4', 'documents listed');
+select public.seller_application_set_contact('+260971000111', 'call');
 select public.seller_application_submit();
 select zm_test.expect_equal(public.seller_application_mine() -> 'application' ->> 'status', 'submitted', 'submitted is shown');
 select zm_test.expect_equal(zm_test.q($z$select count(*) from public.notifications where user_id = '00000000-0000-0000-0000-000000000202' and title = 'Application received'$z$), '1', 'the applicant is told it arrived');
