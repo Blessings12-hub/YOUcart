@@ -78,7 +78,7 @@ async function fetchReference(): Promise<Reference> {
   if (categories.error) throw categories.error;
   if (locations.error) throw locations.error;
   const fresh = { categories: categories.data as Category[], locations: locations.data as Location[] };
-  void writeSnapshot('reference', fresh);
+  void writeSnapshot('reference.v2', fresh);
   return fresh;
 }
 
@@ -87,7 +87,8 @@ async function fetchReference(): Promise<Reference> {
 export function loadReferenceData() {
   if (!referenceCache) {
     referenceCache = (async () => {
-      const saved = await readSnapshot<Reference>('reference', 7 * DAY);
+      // 'reference.v2': older saved copies only had the first four categories, so they are ignored.
+      const saved = await readSnapshot<Reference>('reference.v2', 7 * DAY);
       if (saved && saved.categories.length > 0) {
         void fetchReference().catch(() => undefined);
         return saved;
