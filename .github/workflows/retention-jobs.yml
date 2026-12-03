@@ -1,0 +1,45 @@
+name: Run retention jobs
+
+# Deletes data that has passed its retention date (browsing history, old notifications, crash reports, identity numbers in old
+# rejected applications, and the stored files of expired verification documents).
+# It calls the Edge Function `retention-worker` once a day. It does nothing until you add these repository secrets
+# (Settings, Secrets and variables, Actions): RETENTION_URL (the function address) and WORKER_SECRET (the same value you set on
+# the Supabase project). Without them the run only prints a reminder and finishes.
+# Use RETENTION_URL_TEST / WORKER_SECRET_TEST for the test project if you want it run there too.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ secrets.RETENTION_URL }}
+      SECRET: ${{ secrets.WORKER_SECRET }}
+    steps:
+      - name: Run on the live project
+        run: |
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "::warning::RETENTION_URL or WORKER_SECRET is not set, so nothing was deleted. See docs/SCHEDULED_JOBS.md."
+            exit 0
+          fi
+          code=$(curl -sS -o out.txt -w '%{http_code}' -X POST -H "x-worker-secret: $SECRET" "$URL")
+          cat out.txt; echo
+          test "$code" = "200"
+  test:
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ secrets.RETENTION_URL_TEST }}
+      SECRET: ${{ secrets.WORKER_SECRET_TEST }}
+    steps:
+      - name: Run on the test project
+        run: |
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "Test project not configured; skipping."
+            exit 0
+          fi
+          code=$(curl -sS -o out.txt -w '%{http_code}' -X POST -H "x-worker-secret: $SECRET" "$URL")
+          cat out.txt; echo
+          test "$code" = "200"
