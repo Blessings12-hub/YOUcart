@@ -159,7 +159,7 @@ function AuthGate() {
       <Stack.Screen name="admin/listings" options={{ title: 'Listings to review' }} />
       <Stack.Screen name="admin/reports" options={{ title: 'Open reports' }} />
       <Stack.Screen name="admin/report/[id]" options={{ title: 'Report' }} />
-      <Stack.Screen name="admin/verifications" options={{ title: 'Verification requests' }} />
+      <Stack.Screen name="admin/verifications" options={{ title: 'Earlier verification requests' }} />
       <Stack.Screen name="admin/disputes" options={{ title: 'Disputes' }} />
       <Stack.Screen name="admin/dispute/[id]" options={{ title: 'Dispute' }} />
       <Stack.Screen name="admin/appeals" options={{ title: 'Appeals' }} />
