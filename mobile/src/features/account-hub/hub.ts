@@ -146,6 +146,7 @@ export function settingsSection(): HubSection {
       { key: 'data-saver', title: 'Data saver', subtitle: 'Load fewer photos on mobile data', href: at('/settings/app') },
       { key: 'invite', title: 'Invite friends', subtitle: 'Share your invite code', href: at('/invite') },
       { key: 'safety', title: 'Safety tips', subtitle: 'Buying and paying safely', href: at('/safety') },
+      { key: 'legal', title: 'Legal and policies', subtitle: 'Terms, privacy, returns, delivery and more', href: at('/legal') },
     ],
   };
 }

@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { LEGAL_DRAFT_NOTE, PRIVACY, TERMS, TERMS_VERSION } from './legal';
+import { isLegalType, LEGAL_ORDER, parseSections, sortLegal } from './legal';
 
-test('the legal text is marked as a draft until a lawyer has checked it', () => {
-  assert.match(LEGAL_DRAFT_NOTE, /not been checked by a lawyer/i);
-  assert.match(TERMS_VERSION, /^\d{4}-\d+$/);
+test('every legal document type has a place in the list', () => {
+  assert.equal(new Set(LEGAL_ORDER).size, 9);
+  assert.ok(isLegalType('terms') && isLegalType('business_agreement'));
+  assert.ok(!isLegalType('nonsense') && !isLegalType(undefined));
 });
 
-test('both documents have sections and every section has points', () => {
-  for (const doc of [TERMS, PRIVACY]) {
-    assert.ok(doc.length >= 4);
-    for (const s of doc) assert.ok(s.title && s.points.length > 0, s.title);
-  }
+test('documents are listed in the planned order and unknown ones go last', () => {
+  const sorted = sortLegal([{ docType: 'delivery' }, { docType: 'zzz' }, { docType: 'terms' }, { docType: 'privacy' }]);
+  assert.deepEqual(sorted.map((d) => d.docType), ['terms', 'privacy', 'delivery', 'zzz']);
 });
 
-test('the privacy text says what deleting an account does', () => {
-  const text = PRIVACY.flatMap((s) => s.points).join(' ');
-  assert.match(text, /Deleted user/);
-  assert.match(text, /crashes/);
+test('sections are read safely from the database JSON', () => {
+  assert.deepEqual(parseSections(null), []);
+  assert.deepEqual(parseSections('x'), []);
+  const out = parseSections([{ title: 'A', points: ['one', '  ', 3] }, { title: 'B' }, null, { title: 'C', points: [] }]);
+  assert.deepEqual(out, [{ title: 'A', points: ['one'] }]);
 });
