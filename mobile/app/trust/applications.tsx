@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { Button, Chip, Field, Notice } from '../../src/components/ui';
+import { Button, Chip, Field, Notice, ButtonRow } from '../../src/components/ui';
 import { canReviewApplications, reasonProblem, type AdminRole } from '../../src/domain/admin';
 import { STATUS_LABELS, type ApplicationKind, type ApplicationStatus } from '../../src/domain/trustAdmin';
 import { fetchMyRoles } from '../../src/features/admin/api';
@@ -134,19 +134,19 @@ export default function Applications() {
                 </Text>
               ) : null}
 
-              <Button
-                title="Open the person's profile"
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/trust/user/[id]', params: { id: item.subjectUserId } })}
-              />
-
-              {mayReview && item.hasDocument ? (
-                images[item.id] ? (
-                  <Image source={{ uri: images[item.id] }} style={styles.photo} resizeMode="contain" />
-                ) : (
-                  <Button title="Review the document" variant="secondary" onPress={() => showDocument(item)} />
-                )
+              {mayReview && item.hasDocument && images[item.id] ? (
+                <Image source={{ uri: images[item.id] }} style={styles.photo} resizeMode="contain" />
               ) : null}
+              <ButtonRow>
+                <Button
+                  title="Profile"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/trust/user/[id]', params: { id: item.subjectUserId } })}
+                />
+                {mayReview && item.hasDocument && !images[item.id] ? (
+                  <Button title="Review document" variant="secondary" onPress={() => showDocument(item)} />
+                ) : null}
+              </ButtonRow>
 
               {mayReview && pending ? (
                 ownApplication ? (
@@ -161,22 +161,26 @@ export default function Applications() {
                       maxLength={500}
                       style={{ minHeight: 80, textAlignVertical: 'top' }}
                     />
-                    <Button title="Reject" variant="danger" onPress={() => decide(item, false)} loading={busy} />
-                    <Button title="Back" variant="secondary" onPress={() => setRejectingId(null)} disabled={busy} />
+                    <ButtonRow>
+                      <Button title="Back" variant="secondary" onPress={() => setRejectingId(null)} disabled={busy} />
+                      <Button title="Reject" variant="danger" onPress={() => decide(item, false)} loading={busy} />
+                    </ButtonRow>
                   </>
                 ) : (
                   <>
-                    <Button title="Approve" onPress={() => decide(item, true)} loading={busy} />
-                    <Button
-                      title="Reject"
-                      variant="secondary"
-                      disabled={busy}
-                      onPress={() => {
-                        setRejectingId(item.id);
-                        setNote('');
-                        setError('');
-                      }}
-                    />
+                    <ButtonRow>
+                      <Button title="Approve" onPress={() => decide(item, true)} loading={busy} />
+                      <Button
+                        title="Reject"
+                        variant="secondary"
+                        disabled={busy}
+                        onPress={() => {
+                          setRejectingId(item.id);
+                          setNote('');
+                          setError('');
+                        }}
+                      />
+                    </ButtonRow>
                   </>
                 )
               ) : null}

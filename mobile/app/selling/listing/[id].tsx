@@ -2,7 +2,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Field, Notice, SectionTitle } from '../../../src/components/ui';
+import { Button, Field, Notice, SectionTitle, ButtonRow } from '../../../src/components/ui';
+import { ActionTile } from '../../../src/components/ActionTile';
 import { formatKwacha } from '../../../src/domain/money';
 import { movePhoto, parseWhole, sellerState } from '../../../src/domain/sellerTools';
 import { fetchListingPerformance } from '../../../src/features/analytics/api';
@@ -73,9 +74,11 @@ function SellerListing() {
       <Text style={styles.text}>{`${formatKwacha(item.price)} · ${st.label}${item.tracked ? ` · ${item.quantity} in stock` : ''}`}</Text>
       <Notice tone={st.tone === 'bad' ? 'error' : st.tone === 'wait' ? 'warning' : 'info'}>{st.next}</Notice>
       {item.moderation === 'rejected' && item.note ? <Text style={styles.err}>{`Reason: ${item.note}`}</Text> : null}
-      {item.moderation === 'rejected' ? <Button title="Appeal this decision" variant="secondary" onPress={() => router.push({ pathname: '/appeal', params: { targetType: 'listing', targetId: item.id } })} /> : null}
-      {flags['promotion.enabled'] && item.status === 'active' && item.moderation === 'approved' ? <Button title="Promote this listing" variant="secondary" onPress={() => router.push(`/promote/${item.id}`)} /> : null}
-      <Button title="View listing" variant="secondary" onPress={() => router.push(`/listing/${item.id}`)} />
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <ActionTile icon="eye-outline" label="View listing" onPress={() => router.push(`/listing/${item.id}`)} />
+        {flags['promotion.enabled'] && item.status === 'active' && item.moderation === 'approved' ? <ActionTile icon="megaphone-outline" label="Promote" onPress={() => router.push(`/promote/${item.id}`)} /> : null}
+        {item.moderation === 'rejected' ? <ActionTile icon="chatbox-ellipses-outline" label="Appeal" onPress={() => router.push({ pathname: '/appeal', params: { targetType: 'listing', targetId: item.id } })} /> : null}
+      </View>
 
       <SectionTitle>Status history</SectionTitle>
       {timeline.map((t, i) => {
@@ -102,10 +105,10 @@ function SellerListing() {
           <Image source={{ uri: listingImageUrl(p.path) }} style={styles.photo} resizeMode="contain" />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <Text style={styles.name}>{i === 0 ? 'Cover photo' : `Photo ${i + 1}`}</Text>
-            <View style={styles.chips}>
-              <Button title="Earlier" variant="secondary" onPress={() => move(i, -1)} disabled={i === 0} />
-              <Button title="Later" variant="secondary" onPress={() => move(i, 1)} disabled={i === photos.length - 1} />
-            </View>
+            <ButtonRow>
+              <Button compact title="Earlier" variant="secondary" onPress={() => move(i, -1)} disabled={i === 0} />
+              <Button compact title="Later" variant="secondary" onPress={() => move(i, 1)} disabled={i === photos.length - 1} />
+            </ButtonRow>
           </View>
         </View>
       ))}

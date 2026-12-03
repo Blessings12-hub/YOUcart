@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
+import { Button, Chip, Field, Notice, SectionTitle, ButtonRow } from '../../src/components/ui';
 import { archiveAsset, assetUrl, deleteAsset, fetchPermissions, listAssets, rescanWaiting, updateAsset, uploadAsset, type Asset } from '../../src/features/media/api';
 import { CATEGORIES, deleteConfirmed, formatBytes, has, scanLabel } from '../../src/features/media/domain';
 import { Card, MediaScreen, styles as s, when } from '../../src/features/media/ui';
@@ -52,10 +52,12 @@ export default function Library() {
               <View style={s.row}>
                 {CATEGORIES.map((c) => <Chip key={c.key} label={c.label} selected={category === c.key} onPress={() => setCategory(c.key)} />)}
               </View>
-              <Button title="Choose a photo or video" loading={busy} disabled={title.trim().length < 2 || !userId}
+              <ButtonRow>
+              <Button title="Photo or video" loading={busy} disabled={title.trim().length < 2 || !userId}
                 onPress={() => void run(() => uploadAsset(userId!, { title: title.trim(), description: '', category }, 'gallery'), 'Uploaded. It can be published once the safety check passes.', () => setTitle(''))} />
-              <Button title="Choose a PDF" variant="secondary" loading={busy} disabled={title.trim().length < 2 || !userId}
+              <Button title="PDF" variant="secondary" loading={busy} disabled={title.trim().length < 2 || !userId}
                 onPress={() => void run(() => uploadAsset(userId!, { title: title.trim(), description: '', category }, 'pdf'), 'Uploaded. It can be published once the safety check passes.', () => setTitle(''))} />
+              </ButtonRow>
               <Text style={s.meta}>Images up to 10 MB, PDFs up to 20 MB and videos up to 50 MB. Every file is checked before it can be published.</Text>
             </View>
           ) : null}
@@ -78,13 +80,15 @@ export default function Library() {
               <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} />
               <Field label="Description" value={desc} onChangeText={setDesc} multiline maxLength={500} />
               <View style={s.row}>{CATEGORIES.map((c) => <Chip key={c.key} label={c.label} selected={category === c.key} onPress={() => setCategory(c.key)} />)}</View>
-              <Button title="Save changes" loading={busy} onPress={() => void run(() => updateAsset(open.id, title.trim(), desc, category), 'Saved. The old version is kept in the history.')} />
             </>
           ) : null}
-          {has(p, 'media.archive') ? (
-            <Button title={open.status === 'archived' ? 'Restore' : 'Archive'} variant="secondary" loading={busy}
-              onPress={() => void run(() => archiveAsset(open.id, open.status !== 'archived'), open.status === 'archived' ? 'Restored.' : 'Archived.', () => setOpen(null))} />
-          ) : null}
+          <ButtonRow weights={[2, 1]}>
+            {has(p, 'media.upload') ? <Button title="Save changes" loading={busy} onPress={() => void run(() => updateAsset(open.id, title.trim(), desc, category), 'Saved. The old version is kept in the history.')} /> : null}
+            {has(p, 'media.archive') ? (
+              <Button title={open.status === 'archived' ? 'Restore' : 'Archive'} variant="secondary" loading={busy}
+                onPress={() => void run(() => archiveAsset(open.id, open.status !== 'archived'), open.status === 'archived' ? 'Restored.' : 'Archived.', () => setOpen(null))} />
+            ) : null}
+          </ButtonRow>
           {has(p, 'media.delete') && open.status === 'archived' ? (
             <View style={{ gap: 8 }}>
               <SectionTitle>Delete permanently</SectionTitle>

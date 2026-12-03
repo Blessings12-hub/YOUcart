@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Chip, Field, Notice } from '../../src/components/ui';
+import { Button, Chip, Field, Notice, ButtonRow } from '../../src/components/ui';
 import { formatKwacha } from '../../src/domain/money';
 import { FILTERS, newPrice, parseNumber, parseWhole, sellerState, toggle, type PriceMode } from '../../src/domain/sellerTools';
 import { bulkPrices, bulkStock, fetchTracker, type TrackedListing } from '../../src/features/seller/api';
@@ -73,9 +73,11 @@ function SellerListings() {
       {picked.length > 0 ? (
         <View style={styles.bar}>
           <Text style={styles.barText}>{`${picked.length} chosen`}</Text>
-          <Button title="Change prices" onPress={() => { setPanel('price'); setDone(''); }} />
-          {biz ? <Button title="Change stock" variant="secondary" onPress={() => { setPanel('stock'); setDone(''); }} /> : null}
-          <Button title="Clear" variant="secondary" onPress={() => { setPicked([]); setPanel(null); }} />
+          <ButtonRow weights={biz ? [1, 1, 1] : [2, 1]}>
+            <Button compact title="Prices" onPress={() => { setPanel('price'); setDone(''); }} />
+            {biz ? <Button compact title="Stock" variant="secondary" onPress={() => { setPanel('stock'); setDone(''); }} /> : null}
+            <Button compact title="Clear" variant="secondary" onPress={() => { setPicked([]); setPanel(null); }} />
+          </ButtonRow>
         </View>
       ) : <Text style={styles.small}>Tap listings to choose several. Tap "Open" to see one listing in detail.</Text>}
 

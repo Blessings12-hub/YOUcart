@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Chip, Field, Notice, SectionTitle } from '../../../../../src/components/ui';
+import { Button, Chip, Field, Notice, SectionTitle, ButtonRow } from '../../../../../src/components/ui';
 import { ROW_LABELS, STATUS_LABELS, canResubmit, isFinished } from '../../../../../src/domain/bulkImport';
 import {
   cancelImport, correctImportRow, fetchImportDetail, fetchImportRows, resubmitFailed, submitImport,
@@ -65,8 +65,10 @@ export default function ImportJob() {
       {preview ? (
         <>
           <Notice>Fix the rows marked "Needs a fix", or send the file as it is. Rows with errors are skipped, never added.</Notice>
-          <Button title={`Send ${c.valid ?? 0} ready row${(c.valid ?? 0) === 1 ? '' : 's'}`} onPress={() => run(() => submitImport(detail.id))} loading={busy} disabled={(c.valid ?? 0) === 0} />
-          <Button title="Cancel this import" variant="danger" onPress={() => run(() => cancelImport(detail.id))} />
+          <ButtonRow weights={[2, 1]}>
+            <Button title={`Send ${c.valid ?? 0} ready row${(c.valid ?? 0) === 1 ? '' : 's'}`} onPress={() => run(() => submitImport(detail.id))} loading={busy} disabled={(c.valid ?? 0) === 0} />
+            <Button title="Cancel" variant="danger" onPress={() => run(() => cancelImport(detail.id))} />
+          </ButtonRow>
         </>
       ) : null}
       {detail.status === 'queued' || detail.status === 'processing' ? (
@@ -108,12 +110,14 @@ export default function ImportJob() {
                 {(['sku', 'title', 'price_zmw', 'quantity', 'category', 'condition'] as const).map((k) => (
                   <Field key={k} label={k} value={draft[k] ?? ''} onChangeText={(v) => setDraft((d) => ({ ...d, [k]: v }))} autoCapitalize="none" />
                 ))}
-                <Button
-                  title="Save fix"
-                  loading={busy}
-                  onPress={() => run(async () => { await correctImportRow(r.id, draft); setEditing(null); })}
-                />
-                <Button title="Close" variant="secondary" onPress={() => setEditing(null)} />
+                <ButtonRow weights={[2, 1]}>
+                  <Button
+                    title="Save fix"
+                    loading={busy}
+                    onPress={() => run(async () => { await correctImportRow(r.id, draft); setEditing(null); })}
+                  />
+                  <Button title="Close" variant="secondary" onPress={() => setEditing(null)} />
+                </ButtonRow>
               </>
             ) : (
               <Button title="Fix this row" variant="secondary" onPress={() => { setDraft({ ...r.data }); setEditing(r.id); }} />

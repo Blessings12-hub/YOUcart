@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Field, Notice } from '../../src/components/ui';
+import { Button, Field, Notice, ButtonRow } from '../../src/components/ui';
 import { reasonProblem } from '../../src/domain/admin';
 import { approveListing, changeAccountState, decideAppeal, fetchOpenAppeals, type StaffAppeal } from '../../src/features/admin/api';
 import { friendlyError } from '../../src/lib/errors';
@@ -116,13 +116,16 @@ export default function AppealQueue() {
                     maxLength={500}
                     style={{ minHeight: 80, textAlignVertical: 'top' }}
                   />
-                  <Button title={pending?.status === 'overturned' ? 'Overturn the decision' : 'Keep the decision'} onPress={() => submit(item)} loading={busy} />
-                  <Button title="Back" variant="secondary" onPress={() => setPending(null)} disabled={busy} />
+                  <ButtonRow>
+                    <Button title="Back" variant="secondary" onPress={() => setPending(null)} disabled={busy} />
+                    <Button title={pending?.status === 'overturned' ? 'Overturn' : 'Keep decision'} onPress={() => submit(item)} loading={busy} />
+                  </ButtonRow>
                 </>
               ) : (
                 <>
+                  <ButtonRow>
                   <Button
-                    title="Overturn the decision"
+                    title="Overturn"
                     onPress={() => {
                       setPending({ id: item.id, status: 'overturned' });
                       setNote('');
@@ -131,7 +134,7 @@ export default function AppealQueue() {
                     }}
                   />
                   <Button
-                    title="Keep the decision"
+                    title="Keep decision"
                     variant="secondary"
                     onPress={() => {
                       setPending({ id: item.id, status: 'upheld' });
@@ -140,6 +143,7 @@ export default function AppealQueue() {
                       setError('');
                     }}
                   />
+                  </ButtonRow>
                   {item.targetType === 'listing' ? (
                     <Button title="Approve the listing again" variant="secondary" onPress={() => putBack(item)} loading={busy} />
                   ) : null}
