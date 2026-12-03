@@ -221,6 +221,17 @@ export default function BrowseScreen() {
 
   const areaName = browseLabel(places, province, filters.locationId);
 
+  // A seller never sees their own items on Home (tapping one elsewhere opens their selling tools).
+  const notMine = (l: ListingSummary) => !userId || l.sellerId !== userId;
+  const shownItems = items.filter(notMine);
+  const shownRails: Rails = {
+    promoted: rails.promoted.filter(notMine),
+    featured: rails.featured.filter(notMine),
+    trending: rails.trending.filter(notMine),
+    recommended: rails.recommended.filter(notMine),
+    recent: rails.recent.filter(notMine),
+  };
+
   const header = (
     <View>
       {searching && canSaveSearch ? (
@@ -231,13 +242,13 @@ export default function BrowseScreen() {
 
       {!searching ? (
         <View style={{ paddingTop: spacing.sm }}>
- <ListingRail title="Promoted" note="Paid promotion by sellers" items={rails.promoted} />
-          <ListingRail title="Featured" note="Picked by the YOUcart team" items={rails.featured} />
-          <ListingRail title="Recommended for you" note="Based on what you have looked at and saved" items={rails.recommended} />
-          <ListingRail title="Trending this week" items={rails.trending} />
+ <ListingRail title="Promoted" note="Paid promotion by sellers" items={shownRails.promoted} />
+          <ListingRail title="Featured" note="Picked by the YOUcart team" items={shownRails.featured} />
+          <ListingRail title="Recommended for you" note="Based on what you have looked at and saved" items={shownRails.recommended} />
+          <ListingRail title="Trending this week" items={shownRails.trending} />
           <ListingRail
             title="Recently viewed"
-            items={rails.recent}
+            items={shownRails.recent}
             action={
               <Pressable accessibilityRole="button" onPress={clearHistory}>
                 <Text style={styles.link}>Clear</Text>
@@ -309,7 +320,7 @@ export default function BrowseScreen() {
       ) : null}
 
       <FlatList
-        data={items}
+        data={shownItems}
         keyExtractor={(item) => item.id}
         key={grid.columns}
         numColumns={grid.columns}
