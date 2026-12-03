@@ -3,6 +3,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { ChecklistPanel, ContactPanel } from '../../../src/components/VerificationPanels';
+import { businessRequiredChecks } from '../../../src/domain/verificationChecks';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
 import { DocumentReviewCard } from '../../../src/components/DocumentReviewCard';
 import * as api from '../../../src/features/business-onboarding/api';
@@ -13,7 +15,6 @@ import { friendlyError } from '../../../src/lib/errors';
 import { singleFlight } from '../../../src/lib/singleFlight';
 import { colors, radius, spacing } from '../../../src/theme';
 
-const CHECKS = ['registry_lookup', 'tpin_check', 'phone_call', 'video_call', 'address_check', 'authority_confirmed', 'permit_check', 'other'];
 
 export default function BusinessApplicationReview() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,8 +26,6 @@ export default function BusinessApplicationReview() {
   const [kinds, setKinds] = useState<string[]>([]);
   const [channel, setChannel] = useState('phone');
   const [outcome, setOutcome] = useState('passed');
-  const [check, setCheck] = useState('registry_lookup');
-  const [checkResult, setCheckResult] = useState('passed');
   const [qa, setQa] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -76,9 +75,9 @@ export default function BusinessApplicationReview() {
   const actions = staffActions(status, { mine: d.assigned_to === userId, assigned: !!d.assigned_to });
   const mineNow = d.assigned_to === userId;
   const docs: any[] = d.documents ?? [];
-  const checks: any[] = d.checks ?? [];
   const parseQa = () => qa.split('\n').map((l) => l.split('|')).filter((p) => p[0]?.trim() && p[1]?.trim()).map((p) => ({ q: (p[0] ?? '').trim(), a: (p[1] ?? '').trim() }));
   const informal = d.route === 'informal_trader';
+  const registered = !informal;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -142,8 +141,9 @@ export default function BusinessApplicationReview() {
       ))}
       {mineNow && docs.length > 0 ? <Field label="Note (needed to reject a document)" value={text} onChangeText={setText} /> : null}
 
-      <SectionTitle>Checks (required: {(d.required_checks ?? []).map((c: string) => c.replace(/_/g, ' ')).join(', ')})</SectionTitle>
-      {checks.length === 0 ? <Text style={styles.text}>No checks recorded yet.</Text> : checks.map((k, i) => <Text key={i} style={styles.text}>{String(k.type).replace(/_/g, ' ')} · {k.result}{k.notes ? ` · ${k.notes}` : ''}</Text>)}
+      <ContactPanel type="business_application" id={id} canAct={mineNow && status === 'under_review'} />
+      <ChecklistPanel type="business_application" id={id} required={businessRequiredChecks(registered, (d.permits ?? []).length > 0)} canAct={mineNow && status === 'under_review'} />
+
       {(d.interviews ?? []).length > 0 ? (<><SectionTitle>Interviews</SectionTitle>{(d.interviews as any[]).map((i) => <Text key={i.id} style={styles.text}>{i.channel} · {i.outcome} · {(i.answers ?? []).length} answers recorded</Text>)}</>) : null}
 
       <SectionTitle>Actions</SectionTitle>
@@ -151,16 +151,9 @@ export default function BusinessApplicationReview() {
         {actions.map((x) => x === 'claim'
           ? <Button key={x} title="Claim this application" disabled={busy} onPress={() => run(() => api.claim(id), 'Claimed.')} />
           : <Chip key={x} label={x.replace('_', ' ')} selected={mode === x} onPress={() => setMode(x)} />)}
-        {mineNow && status === 'under_review' ? <Chip label="record check" selected={mode === 'check'} onPress={() => setMode('check')} /> : null}
       </View>
       {actions.length === 0 ? <Text style={styles.text}>No action available to you right now.</Text> : null}
 
-      {mode === 'check' ? (<>
-        <View style={styles.chips}>{CHECKS.map((c) => <Chip key={c} label={c.replace(/_/g, ' ')} selected={check === c} onPress={() => setCheck(c)} />)}</View>
-        <View style={styles.chips}>{['passed', 'failed', 'inconclusive'].map((o) => <Chip key={o} label={o} selected={checkResult === o} onPress={() => setCheckResult(o)} />)}</View>
-        <Field label="What you checked and found" value={text} onChangeText={setText} multiline />
-        <Button title="Record check" disabled={busy} onPress={() => run(() => api.recordCheck(id, check, checkResult, text), 'Check recorded.')} />
-      </>) : null}
       {mode === 'request_info' ? (<>
         <Field label="What do you need from the applicant?" value={text} onChangeText={setText} multiline />
         <View style={styles.chips}>{['director_id', 'authority_letter', 'premises_evidence', 'ownership_evidence', 'other'].map((k) => (
