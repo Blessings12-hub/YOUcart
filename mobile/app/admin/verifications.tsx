@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
 export default function VerificationQueue() {
+  const router = useRouter();
   const [items, setItems] = useState<VerificationItem[]>([]);
   const [images, setImages] = useState<Record<string, string>>({});
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -70,6 +71,11 @@ export default function VerificationQueue() {
 
   return (
     <View style={styles.screen}>
+      <View style={{ padding: spacing.lg, paddingBottom: 0, gap: spacing.sm }}>
+        <Notice>New seller and business applications are in their own queues, not on this page.</Notice>
+        <Button title="Open business applications" variant="secondary" onPress={() => router.push('/trust/business-applications')} />
+        <Button title="Open seller applications" variant="secondary" onPress={() => router.push('/trust/seller-applications')} />
+      </View>
       {error ? (
         <View style={{ padding: spacing.lg }}>
           <Notice tone="error">{error}</Notice>
