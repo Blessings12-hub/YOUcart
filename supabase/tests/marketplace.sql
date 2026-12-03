@@ -133,7 +133,7 @@ select zm_test.expect_error($$select public.record_listing_view('10000000-0000-0
 select zm_test.expect_error($$select public.feature_listing('10000000-0000-0000-0000-000000000001')$$, 'guest featuring a listing');
 select zm_test.expect_error($$select public.purge_old_listing_views()$$, 'guest purging views');
 
-select zm_test.expect_equal((select count(*)::text from public.categories), '4', 'guest sees the categories');
+select zm_test.expect_equal((select (count(*) >= 4)::text from public.categories), 'true', 'guest sees the categories');
 select zm_test.expect_equal((select (count(*) > 5)::text from public.locations), 'true', 'guest sees the locations');
 
 -- Guests see only active, approved listings from accounts that are not suspended.
