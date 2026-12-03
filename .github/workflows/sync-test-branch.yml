@@ -1,0 +1,20 @@
+name: Keep the test branch in step with main
+
+# The test app (Vercel preview with the TEST database) is built from the `test` branch, so it always has one fixed
+# address. Every time main changes, `test` is moved to the same commit and Vercel rebuilds it.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move the test branch to main
+        run: git push --force origin HEAD:refs/heads/test
