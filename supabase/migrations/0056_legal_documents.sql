@@ -204,10 +204,10 @@ end;
 $$;
 
 create function public.legal_my_acceptances()
-returns table (doc_type text, version integer, title text, context text, accepted_at timestamptz, subject_id uuid)
+returns table (doc_type text, version integer, title text, context text, accepted_at timestamptz)
 language sql stable security definer set search_path = ''
 as $$
-  select a.doc_type, a.version, d.title, a.context, a.accepted_at, a.subject_id
+  select a.doc_type, a.version, d.title, a.context, a.accepted_at
     from public.legal_acceptances a join public.legal_documents d on d.doc_type = a.doc_type and d.version = a.version
    where a.user_id = (select auth.uid()) order by a.accepted_at desc
 $$;
