@@ -264,10 +264,12 @@ export default function SellerApplication() {
           {requiredDocs(form.id_type).map((k) => {
             const d = mine.documents.find((x) => x.kind === k && x.scan !== 'infected');
             return (
-              <View key={k} style={styles.card}>
-                <Text style={styles.title}>{DOC_LABEL[k]}<Star /></Text>
-                <Text style={styles.text}>{d ? (d.scan === 'clean' ? 'Uploaded and checked' : 'Uploaded. Being checked for safety') : 'Not uploaded'}</Text>
-                <Button title={d ? 'Replace' : 'Upload'} variant="secondary" disabled={busy || !userId}
+              <View key={k} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.title}>{DOC_LABEL[k]}<Star /></Text>
+                  <Text style={styles.text}>{d ? (d.scan === 'clean' ? 'Uploaded and checked' : 'Uploaded. Being checked for safety') : 'Not uploaded'}</Text>
+                </View>
+                <Button compact title={d ? 'Replace' : 'Upload'} variant="secondary" disabled={busy || !userId}
                   onPress={() => userId && run(() => api.uploadDocument(userId, app.id, k), 'Uploaded.')} />
               </View>
             );

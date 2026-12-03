@@ -9,6 +9,7 @@ import { TrackingCard } from '../../src/features/delivery/TrackingCard';
 import { FeeCard } from '../../src/features/switches/FeeCard';
 import { DeliverToCard } from '../../src/features/orders/DeliverToCard';
 import { deliverTo } from '../../src/features/orders/deliverTo';
+import { ActionTile } from '../../src/components/ActionTile';
 import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { canStartPayment, statusLabel } from '../../src/domain/payments';
 import { fetchMyPayments, paymentsEnabled, type MyPayment } from '../../src/features/payments/api';
@@ -246,7 +247,6 @@ export default function OrderScreen() {
         <Button title="Pay with mobile money" onPress={() => router.push(`/pay/${order.id}`)} />
       ) : null}
       {role === 'seller' && order.fulfilment === 'collection' && order.status === 'confirmed' ? <SharePickup orderId={order.id} onDone={load} /> : null}
-      <Button title="Problem with this order? Ask for help" variant="secondary" onPress={() => router.push(`/support/new?orderId=${order.id}`)} />
       {orderPayments[0] ? (
         <View style={styles.card}>
           <Text style={styles.line}>Payment: {statusLabel(orderPayments[0].status)}</Text>
@@ -288,9 +288,13 @@ export default function OrderScreen() {
         />
       ))}
       {canReview(phase, reviewed) ? <Button title="Leave a review" onPress={() => router.push(`/review/${order.id}`)} /> : null}
-      {actions.includes('dispute') ? <Button title={actionLabel('dispute', order.fulfilment)} variant="secondary" onPress={() => run('dispute')} /> : null}
-      {phase === 'disputed' ? <Button title="See the dispute" variant="secondary" onPress={openDisputeCase} /> : null}
-      <Button title="View listing" variant="secondary" onPress={() => router.push(`/listing/${order.listingId}`)} />
+
+      <View style={styles.tiles}>
+        <ActionTile icon="pricetag-outline" label="Listing" onPress={() => router.push(`/listing/${order.listingId}`)} />
+        <ActionTile icon="help-buoy-outline" label="Get help" onPress={() => router.push(`/support/new?orderId=${order.id}`)} />
+        {actions.includes('dispute') ? <ActionTile icon="alert-circle-outline" label={actionLabel('dispute', order.fulfilment)} onPress={() => run('dispute')} /> : null}
+        {phase === 'disputed' ? <ActionTile icon="document-text-outline" label="Dispute" onPress={openDisputeCase} /> : null}
+      </View>
 
       <SectionTitle>History</SectionTitle>
       <View style={styles.card}>
@@ -310,7 +314,9 @@ export default function OrderScreen() {
           <View style={styles.card}>
             <Text style={styles.line}>{receiptText(receipt)}</Text>
           </View>
-          <Button title="Share receipt" variant="secondary" onPress={shareReceipt} />
+          <View style={styles.tiles}>
+            <ActionTile icon="share-outline" label="Share receipt" onPress={shareReceipt} />
+          </View>
         </>
       ) : null}
     </ScrollView>
@@ -322,6 +328,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
   ref: { fontSize: 13, color: colors.muted },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   status: { fontSize: 15, fontWeight: '600', color: colors.primary },

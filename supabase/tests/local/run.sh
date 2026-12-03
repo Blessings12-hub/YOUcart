@@ -29,6 +29,10 @@ for file in "$root"/migrations/*.sql; do
   psql_run "$test_url" -f "$file"
 done
 
+# Most older tests were written when listings were approved automatically. They are about other things,
+# so they run with the review-everything switch off; review_every_listing.sql tests it switched on.
+psql_run "$test_url" -c "update public.platform_settings set value = 'false' where key = 'moderation.review_every_listing'"
+
 for file in "$root"/tests/*.sql; do
   echo "test: $(basename "$file")"
   psql_run "$test_url" -f "$file"
