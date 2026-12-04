@@ -282,7 +282,7 @@ export default function BrowseScreen() {
       headerTitleAlign: 'left',
       headerTitle: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Logo size={24} />
+          <Logo size={30} showName={!signedIn} />
           {signedIn ? <LocationPill line={deliveryLine} onPress={editDeliveryLocation} /> : null}
         </View>
       ),
