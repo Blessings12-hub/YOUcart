@@ -77,6 +77,7 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
   (:'M2', 'm2@example.test', '{"display_name":"Mod Two"}', now()),
   (:'SUP', 'sup@example.test', '{"display_name":"Support Sue"}', now()),
   (:'BUYER', 'buyer@example.test', '{"display_name":"Buyer Bo"}', now());
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c4', 'ta@example.test', '{"display_name":"Tech Ann"}', now());
 insert into public.admin_roles (user_id, role) values (:'M1', 'moderator'), (:'M2', 'moderator'), (:'SUP', 'support');
 insert into public.locations (province, town, area) values ('Lusaka', 'Lusaka', 'Depth Area') on conflict do nothing;
 insert into public.profile_contacts (user_id, phone) values (:'S', '+260971234567') on conflict (user_id) do update set phone = excluded.phone;
@@ -334,5 +335,25 @@ update public.platform_settings set value = '0' where key = 'promotion.min_sales
 select zm_test.act_as(:'T');
 select public.promotion_request(pg_temp.lid('T-promo'), 7);
 select zm_test.act_as_admin();
+
+-- ===== review rules can be read and changed from the app (0064) =====
+insert into public.admin_roles (user_id, role) values ('00000000-0000-0000-0000-0000000000c4', 'tech_admin');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000c4', 'aal2');
+select zm_test.expect_equal(public.review_rules_status() ->> 'trusted_min_sales', '5', 'default trusted sales');
+select zm_test.expect_error($q$select public.review_rule_set('moderation.nope', 1, 'testing it')$q$, 'unknown key');
+select zm_test.expect_error($q$select public.review_rule_set('moderation.trusted_min_sales', 500, 'testing it')$q$, 'above the limit');
+select zm_test.expect_error($q$select public.review_rule_set('moderation.trusted_skip_review', 2, 'testing it')$q$, 'a switch is 0 or 1');
+select zm_test.expect_error($q$select public.review_rule_set('moderation.trusted_min_sales', 4, 'x')$q$, 'reason needed');
+select public.review_rule_set('moderation.trusted_min_sales', 4, 'Smaller shops are trusted sooner');
+select zm_test.expect_equal(public.review_rules_status() ->> 'trusted_min_sales', '4', 'saved');
+select public.review_rule_set('moderation.trusted_skip_review', 1, 'Start the lighter touch');
+select zm_test.expect_equal(public.review_rules_status() ->> 'trusted_skip_review', 'true', 'switch on reads as true');
+select zm_test.act_as(:'M1', 'aal2');
+select zm_test.expect_equal(public.review_rules_status() ->> 'proof_days', '7', 'moderators can read');
+select zm_test.expect_error($q$select public.review_rule_set('moderation.proof_days', 3, 'testing it')$q$, 'moderators cannot change');
+select zm_test.act_as(:'S');
+select zm_test.expect_error($q$select public.review_rules_status()$q$, 'sellers cannot read');
+select zm_test.act_as_admin();
+select zm_test.expect_equal((select count(*)::text from public.audit_logs where action = 'review_rule.set'), '2', 'changes audited');
 select 'Moderation depth checks passed' as result;
 rollback;
