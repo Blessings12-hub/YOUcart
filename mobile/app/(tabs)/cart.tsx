@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Notice } from '../../src/components/ui';
@@ -8,7 +8,8 @@ import { cartTotal, effectiveQuantity } from '../../src/domain/cart';
 import { formatKwacha } from '../../src/domain/money';
 import { removeItem, setQuantity, useCart } from '../../src/features/cart/store';
 import { fetchStockInfo } from '../../src/features/orders/api';
-import { listingThumbUrl } from '../../src/lib/supabase';
+import { RetryImage } from '../../src/components/RetryImage';
+import { listingImageUrl, listingThumbUrl } from '../../src/lib/supabase';
 import { colors, radius, spacing } from '../../src/theme';
 
 // Items the buyer plans to request. Nothing is charged or reserved here: each item is requested from its seller
@@ -70,7 +71,7 @@ export default function CartScreen() {
       {items.map((i) => (
         <View key={i.listingId} style={styles.card}>
           <View style={styles.row}>
-            {i.imagePath ? <Image source={{ uri: listingThumbUrl(i.imagePath) }} style={styles.thumb} /> : <View style={[styles.thumb, styles.noImage]} />}
+            {i.imagePath ? <RetryImage source={{ uri: listingThumbUrl(i.imagePath) }} fallbackUri={listingImageUrl(i.imagePath)} style={styles.thumb} resizeMode="contain" accessibilityLabel={i.title} /> : <View style={[styles.thumb, styles.noImage]} />}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.title} numberOfLines={2}>{i.title}</Text>
               {i.sellerName ? <Text style={styles.meta}>Sold by {i.sellerName}</Text> : null}
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   emptyText: { color: colors.muted, textAlign: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
-  thumb: { width: 72, height: 72, borderRadius: radius.sm },
+  thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: '#F6F0E7' },
   noImage: { backgroundColor: colors.primarySoft },
   actions: { flexDirection: 'row', gap: spacing.sm },
   title: { fontSize: 16, fontWeight: '600', color: colors.text },

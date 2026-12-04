@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { listingImageUrl } from '../lib/supabase';
 import { colors, spacing } from '../theme';
+import { PhotoViewer } from './PhotoViewer';
 import { RetryImage } from './RetryImage';
 
 // Swipeable photos. Every photo is shown whole (never cropped) on a soft background, with a "2 / 5" counter and dots.
@@ -12,6 +13,7 @@ export function PhotoGallery({ paths }: { paths: string[] }) {
   const width = Math.min(screen, 720);
   const height = Math.round(width * 1.0);
   const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
 
   if (paths.length === 0) {
     return (
@@ -31,11 +33,12 @@ export function PhotoGallery({ paths }: { paths: string[] }) {
         scrollEventThrottle={64}
       >
         {paths.map((path, i) => (
-          <View key={path} style={[styles.frame, { width, height }]}>
+          <Pressable key={path} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} full screen`} onPress={() => { setIndex(i); setOpen(true); }} style={[styles.frame, { width, height }]}>
             <RetryImage source={{ uri: listingImageUrl(path) }} style={{ width, height }} resizeMode="contain" accessibilityLabel={`Photo ${i + 1} of ${paths.length}`} />
-          </View>
+          </Pressable>
         ))}
       </ScrollView>
+      <PhotoViewer paths={paths} start={index} visible={open} onClose={() => setOpen(false)} />
       {paths.length > 1 ? (
         <>
           <View style={styles.counter}><Text style={styles.counterText}>{index + 1} / {paths.length}</Text></View>
