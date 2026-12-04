@@ -4,7 +4,7 @@ import type { ListingSummary } from '../features/listings/types';
 import { colors, spacing } from '../theme';
 import { ListingCard } from './ListingCard';
 
-const CARD_WIDTH = 168;
+const CARD_WIDTH = 124;
 
 // A sideways row of listings under a heading. Renders nothing when there is nothing to show,
 // so an empty "Trending" row never appears on a quiet day.
@@ -37,7 +37,7 @@ export function ListingRail({
         keyExtractor={(i) => i.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
-        renderItem={({ item }) => <ListingCard listing={item} width={CARD_WIDTH} />}
+        renderItem={({ item }) => <ListingCard listing={item} width={CARD_WIDTH} compact />}
       />
     </View>
   );
@@ -46,6 +46,6 @@ export function ListingRail({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, marginBottom: spacing.lg },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text },
   note: { fontSize: 12, color: colors.muted },
 });

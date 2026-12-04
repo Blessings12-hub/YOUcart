@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -6,7 +6,9 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, T
 import { useAuth } from '../../src/auth/AuthProvider';
 import { AnnouncementBanner } from '../../src/components/AnnouncementBanner';
 import { AreaSheet } from '../../src/components/AreaSheet';
-import { DeliveryBar } from '../../src/components/DeliveryBar';
+import { LocationPill } from '../../src/components/DeliveryBar';
+import { Logo } from '../../src/components/Logo';
+import { NotificationBell } from '../../src/components/NotificationBell';
 import { FilterSheet } from '../../src/components/FilterSheet';
 import { ListingCard, ListingCardSkeleton } from '../../src/components/ListingCard';
 import { useGrid } from '../../src/lib/useGrid';
@@ -272,10 +274,27 @@ export default function BrowseScreen() {
     </View>
   );
 
+  // The top bar holds the logo, a one-line delivery location and the notification bell, so listings get the space.
+  const navigation = useNavigation();
+  const deliveryLine = deliveryShort(places, myAddress);
+  useEffect(() => {
+    navigation.setOptions({
+      headerTitleAlign: 'left',
+      headerTitle: () => (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Logo size={24} />
+          {signedIn ? <LocationPill line={deliveryLine} onPress={editDeliveryLocation} /> : null}
+        </View>
+      ),
+      headerRight: () => <NotificationBell />,
+    });
+    // editDeliveryLocation reads the same values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, signedIn, deliveryLine, myAddress]);
+
   return (
     <View style={styles.screen}>
       <AnnouncementBanner signedIn={signedIn} />
-      {signedIn ? <DeliveryBar line={deliveryShort(places, myAddress)} onPress={editDeliveryLocation} /> : null}
       <View style={styles.searchRow}>
         <TextInput
           value={term}
