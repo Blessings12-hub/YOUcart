@@ -28,24 +28,32 @@ const styles = StyleSheet.create({
   line: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
 });
 
-// The compact version for the top bar of Home: one short line, so listings get the space.
+// The compact version for the top bar of Home: a small label over the place, so listings get the space.
+// No coloured box and no cut-off sentence: when nothing is set it says "Set location".
 export function LocationPill({ line, onPress }: { line: string | null; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={line ? `Deliver to ${line}. Tap to change` : 'Add your delivery location'}
+      accessibilityLabel={line ? `Deliver to ${line}. Tap to change` : 'Set your delivery location'}
       onPress={onPress}
       hitSlop={6}
       style={pill.wrap}
     >
-      <Ionicons name="location-outline" size={16} color={colors.primary} accessibilityElementsHidden />
-      <Text style={pill.text} numberOfLines={1}>{line ?? 'Add delivery location'}</Text>
-      <Ionicons name="chevron-down" size={14} color={colors.muted} accessibilityElementsHidden />
+      <Ionicons name="location" size={20} color={colors.primary} accessibilityElementsHidden />
+      <View style={{ flexShrink: 1 }}>
+        <Text style={pill.label}>Deliver to</Text>
+        <View style={pill.row}>
+          <Text style={pill.text} numberOfLines={1}>{line ?? 'Set location'}</Text>
+          <Ionicons name="chevron-down" size={14} color={colors.muted} accessibilityElementsHidden />
+        </View>
+      </View>
     </Pressable>
   );
 }
 
 const pill = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 190, paddingHorizontal: spacing.sm, height: 32, borderRadius: radius.md, backgroundColor: colors.primarySoft },
-  text: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 220, paddingLeft: spacing.md, marginLeft: spacing.md, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
+  label: { fontSize: 11, lineHeight: 13, color: colors.muted },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  text: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: colors.text },
 });
