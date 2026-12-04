@@ -12,6 +12,10 @@ import { AppState } from 'react-native';
 
 import { clearSnapshots } from '../lib/snapshot';
 import { supabase } from '../lib/supabase';
+import { clearSellingAccess } from '../features/seller/status';
+import { clear as clearCompare } from '../features/comparison/store';
+import { onUserChange, setActiveUser } from '../lib/userScope';
+import '../features/cart/store';
 
 type AuthState = {
   session: Session | null;
@@ -24,6 +28,8 @@ const AuthContext = createContext<AuthState>({
   userId: null,
   loading: true,
 });
+
+onUserChange(() => { clearSellingAccess(); clearCompare(); });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -88,6 +94,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       appStateSubscription.remove();
     };
   }, []);
+
+  // When a different person signs in (or the person signs out), everything remembered for the previous person is dropped.
+  const activeId = session?.user.id ?? null;
+  useEffect(() => {
+    if (loading) return;
+    setActiveUser(activeId);
+  }, [activeId, loading]);
 
   const value = useMemo<AuthState>(
     () => ({

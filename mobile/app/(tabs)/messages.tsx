@@ -5,6 +5,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Notice } from '../../src/components/ui';
 import { listConversations, type ConversationSummary } from '../../src/features/chat/api';
+import { badgeText } from '../../src/domain/unread';
+import { refreshUnread, useUnread } from '../../src/features/chat/unread';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, spacing } from '../../src/theme';
 
@@ -14,11 +16,13 @@ export default function MessagesScreen() {
   const [items, setItems] = useState<ConversationSummary[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const unread = useUnread();
 
   const load = useCallback(async () => {
     if (!userId) return;
     try {
       setItems(await listConversations(userId));
+      void refreshUnread();
       setError('');
     } catch (e) {
       setError(friendlyError(e));
@@ -48,7 +52,10 @@ export default function MessagesScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" style={styles.row} onPress={() => router.push(`/chat/${item.id}`)}>
-            <Text style={styles.name}>{item.otherName}</Text>
+            <View style={styles.top}>
+              <Text style={[styles.name, unread.byChat[item.id] ? styles.bold : null]}>{item.otherName}</Text>
+              {unread.byChat[item.id] ? <View style={styles.badge}><Text style={styles.badgeText}>{badgeText(unread.byChat[item.id] ?? 0)}</Text></View> : null}
+            </View>
             <Text style={styles.listing} numberOfLines={1}>
               {item.listingTitle}
             </Text>
@@ -72,6 +79,10 @@ const styles = StyleSheet.create({
   row: { padding: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 2 },
   name: { fontSize: 16, fontWeight: '600', color: colors.text },
   listing: { fontSize: 14, color: colors.muted },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  bold: { fontWeight: '800' },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.xs },
   emptyTitle: { fontSize: 18, fontWeight: '600', color: colors.text },
   emptyText: { color: colors.muted, textAlign: 'center' },

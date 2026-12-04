@@ -5,6 +5,8 @@ import { AppState, Platform, StyleSheet } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { showOrdersTab } from '../../src/domain/sellerAccess';
+import { badgeText } from '../../src/domain/unread';
+import { useUnread, useUnreadWatcher } from '../../src/features/chat/unread';
 import { useCart } from '../../src/features/cart/store';
 import { clearSellingAccess, refreshSellingAccess, useSellingAccess } from '../../src/features/seller/status';
 import { Logo } from '../../src/components/Logo';
@@ -26,6 +28,8 @@ export default function TabsLayout() {
   const cartCount = useCart().length;
   const { userId } = useAuth();
   const { access } = useSellingAccess();
+  useUnreadWatcher(!!userId);
+  const unread = useUnread().total;
 
   // Keep the bar in step with the person's real status: on sign-in, and whenever the app comes back to the front
   // (for example after the team approves an application).
@@ -54,7 +58,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: () => <Logo size={30} />, headerTitleAlign: 'left', tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: icon('chatbubble-ellipses', 'chatbubble-ellipses-outline') }} />
+      <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarBadge: badgeText(unread), tabBarIcon: icon('chatbubble-ellipses', 'chatbubble-ellipses-outline') }} />
       <Tabs.Screen
         name="cart"
         options={{

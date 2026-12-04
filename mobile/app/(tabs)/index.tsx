@@ -132,7 +132,9 @@ export default function BrowseScreen() {
   }, [load]);
 
   // Rails refresh every time the tab comes back into view, so "recently viewed" is current.
+  const railsOwner = useRef<string | null>(userId);
   const loadRails = useCallback(async () => {
+    const asked = userId;
     const [promoted, featured, trending, recommended, recent] = await Promise.all([
       safely(fetchPromoted()),
       safely(fetchFeatured()),
@@ -140,10 +142,18 @@ export default function BrowseScreen() {
       signedIn ? safely(fetchRecommended()) : Promise.resolve([]),
       signedIn ? safely(fetchRecentlyViewed()) : Promise.resolve([]),
     ]);
+    // If a different person signed in while this was loading, the answer belongs to the previous person: drop it.
+    if (railsOwner.current !== asked) return;
     const next = { promoted, featured, trending, recommended, recent };
     setRails(next);
     if (Object.values(next).some((r) => r.length > 0)) void writeSnapshot(`rails.${userId ?? 'guest'}`, next);
   }, [signedIn, userId]);
+
+  // A different person signing in must never see the previous person's rows (recently viewed, recommended).
+  useEffect(() => {
+    railsOwner.current = userId;
+    setRails(emptyRails);
+  }, [userId]);
 
   // Show the rows from last time straight away; they are replaced as soon as fresh ones arrive.
   useEffect(() => {
