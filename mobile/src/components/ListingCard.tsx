@@ -15,13 +15,13 @@ import { VerifiedBadge } from './ui';
 
 // A listing tile: a large photo, the price first, then the title. The whole photo is always shown (never cropped).
 // The width is given in pixels by the screen (see useGrid), so tiles keep their shape in every list.
-export function ListingCard({ listing, width }: { listing: ListingSummary; width: number }) {
+export function ListingCard({ listing, width, compact = false }: { listing: ListingSummary; width: number; compact?: boolean }) {
   const router = useRouter();
   const { userId } = useAuth();
   const saver = useDataSaver();
   const [shown, setShown] = useState(false);
   const hidePhoto = saver && !shown && !!listing.imagePath;
-  const frame = { width, height: Math.round(width * 1.15) };
+  const frame = { width, height: Math.round(width * (compact ? 0.85 : 1.15)) };
 
   return (
     <Pressable
@@ -45,12 +45,12 @@ export function ListingCard({ listing, width }: { listing: ListingSummary; width
           </View>
         )}
       </View>
-      <View style={styles.body}>
-        <Text style={styles.price}>{formatKwacha(listing.price)}</Text>
-        <Text style={styles.title} numberOfLines={2}>{listing.title}</Text>
+      <View style={[styles.body, compact && { padding: spacing.sm }]}>
+        <Text style={[styles.price, compact && { fontSize: 15 }]}>{formatKwacha(listing.price)}</Text>
+        <Text style={styles.title} numberOfLines={compact ? 1 : 2}>{listing.title}</Text>
         <Text style={styles.meta} numberOfLines={1}>{listing.area} · {conditionLabel(listing.condition)}</Text>
-        {listing.sellerName ? <Text style={styles.seller} numberOfLines={1}>{listing.sellerName}</Text> : null}
-        <VerifiedBadge level={listing.sellerLevel} />
+        {!compact && listing.sellerName ? <Text style={styles.seller} numberOfLines={1}>{listing.sellerName}</Text> : null}
+        {!compact ? <VerifiedBadge level={listing.sellerLevel} /> : null}
       </View>
     </Pressable>
   );

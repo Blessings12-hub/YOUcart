@@ -27,3 +27,25 @@ const styles = StyleSheet.create({
   small: { fontSize: 11, color: colors.muted },
   line: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
 });
+
+// The compact version for the top bar of Home: one short line, so listings get the space.
+export function LocationPill({ line, onPress }: { line: string | null; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={line ? `Deliver to ${line}. Tap to change` : 'Add your delivery location'}
+      onPress={onPress}
+      hitSlop={6}
+      style={pill.wrap}
+    >
+      <Ionicons name="location-outline" size={16} color={colors.primary} accessibilityElementsHidden />
+      <Text style={pill.text} numberOfLines={1}>{line ?? 'Add delivery location'}</Text>
+      <Ionicons name="chevron-down" size={14} color={colors.muted} accessibilityElementsHidden />
+    </Pressable>
+  );
+}
+
+const pill = StyleSheet.create({
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 190, paddingHorizontal: spacing.sm, height: 32, borderRadius: radius.md, backgroundColor: colors.primarySoft },
+  text: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+});

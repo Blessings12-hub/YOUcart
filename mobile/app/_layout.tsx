@@ -15,6 +15,7 @@ import { fetchMyRoles } from '../src/features/admin/api';
 import { fetchLegalPending } from '../src/features/legal/api';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
+import { HeaderBack } from '../src/components/HeaderBack';
 import { SplashOverlay } from '../src/components/SplashOverlay';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
@@ -134,7 +135,7 @@ function AuthGate() {
       <Stack.Screen name="helpdesk/index" options={{ title: 'Help desk' }} />
       <Stack.Screen name="helpdesk/performance" options={{ title: 'Team performance' }} />
       <Stack.Screen name="helpdesk/ticket/[id]" options={{ title: 'Ticket' }} />
-      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications', headerBackVisible: false, headerLeft: () => <HeaderBack fallback="/" /> }} />
       <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
       <Stack.Screen name="checkout/[listingId]" options={{ title: 'Request to buy' }} />
       <Stack.Screen name="purchases" options={{ title: 'My orders' }} />
@@ -184,8 +185,8 @@ function AuthGate() {
       <Stack.Screen name="business/manage/[id]/team" options={{ title: 'Team' }} />
       <Stack.Screen name="business/manage/[id]/branches" options={{ title: 'Branches' }} />
       <Stack.Screen name="business/manage/[id]/catalogues" options={{ title: 'Catalogues' }} />
-      <Stack.Screen name="selling/listings" options={{ title: 'Listings' }} />
-      <Stack.Screen name="selling/listing/[id]" options={{ title: 'Listing' }} />
+      <Stack.Screen name="selling/listings" options={{ title: 'Listings', headerBackVisible: false, headerLeft: () => <HeaderBack fallback="/(tabs)/account" /> }} />
+      <Stack.Screen name="selling/listing/[id]" options={{ title: 'Listing', headerBackVisible: false, headerLeft: () => <HeaderBack fallback="/selling/listings" /> }} />
       <Stack.Screen name="admin/jobs" options={{ title: 'Your jobs' }} />
       <Stack.Screen name="business/manage/[id]/imports/index" options={{ title: 'Import products' }} />
       <Stack.Screen name="business/manage/[id]/imports/[job]" options={{ title: 'Import' }} />
