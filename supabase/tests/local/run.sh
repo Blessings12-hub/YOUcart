@@ -32,6 +32,8 @@ done
 # Most older tests were written when listings were approved automatically. They are about other things,
 # so they run with the review-everything switch off; review_every_listing.sql tests it switched on.
 psql_run "$test_url" -c "update public.platform_settings set value = 'false' where key = 'moderation.review_every_listing'"
+# Older promotion tests use sellers with no sales; moderation_depth.sql tests the sales requirement with the setting restored.
+psql_run "$test_url" -c "update public.platform_settings set value = '0' where key = 'promotion.min_sales'"
 
 for file in "$root"/tests/*.sql; do
   echo "test: $(basename "$file")"
