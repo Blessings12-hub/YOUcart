@@ -2,7 +2,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { MAX_PHOTOS, type ItemCondition } from '../../domain/listing';
-import { photoResizeFor } from '../../domain/photo';
+import { THUMB_MAX_EDGE, photoResizeFor, thumbPathFor } from '../../domain/photo';
 import { parsePrice } from '../../domain/money';
 import { cleanSearchTerm } from '../../domain/search';
 import { supabase } from '../../lib/supabase';
@@ -450,7 +450,7 @@ export async function setListingStatus(id: string, status: Exclude<ListingStatus
 // Creating a listing
 // ---------------------------------------------------------------------------
 
-export type PickedPhoto = { uri: string };
+export type PickedPhoto = { uri: string; thumbUri?: string };
 
 // Photos are resized and re-encoded before upload. That keeps data use low and
 // drops metadata such as the GPS position stored in the original file.
@@ -474,7 +474,15 @@ export async function pickPhotos(remaining: number): Promise<PickedPhoto[]> {
       compress: 0.75,
       format: ImageManipulator.SaveFormat.JPEG,
     });
-    prepared.push({ uri: out.uri });
+    // A small copy for lists. If it cannot be made, the photo still uploads and lists use the full photo.
+    let thumbUri: string | undefined;
+    try {
+      const small = photoResizeFor(out.width, out.height, THUMB_MAX_EDGE);
+      thumbUri = (await ImageManipulator.manipulateAsync(out.uri, small ? [{ resize: small }] : [], { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG })).uri;
+    } catch {
+      thumbUri = undefined;
+    }
+    prepared.push({ uri: out.uri, thumbUri });
   }
   return prepared;
 }
@@ -532,6 +540,14 @@ export async function publishListing(input: NewListing): Promise<PublishResult> 
 
       await uploadObject('listing-images', path, body);
       uploaded.push(path);
+      if (photo.thumbUri) {
+        try {
+          await uploadObject('listing-images', thumbPathFor(path), await readPhoto(photo.thumbUri));
+          uploaded.push(thumbPathFor(path));
+        } catch {
+          // Only a speed-up: lists fall back to the full photo.
+        }
+      }
 
       const row = await supabase.from('listing_images').insert({ listing_id: listingId, storage_path: path, position: i });
       if (row.error) throw row.error;

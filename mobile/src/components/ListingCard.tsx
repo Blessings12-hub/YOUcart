@@ -8,7 +8,7 @@ import { conditionLabel } from '../domain/listing';
 import { formatKwacha } from '../domain/money';
 import type { ListingSummary } from '../features/listings/types';
 import { useDataSaver } from '../lib/dataSaver';
-import { listingImageUrl } from '../lib/supabase';
+import { listingImageUrl, listingThumbUrl } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
 import { RetryImage } from './RetryImage';
 import { VerifiedBadge } from './ui';
@@ -37,7 +37,7 @@ export function ListingCard({ listing, width }: { listing: ListingSummary; width
             <Text style={styles.showText}>Show photo</Text>
           </Pressable>
         ) : listing.imagePath ? (
-          <RetryImage source={{ uri: listingImageUrl(listing.imagePath) }} style={frame} resizeMode="contain" accessibilityLabel={listing.title} />
+          <RetryImage source={{ uri: listingThumbUrl(listing.imagePath) }} fallbackUri={listingImageUrl(listing.imagePath)} style={frame} resizeMode="contain" accessibilityLabel={listing.title} />
         ) : (
           <View style={styles.center}>
             <Ionicons name="image-outline" size={32} color={colors.muted} accessibilityElementsHidden />
