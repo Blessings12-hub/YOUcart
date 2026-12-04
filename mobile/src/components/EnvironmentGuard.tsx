@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TEST_LABEL, addressProblem, databaseProblem } from '../domain/appEnv';
 import { appEnv, supabase, supabaseUrl } from '../lib/supabase';
@@ -12,6 +13,7 @@ import { colors } from '../theme';
 // A TEST copy also wears a small label so nobody mistakes it for the real app.
 export function EnvironmentGuard({ children }: { children: ReactNode }) {
   const fromAddress = addressProblem(appEnv, supabaseUrl);
+  const insets = useSafeAreaInsets();
   const [fromDatabase, setFromDatabase] = useState<string | null>(null);
   const [checked, setChecked] = useState(appEnv !== 'test' || !!fromAddress);
 
@@ -48,7 +50,7 @@ export function EnvironmentGuard({ children }: { children: ReactNode }) {
     <>
       {children}
       {appEnv === 'test' ? (
-        <View pointerEvents="none" style={styles.pill} accessibilityLabel="This is the test version">
+        <View pointerEvents="none" style={[styles.pill, { bottom: insets.bottom + 64 }]} accessibilityLabel="This is the test version">
           <Text style={styles.pillText}>{TEST_LABEL}</Text>
         </View>
       ) : null}
@@ -60,6 +62,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.background },
   title: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
   text: { fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 },
-  pill: { position: 'absolute', top: 2, alignSelf: 'center', backgroundColor: '#B3261E', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
+  pill: { position: 'absolute', right: 8, opacity: 0.9, backgroundColor: '#B3261E', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
   pillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
 });
