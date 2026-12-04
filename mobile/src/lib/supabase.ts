@@ -2,6 +2,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { appEnvOf } from '../domain/appEnv';
+import { thumbPathFor } from '../domain/photo';
 import { createResilientFetch } from './resilientFetch';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -24,6 +25,11 @@ export const supabase = createClient(url || 'https://not-configured.invalid', an
     detectSessionInUrl: false,
   },
 });
+
+// The small copy of a listing photo (see thumbPathFor); the full photo is the fallback for older listings.
+export function listingThumbUrl(path: string): string {
+  return supabase.storage.from('listing-images').getPublicUrl(thumbPathFor(path)).data.publicUrl;
+}
 
 export function listingImageUrl(path: string): string {
   return supabase.storage.from('listing-images').getPublicUrl(path).data.publicUrl;

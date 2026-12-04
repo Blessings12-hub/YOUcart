@@ -18,3 +18,10 @@ test('bad sizes do not break anything', () => {
   assert.equal(photoResizeFor(0, 0), null);
   assert.equal(photoResizeFor(NaN, 100), null);
 });
+
+import { thumbPathFor, THUMB_MAX_EDGE } from './photo';
+test('thumbPathFor puts _t before .jpg and leaves other names alone', () => {
+  assert.equal(thumbPathFor('u/l/0.jpg'), 'u/l/0_t.jpg');
+  assert.equal(thumbPathFor('u/l/0.png'), 'u/l/0.png');
+  assert.equal(THUMB_MAX_EDGE, 480);
+});

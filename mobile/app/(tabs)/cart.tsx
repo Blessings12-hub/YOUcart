@@ -8,7 +8,7 @@ import { cartTotal, effectiveQuantity } from '../../src/domain/cart';
 import { formatKwacha } from '../../src/domain/money';
 import { removeItem, setQuantity, useCart } from '../../src/features/cart/store';
 import { fetchStockInfo } from '../../src/features/orders/api';
-import { listingImageUrl } from '../../src/lib/supabase';
+import { listingThumbUrl } from '../../src/lib/supabase';
 import { colors, radius, spacing } from '../../src/theme';
 
 // Items the buyer plans to request. Nothing is charged or reserved here: each item is requested from its seller
@@ -70,7 +70,7 @@ export default function CartScreen() {
       {items.map((i) => (
         <View key={i.listingId} style={styles.card}>
           <View style={styles.row}>
-            {i.imagePath ? <Image source={{ uri: listingImageUrl(i.imagePath) }} style={styles.thumb} /> : <View style={[styles.thumb, styles.noImage]} />}
+            {i.imagePath ? <Image source={{ uri: listingThumbUrl(i.imagePath) }} style={styles.thumb} /> : <View style={[styles.thumb, styles.noImage]} />}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.title} numberOfLines={2}>{i.title}</Text>
               {i.sellerName ? <Text style={styles.meta}>Sold by {i.sellerName}</Text> : null}

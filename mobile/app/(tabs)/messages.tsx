@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -8,6 +8,7 @@ import { listConversations, type ConversationSummary } from '../../src/features/
 import { badgeText } from '../../src/domain/unread';
 import { refreshUnread, useUnread } from '../../src/features/chat/unread';
 import { friendlyError } from '../../src/lib/errors';
+import { DAY, readSnapshot, writeSnapshot } from '../../src/lib/snapshot';
 import { colors, spacing } from '../../src/theme';
 
 export default function MessagesScreen() {
@@ -18,10 +19,22 @@ export default function MessagesScreen() {
   const [loading, setLoading] = useState(true);
   const unread = useUnread();
 
+  // Show the last list at once while the fresh one loads (kept per person, wiped on sign-out).
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    void readSnapshot<ConversationSummary[]>(`messages.${userId}`, DAY).then((saved) => {
+      if (alive && saved) { setItems((cur) => (cur.length === 0 ? saved : cur)); setLoading(false); }
+    });
+    return () => { alive = false; };
+  }, [userId]);
+
   const load = useCallback(async () => {
     if (!userId) return;
     try {
-      setItems(await listConversations(userId));
+      const fresh = await listConversations(userId);
+      setItems(fresh);
+      void writeSnapshot(`messages.${userId}`, fresh);
       void refreshUnread();
       setError('');
     } catch (e) {
