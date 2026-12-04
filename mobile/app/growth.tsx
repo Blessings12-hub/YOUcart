@@ -63,7 +63,7 @@ export default function Growth() {
         <>
           <SectionTitle>Promote a listing</SectionTitle>
           <Text style={styles.line}>Open one of your active listings and choose "Promote this listing". It then appears in the Promoted row.</Text>
-          <Button title="Go to my listings" variant="secondary" onPress={() => router.push('/selling' as never)} />
+          <Button title="Go to my listings" variant="secondary" onPress={() => router.push('/selling/listings')} />
         </>
       ) : null}
 
