@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { refreshUnread } from './unread';
 
 export type Message = {
   id: string;
@@ -84,6 +85,7 @@ export async function markRead(conversationId: string, userId: string): Promise<
     .eq('conversation_id', conversationId)
     .neq('sender_id', userId)
     .is('read_at', null);
+  void refreshUnread(); // the badge drops as soon as the messages are read
 }
 
 export async function conversationInfo(conversationId: string, userId: string) {

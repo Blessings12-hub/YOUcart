@@ -8,6 +8,7 @@ import { coverageMessage, type Coverage } from '../../src/domain/locations';
 import { checkDelivery, listMyAddresses, type SavedAddress } from '../../src/features/locations/api';
 import { formatKwacha } from '../../src/domain/money';
 import { validateCheckout, type Fulfilment } from '../../src/domain/orders';
+import { removeItem as removeCartItem } from '../../src/features/cart/store';
 import { fetchListing } from '../../src/features/listings/api';
 import type { ListingDetail } from '../../src/features/listings/types';
 import { fetchStockInfo, isListingReserved, requestToBuy } from '../../src/features/orders/api';
@@ -88,6 +89,7 @@ export default function Checkout() {
     setError('');
     try {
       const order = await requestToBuy(listing.id, { fulfilment, address, note, locationId: locationForCheck, savedAddressId: chosenSaved?.id ?? null, quantity: q.quantity });
+      void removeCartItem(listingId); // requested, so it no longer waits in the cart
       router.replace(`/order/${order.id}`);
     } catch (e) {
       setError(friendlyError(e));

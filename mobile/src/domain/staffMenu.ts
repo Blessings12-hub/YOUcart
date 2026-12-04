@@ -16,35 +16,35 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     items: [
       { key: 'listings', title: 'Listings to review', note: 'Approve or reject products waiting for a check', href: '/admin/listings', allowed: canModerate },
       { key: 'appeals', title: 'Appeals', note: 'Decisions people have asked us to look at again', href: '/admin/appeals', allowed: canModerate },
-      { key: 'promotions', title: 'Promotion requests', note: 'Paid promotions waiting for approval', href: '/admin/promotions', allowed: canModerate },
+      { key: 'promotions', title: 'Promotion requests', note: 'Check the listing behind a paid promotion request, then approve or reject it', href: '/admin/promotions', allowed: canModerate },
       { key: 'flags', title: 'Risk flags', note: 'Accounts and listings the system has marked', href: '/admin/flags', allowed: canModerate },
-      { key: 'reports', title: 'Reports', note: 'Reports from buyers and sellers', href: '/admin/reports', allowed: canHandleReports },
+      { key: 'reports', title: 'Reports', note: 'Reports from buyers and sellers. Moderators and Support both handle these', href: '/admin/reports', allowed: canHandleReports },
     ],
   },
   {
     title: 'People and support',
     items: [
-      { key: 'users', title: 'Users and trust', note: 'Find a person, see their history, change account state', href: '/trust', allowed: canSeeTrustAudit },
+      { key: 'users', title: 'Users and trust', note: 'Look up one person: history, notes and account state (not applications)', href: '/trust', allowed: canSeeTrustAudit },
       { key: 'seller_apps', title: 'Seller applications', note: 'People applying to sell: documents, calls and checks', href: '/trust/seller-applications', allowed: canReviewApplications },
       { key: 'business_apps', title: 'Business applications', note: 'Businesses and informal traders applying to be verified', href: '/trust/business-applications', allowed: canReviewApplications },
       { key: 'verifications', title: 'Earlier verification requests', note: 'Older identity and business checks from before applications', href: '/admin/verifications', allowed: canSupport },
-      { key: 'disputes', title: 'Disputes', note: 'Orders where buyer and seller disagree', href: '/admin/disputes', allowed: canSupport },
-      { key: 'helpdesk', title: 'Help desk', note: 'Customer tickets and replies', href: '/helpdesk', allowed: canWorkTickets },
+      { key: 'disputes', title: 'Disputes', note: 'Orders where buyer and seller disagree (money questions go to Finance)', href: '/admin/disputes', allowed: canSupport },
+      { key: 'helpdesk', title: 'Help desk', note: 'Customer tickets and replies (reports are under Moderation)', href: '/helpdesk', allowed: canWorkTickets },
     ],
   },
   {
     title: 'Finance',
     items: [
       { key: 'finance', title: 'Payments and refunds', note: 'Reconcile payments, request and decide refunds', href: '/finance', allowed: canSeeFinance },
-      { key: 'money', title: 'Campaigns, plans and fees', note: 'Advertising campaigns, seller plans, commission and service fees owed', href: '/admin/money', allowed: (r) => canSeeFinance(r) || canModerate(r) },
+      { key: 'money', title: 'Campaigns, plans and fees', note: 'The money side only: campaign payments, seller plans and fees owed. Approving a promotion is under Moderation', href: '/admin/money', allowed: (r) => canSeeFinance(r) || canModerate(r) },
     ],
   },
   {
     title: 'Platform',
     items: [
       { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },
-      { key: 'health', title: 'App health', note: 'Crashes, late tickets and stuck queues in one place', href: '/admin/health', allowed: canManageTeam },
-      { key: 'stats', title: 'Statistics', note: 'Platform numbers', href: '/admin/stats', allowed: (r) => canSeeFinance(r) || canReadTrust(r) || canManageTeam(r) },
+      { key: 'health', title: 'App health', note: 'What is broken or stuck right now: crashes, late tickets, stuck queues', href: '/admin/health', allowed: canManageTeam },
+      { key: 'stats', title: 'Statistics', note: 'Totals and trends (see App health for problems)', href: '/admin/stats', allowed: (r) => canSeeFinance(r) || canReadTrust(r) || canManageTeam(r) },
       { key: 'team', title: 'Staff team', note: 'Who has which staff role', href: '/admin/team', allowed: canManageTeam },
       { key: 'access', title: 'Pause or restore access', note: 'Switch a department off or on for one person', href: '/admin/access', allowed: canManageTeam },
       { key: 'audit', title: 'Audit log', note: 'A permanent record of staff actions', href: '/admin/audit', allowed: canManageTeam },
