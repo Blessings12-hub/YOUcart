@@ -71,12 +71,22 @@ export async function unregisterPushToken(token: string): Promise<void> {
 }
 
 // Calls back with a new unread count whenever this user's notifications change.
+// Each caller gets its own channel name: the home bell, the Account hub and the Notifications screen can be open together,
+// and reusing one name makes the library throw "cannot add callbacks after subscribe" (the crash screen).
+let watchCounter = 0;
 export function watchNotifications(userId: string, onChange: () => void): () => void {
-  const channel = supabase
-    .channel(`notifications:${userId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, onChange)
-    .subscribe();
-  return () => {
-    void supabase.removeChannel(channel);
-  };
+  watchCounter += 1;
+  // Live updates are a convenience: if they cannot start, the screen still works (it refreshes on its own timer).
+  try {
+    const channel = supabase
+      .channel(`notifications:${userId}:${watchCounter}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, onChange)
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  } catch (e) {
+    console.warn('[notifications] live updates unavailable', e);
+    return () => undefined;
+  }
 }
