@@ -32,7 +32,8 @@ const MAX_TURNS = 12;
 const MAX_CHARS = 600;
 const END = '[[END]]';
 
-const FALLBACK = 'I cannot answer that right now. Please use the numbers below, or message our team and a person will reply.';
+// Shown whenever the AI cannot answer: key missing, free allowance used up (HTTP 429), service down, or timeout.
+const FALLBACK = 'Sorry, the AI helper is unavailable right now. Please call one of the support numbers below, or message our team and a person will reply.';
 
 const SYSTEM = `You are the YOUcart Assistant, an AI helper inside YOUcart, a marketplace app in Zambia where people buy and sell.
 Style: warm, short (under 110 words), plain English, short sentences. If asked, say you are an AI.

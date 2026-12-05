@@ -148,7 +148,7 @@ export type AssistantReply = { reply: string; finished: boolean; ai: boolean };
 export async function askAssistant(messages: { role: 'user' | 'assistant'; content: string }[]): Promise<AssistantReply> {
   const { data, error } = await supabase.functions.invoke('support-assistant', { body: { messages } });
   if (error) {
-    let message = 'The helper is not available right now. You can message our team instead.';
+    let message = 'Sorry, the AI helper is unavailable right now. Please call a support number below or message our team.';
     try {
       const ctx = (error as { context?: Response }).context;
       if (ctx && typeof ctx.json === 'function') {
