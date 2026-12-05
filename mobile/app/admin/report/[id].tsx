@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -52,6 +52,7 @@ function describe(action: PendingAction): { title: string; confirm: string; need
 }
 
 export default function ReportDetail() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useAuth();
 
@@ -260,6 +261,21 @@ export default function ReportDetail() {
         </View>
       ) : (
         <View style={{ gap: spacing.sm }}>
+          <Button
+            title="Message the person who reported"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/admin/case-new', params: { subjectType: 'report', subjectId: report.id, label: 'report' } })}
+          />
+          {report.targetType === 'listing' || report.targetType === 'user' ? (
+            <Button
+              title={report.targetType === 'listing' ? 'Message the seller about the listing' : 'Message the reported person'}
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/admin/case-new',
+                params: { subjectType: report.targetType === 'listing' ? 'listing' : 'seller', subjectId: report.targetId, label: listing?.title ?? 'account' },
+              })}
+            />
+          ) : null}
           {mayModerate && listing && listing.status !== 'removed' ? (
             <Button title="Remove listing" variant="danger" onPress={() => start({ kind: 'remove_listing' })} />
           ) : null}

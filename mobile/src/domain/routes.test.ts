@@ -17,6 +17,7 @@ test('guests can browse, open listings and open seller pages', () => {
 test('everything that needs an account stays private', () => {
   for (const segments of [
     ['(tabs)', 'sell'],
+    ['sell'],
     ['(tabs)', 'orders'],
     ['(tabs)', 'messages'],
     ['(tabs)', 'account'],

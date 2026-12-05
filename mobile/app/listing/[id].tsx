@@ -305,6 +305,19 @@ export default function ListingScreen() {
               <Ionicons name="flag-outline" size={16} color={colors.danger} />
               <Text style={styles.reportText}>Report this listing</Text>
             </Pressable>
+            {!isOwner ? (
+              <Pressable
+                accessibilityRole="button"
+                style={styles.reportRow}
+                onPress={() => {
+                  if (needAccount()) return;
+                  router.push({ pathname: '/support/new', params: { subjectType: 'listing', subjectId: listing.id, subjectName: listing.title } });
+                }}
+              >
+                <Ionicons name="chatbubbles-outline" size={16} color={colors.primary} />
+                <Text style={[styles.reportText, { color: colors.primary }]}>Message our team about this listing</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
       </View>

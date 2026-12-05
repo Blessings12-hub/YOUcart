@@ -1,6 +1,7 @@
 import { PublicIdLine } from '../../src/components/MemberIds';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useGrid } from '../../src/lib/useGrid';
@@ -39,6 +40,7 @@ export default function BusinessStorefront() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const { userId } = useAuth();
+  const router = useRouter();
   const [mine, setMine] = useState(false);
 
   useEffect(() => {
@@ -132,6 +134,16 @@ export default function BusinessStorefront() {
           variant="secondary"
           onPress={() => Share.share({ message: `${shop.name} on YOUcart` }).catch(() => {})}
         />
+        {!mine ? (
+          <Button
+            title="Message our team about this shop"
+            variant="secondary"
+            onPress={() => {
+              if (!userId) { router.push('/(auth)/sign-in'); return; }
+              router.push({ pathname: '/support/new', params: { subjectType: 'business', subjectId: shop.id, subjectName: shop.name } });
+            }}
+          />
+        ) : null}
       </View>
 
       {branches.length > 0 ? (

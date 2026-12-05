@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { isPublicRoute, isStaffRoute } from '../src/domain/routes';
 import { fetchMyRoles } from '../src/features/admin/api';
 import { fetchLegalPending } from '../src/features/legal/api';
+import { routeForNotification } from '../src/domain/notifications';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { HeaderBack } from '../src/components/HeaderBack';
@@ -33,7 +34,8 @@ function AuthGate() {
   useEffect(() => {
     showPushWhileOpen();
     return onNotificationTapped((link) => {
-      if (link && link.startsWith('/')) router.push(link as never);
+      const route = routeForNotification(link);
+      if (route) router.push(route as never);
     });
   }, [router]);
 
@@ -107,6 +109,7 @@ function AuthGate() {
       <Stack.Screen name="addresses/index" options={{ title: 'Saved addresses' }} />
       <Stack.Screen name="addresses/edit" options={{ title: 'Address' }} />
       <Stack.Screen name="delivery/areas" options={{ title: 'Where I deliver' }} />
+      <Stack.Screen name="sell" options={{ title: 'Post a listing' }} />
       <Stack.Screen name="saved" options={{ title: 'Saved items' }} />
       <Stack.Screen name="verify/index" options={{ title: 'Get verified' }} />
       <Stack.Screen name="verify/seller" options={{ title: 'Become a seller' }} />
@@ -130,7 +133,8 @@ function AuthGate() {
       <Stack.Screen name="finance/payment/[id]" options={{ title: 'Payment' }} />
       <Stack.Screen name="finance/refunds" options={{ title: 'Refunds' }} />
       <Stack.Screen name="support/index" options={{ title: 'Help' }} />
-      <Stack.Screen name="support/new" options={{ title: 'Ask for help' }} />
+      <Stack.Screen name="support/new" options={{ title: 'Message our team' }} />
+      <Stack.Screen name="support/assistant" options={{ title: 'Help chat' }} />
       <Stack.Screen name="support/[id]" options={{ title: 'Your ticket' }} />
       <Stack.Screen name="helpdesk/index" options={{ title: 'Help desk' }} />
       <Stack.Screen name="helpdesk/performance" options={{ title: 'Team performance' }} />
@@ -158,6 +162,10 @@ function AuthGate() {
       <Stack.Screen name="admin/access" options={{ title: 'Pause or restore access' }} />
       <Stack.Screen name="admin/index" options={{ title: 'Staff tools' }} />
       <Stack.Screen name="admin/listings" options={{ title: 'Listings to review' }} />
+      <Stack.Screen name="admin/cases" options={{ title: 'Conversations with users' }} />
+      <Stack.Screen name="admin/case/[id]" options={{ title: 'Conversation' }} />
+      <Stack.Screen name="admin/case-new" options={{ title: 'Message a user' }} />
+      <Stack.Screen name="admin/support-numbers" options={{ title: 'Support numbers' }} />
       <Stack.Screen name="admin/second-review" options={{ title: 'Second look at turn-downs' }} />
       <Stack.Screen name="admin/audit-sample" options={{ title: 'Weekly approval check' }} />
       <Stack.Screen name="admin/review-rules" options={{ title: 'Review rules' }} />

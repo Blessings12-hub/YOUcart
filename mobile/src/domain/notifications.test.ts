@@ -55,3 +55,28 @@ test('relative time', () => {
   assert.equal(relativeTime('2026-10-01T12:00:00Z', now), '2026-10-01');
   assert.equal(relativeTime('nonsense', now), '');
 });
+
+test('every kind of link the database sends opens the screen it is about', () => {
+  const id = '0b6c1f0e-1111-4222-8333-444455556666';
+  const cases: [string, string][] = [
+    [`/selling/listing/${id}`, `/selling/listing/${id}`],
+    ['/selling/listings', '/selling/listings'],
+    [`/business/manage/${id}/inventory`, `/business/manage/${id}/inventory`],
+    [`/business/manage/${id}/imports/${id}`, `/business/manage/${id}/imports/${id}`],
+    ['/business/invitations', '/business/invitations'],
+    [`/support/${id}`, `/support/${id}`],
+    [`/media/item/${id}`, `/media/item/${id}`],
+    ['/media/requests', '/media/requests'],
+    ['/trust/applications', '/trust/applications'],
+    ['/verify/seller', '/verify/seller'],
+    ['/verify/business', '/verify/business'],
+    ['/account/cases', '/account/cases'],
+    ['/growth', '/growth'],
+    ['/promote/campaigns', '/growth'],
+    ['/settings', '/growth'],
+    [`/admin/case/${id}`, `/admin/case/${id}`],
+  ];
+  for (const [link, route] of cases) assert.equal(routeForNotification(link), route, link);
+  assert.equal(routeForNotification('/admin/team'), null);
+  assert.equal(routeForNotification('/selling/listing/x/../../admin'), null);
+});

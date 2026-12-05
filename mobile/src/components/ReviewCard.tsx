@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +21,7 @@ import { Button, Chip, Field, Notice, SectionTitle } from './ui';
 // One listing waiting for review: the photos, what we know about the seller, the four checks, proof and call tools,
 // and the three decisions. The database enforces every rule; this screen only guides.
 export function ReviewCard({ item, reasons, onDone }: { item: QueuedListing; reasons: Reason[]; onDone: () => void }) {
+  const router = useRouter();
   const [ctx, setCtx] = useState<ReviewContext | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,11 @@ export function ReviewCard({ item, reasons, onDone }: { item: QueuedListing; rea
       <Text style={styles.price}>{formatKwacha(item.price)} · {conditionLabel(item.condition)}</Text>
       <Text style={styles.meta}>Seller: {item.sellerName}{item.sellerState !== 'active' ? ` (${item.sellerState})` : ''}</Text>
       {item.note ? <Notice tone="warning">{item.note}</Notice> : null}
+      <Button
+        title="Message the seller about this listing"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/admin/case-new', params: { subjectType: 'listing', subjectId: item.id, label: item.title } })}
+      />
 
       {ctx ? (
         <View style={styles.box}>

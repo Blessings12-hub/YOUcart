@@ -71,7 +71,7 @@ export default function BusinessDashboard() {
                 onOpen={(s) => {
                   if (s.key === 'branch') go('/business/manage/[id]/branches');
                   else if (s.key === 'catalogue') go('/business/manage/[id]/catalogues');
-                  else if (s.key === 'products') router.push('/(tabs)/sell');
+                  else if (s.key === 'products') router.push('/sell');
                   else router.push('/verify/business');
                 }}
               />
@@ -91,7 +91,7 @@ export default function BusinessDashboard() {
           roleCan(role, 'manage_listings') ? { key: 'listings', title: 'Listings and prices', note: 'Edit what you sell', onPress: () => router.push({ pathname: '/selling/listings', params: { business: String(id) } }) } : null,
           roleCan(role, 'manage_inventory') && roleCan(role, 'manage_listings') ? { key: 'import', title: 'Import products', note: 'Add many products from a file', onPress: () => go('/business/manage/[id]/imports') } : null,
           roleCan(role, 'manage_inventory') ? { key: 'stock', title: 'Stock', note: 'How many you have in each branch', onPress: () => go('/business/manage/[id]/inventory') } : null,
-          { key: 'post', title: 'Post a business listing', note: 'Put a new item on sale', onPress: () => router.push('/(tabs)/sell') },
+          { key: 'post', title: 'Post a business listing', note: 'Put a new item on sale', onPress: () => router.push('/sell') },
         ]}
       />
 
