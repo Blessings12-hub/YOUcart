@@ -90,6 +90,7 @@ export default function SignUp() {
                   I agree to the <Link href="/legal/terms" style={styles.link}>Terms of Use</Link> and the <Link href="/legal/privacy" style={styles.link}>Privacy Notice</Link>.
                 </Text>
               </Pressable>
+              {captcha.box}
               <Button title="Create account" onPress={signUp} loading={busy} />
               {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Create an account with my phone number instead</Link> : null}
               <Text style={styles.footer}>
