@@ -12,12 +12,12 @@
 //   * Messages are limited in number and length. Replies are limited in length.
 //   * Phone numbers are never taken from the model: any long digit string in a reply is removed. The app adds the real
 //     numbers from the support_contacts table.
-//   * If the ANTHROPIC_API_KEY secret is missing, or the AI service fails, the function returns fixed help text and
+//   * If the GEMINI_API_KEY secret is missing, or the AI service fails, the function returns fixed help text and
 //     finished = true so the app shows the numbers. The chat never dead-ends.
 //
 // Deploy:  supabase functions deploy support-assistant      (production AND preview/test projects)
-// Secrets: ANTHROPIC_API_KEY (you add it in the Supabase dashboard, never in code or chat).
-//          ASSISTANT_MODEL (optional). Default "claude-haiku-5-5". Check the name is current before relying on it.
+// Secrets: GEMINI_API_KEY (you add it in the Supabase dashboard, never in code or chat).
+//          ASSISTANT_MODEL (optional). Default "gemini-3.8-flash". Check the name is current before relying on it.
 //          SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
@@ -91,21 +91,21 @@ Deno.serve(async (req) => {
   if (!turns) return json({ error: 'Send between 1 and 12 short messages, starting and ending with the person.' }, 400);
   const userTurns = turns.filter((t) => t.role === 'user').length;
 
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) return json({ reply: FALLBACK, finished: true, ai: false });
 
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 20000);
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const model = Deno.env.get('ASSISTANT_MODEL') || 'gemini-3.8-flash';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       signal: ctl.signal,
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: Deno.env.get('ASSISTANT_MODEL') || 'claude-haiku-5-5',
-        max_tokens: 350,
-        system: SYSTEM,
-        messages: turns,
+        system_instruction: { parts: [{ text: SYSTEM }] },
+        contents: turns.map((t) => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
+        generationConfig: { maxOutputTokens: 350 },
       }),
     });
     clearTimeout(timer);
@@ -114,7 +114,9 @@ Deno.serve(async (req) => {
       return json({ reply: FALLBACK, finished: true, ai: false });
     }
     const data = await res.json();
-    let text = String(data?.content?.find((c: { type: string }) => c.type === 'text')?.text ?? '').trim();
+    let text = String(
+      (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p?.text ?? '').join(''),
+    ).trim();
     if (!text) return json({ reply: FALLBACK, finished: true, ai: false });
     const marked = text.includes(END);
     text = stripNumbers(text.split(END).join('')).trim().slice(0, 900);
