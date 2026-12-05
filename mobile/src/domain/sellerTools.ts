@@ -4,12 +4,13 @@
 export type TrackerStatus = 'draft' | 'active' | 'sold' | 'unavailable' | 'removed';
 export type Moderation = 'pending' | 'approved' | 'rejected';
 
-export function sellerState(status: TrackerStatus, moderation: Moderation): { label: string; tone: 'good' | 'wait' | 'bad' | 'quiet'; next: string } {
+export function sellerState(status: TrackerStatus, moderation: Moderation, reviewKind?: 'rejected' | 'changes_requested' | null): { label: string; tone: 'good' | 'wait' | 'bad' | 'quiet'; next: string } {
   if (status === 'draft') return { label: 'Draft', tone: 'quiet', next: 'Add photos and publish when it is ready.' };
   if (status === 'sold') return { label: 'Sold', tone: 'quiet', next: 'Nothing to do.' };
   if (status === 'unavailable') return { label: 'Paused', tone: 'wait', next: 'It comes back when you restock.' };
   if (status === 'removed') return { label: 'Removed', tone: 'bad', next: 'A moderator removed it.' };
   if (moderation === 'pending') return { label: 'Waiting for review', tone: 'wait', next: 'A moderator will check it. You will be notified.' };
+  if (moderation === 'rejected' && reviewKind === 'changes_requested') return { label: 'Needs changes', tone: 'wait', next: 'Read what to fix, change the listing, then send it back for review.' };
   if (moderation === 'rejected') return { label: 'Not approved', tone: 'bad', next: 'Read the reason, fix the listing, or appeal.' };
   return { label: 'Live', tone: 'good', next: 'Buyers can see it.' };
 }

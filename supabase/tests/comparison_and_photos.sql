@@ -80,6 +80,10 @@ select zm_test.expect_error(format($f$select public.image_flag_resolve(%L, 'dism
 select zm_test.act_as_admin();
 select zm_test.expect_equal((select count(*)::text from public.audit_logs where action in ('image_flag.dismiss', 'image_flag.confirm')), '2', 'decisions are audited');
 
+-- A listing whose photo matches another listing now waits for a person (0063). This section is about comparing public
+-- listings, so a moderator approves them first.
+select zm_test.act_as_admin();
+update public.listings set moderation_status = 'approved' where status = 'active';
 -- comparison: public, 2 to 4, hidden listings come back as missing
 select zm_test.act_as_guest();
 select zm_test.expect_equal(public.compare_listings(array['30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002']::uuid[])->'items'->0->>'title', 'Phone 1', 'order kept');

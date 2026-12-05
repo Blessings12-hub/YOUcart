@@ -4,7 +4,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Field, Notice, SectionTitle } from '../../../src/components/ui';
 import { reasonProblem } from '../../../src/domain/admin';
-import { decideDispute } from '../../../src/features/admin/api';
+import { decideDispute, markSellerFault } from '../../../src/features/admin/api';
 import { DISPUTE_STATUS_LABELS, fetchDispute, fetchEvidence, signedUrl, type Dispute, type Evidence } from '../../../src/features/trust/api';
 import { friendlyError } from '../../../src/lib/errors';
 import { colors, radius, spacing } from '../../../src/theme';
@@ -27,6 +27,7 @@ export default function StaffDispute() {
   const [outcome, setOutcome] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [faultDone, setFaultDone] = useState('');
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -66,6 +67,12 @@ export default function StaffDispute() {
     }
   }
 
+  async function fault(kind: 'not_as_described' | 'fake_item' | 'not_delivered') {
+    if (!id) return;
+    setBusy(true); setError(''); setFaultDone('');
+    try { await markSellerFault(id, kind); setFaultDone('Recorded. This lowers the seller\'s trust and can send their other listings back to review.'); } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
+  }
+
   if (!dispute) {
     return <View style={styles.center}>{error ? <Notice tone="error">{error}</Notice> : <Text style={styles.text}>Loading</Text>}</View>;
   }
@@ -95,6 +102,15 @@ export default function StaffDispute() {
           {links[e.id] ? <Image source={{ uri: links[e.id] }} style={styles.photo} resizeMode="contain" /> : null}
         </View>
       ))}
+
+      <View style={styles.card}>
+        <SectionTitle>Seller at fault?</SectionTitle>
+        <Text style={styles.meta}>Only record this when the evidence shows it. It counts against the seller, and enough of them puts every new listing from that seller through full review.</Text>
+        {faultDone ? <Notice>{faultDone}</Notice> : null}
+        <Button title="Item not as described" variant="secondary" onPress={() => fault('not_as_described')} disabled={busy} />
+        <Button title="Fake or counterfeit item" variant="secondary" onPress={() => fault('fake_item')} disabled={busy} />
+        <Button title="Item never delivered" variant="secondary" onPress={() => fault('not_delivered')} disabled={busy} />
+      </View>
 
       {chosen ? (
         <View style={styles.card}>

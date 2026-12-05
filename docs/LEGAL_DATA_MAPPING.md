@@ -46,6 +46,7 @@ Where the legal text lives: table `legal_documents` (migration 0056). Each chang
 | Statement in the documents | What makes it true | How it is checked |
 |---|---|---|
 | YOUcart does not hold or move money; buyers and sellers pay each other directly | `platform_settings` key `payments.enabled` is `0`; no wallet or escrow tables; the app has no escrow wording | Not tested by a script. The tests for payments assume it is off. **Reconfirm before switching `payments.enabled` on and update the Terms first.** |
+| Listing review depth: checklist, proof of ownership, call/message checks, seller risk events, second reviews and audits | Migrations 0063 and 0064; see `docs/MODERATION.md` | `supabase/tests/moderation_depth.sql`. **Proof replies, call-check notes and risk events are personal data and have no retention period yet** (add one with the lawyer) |
 | Every listing is reviewed | Setting `moderation.review_every_listing` (migration 0053) | `supabase/tests/review_every_listing.sql` |
 | Sellers are telephoned and checked before approval | Migration 0055 guards | `supabase/tests/seller_onboarding.sql` section 15 and `business_verification.sql` |
 | Documents and call notes are seen only by officers and every look is recorded | Roles, second sign-in step and `write_audit` in 0023, 0055 | `seller_onboarding.sql` |
@@ -60,6 +61,7 @@ Where the legal text lives: table `legal_documents` (migration 0056). Each chang
 - Company name, registration number and contact details are **not** in the documents because they have not been given. Add them when known (new version).
 - Whether call-record numbers and notes may be kept indefinitely, or must be scrubbed after a period.
 - Whether active listings, referral rows and support attachments should be removed when an account is deleted.
+- How long proof-of-ownership replies, call or message check notes and seller risk events may be kept, and whether sellers must be told when a staff member views their phone number (each view is recorded in the audit log).
 - Whether directors' and owners' personal details in business applications need their own retention rule.
 - The legal wording of every document, including the Zambian data protection obligations (which law sections apply, breach notification, the right to complain), is for a Zambian lawyer to confirm. The documents deliberately avoid citing section numbers.
 - Delivery partner: its name, its terms and what personal data it may keep.

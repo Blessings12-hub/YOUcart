@@ -1,5 +1,6 @@
 import { canHandleReports, canModerate, canReviewApplications, canSupport, type AdminRole } from '../../domain/admin';
 import type { ItemCondition } from '../../domain/listing';
+import { toReasons, toReviewContext, type Checklist, type ProofKind, type Reason, type ReviewContext, type ReviewDecision } from '../../domain/moderation';
 import { supabase } from '../../lib/supabase';
 import { toMessage, type Message } from '../chat/api';
 import { fetchQueue as fetchBusinessQueue } from '../business-onboarding/api';
@@ -569,4 +570,121 @@ export async function fetchStaffCounts(roles: AdminRole[]): Promise<{ counts: St
     }
   });
   return { counts, failed };
+}
+
+// ---------------------------------------------------------------------------
+// Listing review in depth (migrations 0063 and 0064)
+// ---------------------------------------------------------------------------
+
+export async function fetchReviewReasons(): Promise<Reason[]> {
+  const { data, error } = await supabase.rpc('moderation_reason_list');
+  if (error) throw error;
+  return toReasons(data);
+}
+
+export async function fetchReviewContext(listingId: string): Promise<ReviewContext> {
+  const { data, error } = await supabase.rpc('listing_review_context', { p_listing: listingId });
+  if (error) throw error;
+  return toReviewContext(data);
+}
+
+export async function reviewListing(listingId: string, decision: ReviewDecision, reason: string | null, note: string, checklist: Checklist) {
+  const { error } = await supabase.rpc('review_listing', {
+    p_listing: listingId, p_decision: decision, p_reason: reason, p_note: note.trim() === '' ? null : note.trim(), p_checklist: checklist,
+  });
+  if (error) throw error;
+}
+
+export async function requestProof(listingId: string, kind: ProofKind, instructions: string) {
+  const { error } = await supabase.rpc('proof_request', { p_listing: listingId, p_kind: kind, p_instructions: instructions.trim() === '' ? null : instructions.trim() });
+  if (error) throw error;
+}
+
+export async function decideProof(requestId: string, accept: boolean, note: string) {
+  const { error } = await supabase.rpc('proof_decide', { p_request: requestId, p_accept: accept, p_note: note.trim() === '' ? null : note.trim() });
+  if (error) throw error;
+}
+
+// Reading the seller's private number is recorded in the audit log by the database.
+export async function fetchListingNumber(listingId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('listing_check_number', { p_listing: listingId });
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
+export async function recordListingCheck(listingId: string, method: string, outcome: string, note: string) {
+  const { error } = await supabase.rpc('listing_check_record', {
+    p_listing: listingId, p_method: method, p_outcome: outcome, p_note: note.trim() === '' ? null : note.trim(),
+  });
+  if (error) throw error;
+}
+
+export type SecondReviewItem = { reviewId: string; listingId: string; title: string; price: number; seller: string; reason: string | null; note: string | null; decidedAt: string; photos: string[] };
+
+function toSecondItems(raw: unknown): SecondReviewItem[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Record<string, unknown>[]).map((r) => ({
+    reviewId: String(r.review_id), listingId: String(r.listing_id), title: String(r.title ?? ''), price: Number(r.price ?? 0),
+    seller: String(r.seller ?? ''), reason: r.reason ? String(r.reason) : null, note: r.note ? String(r.note) : null,
+    decidedAt: String(r.decided_at ?? ''), photos: Array.isArray(r.photos) ? (r.photos as unknown[]).map(String) : [],
+  }));
+}
+
+export async function fetchSecondReviewQueue(): Promise<SecondReviewItem[]> {
+  const { data, error } = await supabase.rpc('second_review_queue');
+  if (error) throw error;
+  return toSecondItems(data);
+}
+
+export async function decideSecondReview(reviewId: string, agree: boolean, note: string) {
+  const { error } = await supabase.rpc('second_review_decide', { p_review: reviewId, p_agree: agree, p_note: note.trim() });
+  if (error) throw error;
+}
+
+export type AuditItem = { reviewId: string; listingId: string; title: string; price: number; seller: string; automatic: boolean; decidedAt: string; photos: string[] };
+
+export async function fetchAuditSample(limit = 10): Promise<AuditItem[]> {
+  const { data, error } = await supabase.rpc('audit_sample', { p_limit: limit });
+  if (error) throw error;
+  if (!Array.isArray(data)) return [];
+  return (data as Record<string, unknown>[]).map((r) => ({
+    reviewId: String(r.review_id), listingId: String(r.listing_id), title: String(r.title ?? ''), price: Number(r.price ?? 0),
+    seller: String(r.seller ?? ''), automatic: r.automatic === true, decidedAt: String(r.decided_at ?? ''),
+    photos: Array.isArray(r.photos) ? (r.photos as unknown[]).map(String) : [],
+  }));
+}
+
+export async function decideAudit(reviewId: string, ok: boolean, note: string) {
+  const { error } = await supabase.rpc('audit_decide', { p_review: reviewId, p_ok: ok, p_note: note.trim() === '' ? null : note.trim() });
+  if (error) throw error;
+}
+
+export async function markSellerFault(disputeId: string, kind: 'not_as_described' | 'fake_item' | 'not_delivered') {
+  const { error } = await supabase.rpc('dispute_seller_fault', { p_dispute: disputeId, p_kind: kind });
+  if (error) throw error;
+}
+
+export async function clearReviewFlag(sellerId: string, note: string) {
+  const { error } = await supabase.rpc('seller_clear_review_flag', { p_seller: sellerId, p_note: note.trim() });
+  if (error) throw error;
+}
+
+export type ReviewRules = {
+  reviewEveryListing: boolean; trustedSkipReview: boolean; trustedMinSales: number; riskThreshold: number; proofDays: number; promotionMinSales: number; highValueZmw: number;
+};
+
+export async function fetchReviewRules(): Promise<ReviewRules> {
+  const { data, error } = await supabase.rpc('review_rules_status');
+  if (error) throw error;
+  const o = (data ?? {}) as Record<string, unknown>;
+  return {
+    reviewEveryListing: o.review_every_listing === true, trustedSkipReview: o.trusted_skip_review === true,
+    trustedMinSales: Number(o.trusted_min_sales ?? 5), riskThreshold: Number(o.risk_threshold ?? 2), proofDays: Number(o.proof_days ?? 7),
+    promotionMinSales: Number(o.promotion_min_sales ?? 3), highValueZmw: Number(o.high_value_zmw ?? 10000),
+  };
+}
+
+export async function setReviewRule(key: string, value: number, reason: string) {
+  const { error } = await supabase.rpc('review_rule_set', { p_key: key, p_value: value, p_reason: reason });
+  if (error) throw error;
 }

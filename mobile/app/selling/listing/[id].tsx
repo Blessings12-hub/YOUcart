@@ -5,10 +5,11 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Field, Notice, SectionTitle, ButtonRow } from '../../../src/components/ui';
 import { ActionTile } from '../../../src/components/ActionTile';
 import { formatKwacha } from '../../../src/domain/money';
+import { proofHelp, proofStatusLabel } from '../../../src/domain/moderation';
 import { movePhoto, parseWhole, sellerState } from '../../../src/domain/sellerTools';
 import { fetchListingPerformance } from '../../../src/features/analytics/api';
 import {
-  duplicateListing, fetchPhotos, fetchTimeline, fetchTracker, reorderPhotos, type Photo, type TimelineEntry, type TrackedListing,
+  duplicateListing, fetchMyProof, fetchPhotos, fetchReviewKinds, fetchTimeline, fetchTracker, reorderPhotos, resubmitListing, submitProof, type MyProof, type Photo, type TimelineEntry, type TrackedListing,
 } from '../../../src/features/seller/api';
 import { friendlyError } from '../../../src/lib/errors';
 import { listingImageUrl } from '../../../src/lib/supabase';
@@ -30,6 +31,10 @@ function SellerListing() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<'rejected' | 'changes_requested' | null>(null);
+  const [proof, setProof] = useState<MyProof | null>(null);
+  const [reply, setReply] = useState('');
+  const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +42,8 @@ function SellerListing() {
       setItem(all.find((l) => l.id === id) ?? null);
       setTimeline(await fetchTimeline(String(id)));
       setPhotos(await fetchPhotos(String(id)));
+      setKind((await fetchReviewKinds([String(id)]).catch(() => ({} as Record<string, 'rejected' | 'changes_requested'>)))[String(id)] ?? null);
+      setProof(await fetchMyProof(String(id)).catch(() => null));
       // Performance needs the analytics permission (the owner or a manager for a business). Others simply do not see it.
       setPerf(await fetchListingPerformance(String(id), 30).catch(() => null));
       setError('');
@@ -56,6 +63,17 @@ function SellerListing() {
     } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
   }
 
+  async function resend() {
+    setBusy(true); setError(''); setNote('');
+    try { await resubmitListing(String(id), msg); setMsg(''); setNote('Sent back for review. You will be notified.'); await load(); } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
+  }
+
+  async function answerProof() {
+    if (!proof) return;
+    setBusy(true); setError(''); setNote('');
+    try { await submitProof(proof.id, reply); setReply(''); setNote('Your answer was sent to our team.'); await load(); } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
+  }
+
   async function move(i: number, d: -1 | 1) {
     const next = movePhoto(photos, i, d);
     if (next === photos) return;
@@ -64,7 +82,8 @@ function SellerListing() {
   }
 
   if (!item) return <View style={styles.screen}>{error ? <Notice tone="error">{error}</Notice> : <Text style={styles.text}>Loading…</Text>}</View>;
-  const st = sellerState(item.status, item.moderation);
+  const st = sellerState(item.status, item.moderation, kind);
+  const needsChanges = item.moderation === 'rejected' && kind === 'changes_requested';
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -73,11 +92,32 @@ function SellerListing() {
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.text}>{`${formatKwacha(item.price)} · ${st.label}${item.tracked ? ` · ${item.quantity} in stock` : ''}`}</Text>
       <Notice tone={st.tone === 'bad' ? 'error' : st.tone === 'wait' ? 'warning' : 'info'}>{st.next}</Notice>
-      {item.moderation === 'rejected' && item.note ? <Text style={styles.err}>{`Reason: ${item.note}`}</Text> : null}
+      {item.moderation === 'rejected' && item.note ? <Text style={styles.err}>{`${needsChanges ? 'What to fix' : 'Reason'}: ${item.note}`}</Text> : null}
+      {needsChanges ? (
+        <View style={{ gap: spacing.sm }}>
+          <Field label="Message to the reviewer (optional)" value={msg} onChangeText={setMsg} maxLength={300} multiline />
+          <Button title="Send back for review" onPress={resend} loading={busy} />
+        </View>
+      ) : null}
+      {proof && (proof.status === 'open' || proof.status === 'submitted' || proof.status === 'refused') ? (
+        <View style={{ gap: spacing.sm }}>
+          <SectionTitle>Proof of ownership</SectionTitle>
+          <Text style={styles.text}>{proofHelp(proof.kind)}</Text>
+          {proof.instructions ? <Text style={styles.text}>{`Our team also wrote: ${proof.instructions}`}</Text> : null}
+          <Text style={styles.small}>{`${proofStatusLabel(proof.status)} · answer before ${proof.expiresAt.slice(0, 10)}`}</Text>
+          {proof.decisionNote ? <Text style={styles.text}>{`Our note: ${proof.decisionNote}`}</Text> : null}
+          {proof.status === 'open' || proof.status === 'refused' ? (
+            <>
+              <Field label="Your answer (do not send ID numbers or card details)" value={reply} onChangeText={setReply} maxLength={500} multiline />
+              <Button title="Send answer" onPress={answerProof} loading={busy} disabled={reply.trim().length < 3} />
+            </>
+          ) : <Text style={styles.small}>Waiting for our team to look at your answer.</Text>}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <ActionTile icon="eye-outline" label="View listing" onPress={() => router.push(`/listing/${item.id}`)} />
         {flags['promotion.enabled'] && item.status === 'active' && item.moderation === 'approved' ? <ActionTile icon="megaphone-outline" label="Promote" onPress={() => router.push(`/promote/${item.id}`)} /> : null}
-        {item.moderation === 'rejected' ? <ActionTile icon="chatbox-ellipses-outline" label="Appeal" onPress={() => router.push({ pathname: '/appeal', params: { targetType: 'listing', targetId: item.id } })} /> : null}
+        {item.moderation === 'rejected' && !needsChanges ? <ActionTile icon="chatbox-ellipses-outline" label="Appeal" onPress={() => router.push({ pathname: '/appeal', params: { targetType: 'listing', targetId: item.id } })} /> : null}
       </View>
 
       <SectionTitle>Status history</SectionTitle>

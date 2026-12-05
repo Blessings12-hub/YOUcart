@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Chip, Field, Notice, ButtonRow } from '../../src/components/ui';
 import { formatKwacha } from '../../src/domain/money';
 import { FILTERS, newPrice, parseNumber, parseWhole, sellerState, toggle, type PriceMode } from '../../src/domain/sellerTools';
-import { bulkPrices, bulkStock, fetchTracker, type TrackedListing } from '../../src/features/seller/api';
+import { bulkPrices, bulkStock, fetchReviewKinds, fetchTracker, type ReviewKind, type TrackedListing } from '../../src/features/seller/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 import { SellerGate } from '../../src/components/SellerGate';
@@ -25,6 +25,7 @@ function SellerListings() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<TrackedListing[]>([]);
+  const [kinds, setKinds] = useState<Record<string, ReviewKind>>({});
   const [picked, setPicked] = useState<string[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [mode, setMode] = useState<PriceMode>('percent');
@@ -35,7 +36,12 @@ function SellerListings() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    try { setItems(await fetchTracker(biz, filter, search.trim())); setError(''); } catch (e) { setError(friendlyError(e)); }
+    try {
+      const list = await fetchTracker(biz, filter, search.trim());
+      setItems(list);
+      setKinds(await fetchReviewKinds(list.filter((l) => l.moderation === 'rejected').map((l) => l.id)).catch(() => ({})));
+      setError('');
+    } catch (e) { setError(friendlyError(e)); }
   }, [biz, filter, search]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -106,7 +112,7 @@ function SellerListings() {
 
       {items.length === 0 ? <Text style={styles.text}>Nothing here yet.</Text> : null}
       {items.map((l) => {
-        const st = sellerState(l.status, l.moderation);
+        const st = sellerState(l.status, l.moderation, kinds[l.id]);
         const on = picked.includes(l.id);
         return (
           <Pressable key={l.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setPicked((p) => toggle(p, l.id))} style={[styles.card, on && styles.cardOn]}>
