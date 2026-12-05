@@ -16,7 +16,7 @@ Staff tools → People and support → "Support numbers and AI helper". Support 
 ## Setting up the AI helper (one time, per Supabase project)
 1. Run migrations 0065 and 0066 on that project.
 2. Deploy the function: `supabase functions deploy support-assistant`.
-3. In the Supabase dashboard → Edge Functions → Secrets, add `ANTHROPIC_API_KEY` (yours; never paste it in chat). Optional `ASSISTANT_MODEL` – the default name in the code is unverified, check it against Anthropic's current model list.
+3. In the Supabase dashboard → Edge Functions → Secrets, add `GEMINI_API_KEY` (a Google AI Studio key; never paste it in chat). Optional `ASSISTANT_MODEL` – the default name in the code (`gemini-3.8-flash`) came from Google's docs page and may change, so check it against Google's current model list.
 Until the key is added the helper shows fixed text plus the support numbers.
 The AI can be wrong and cannot see anyone's account. It is limited to 40 messages an hour per person.
 

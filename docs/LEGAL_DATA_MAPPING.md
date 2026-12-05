@@ -67,6 +67,6 @@ Where the legal text lives: table `legal_documents` (migration 0056). Each chang
 - Delivery partner: its name, its terms and what personal data it may keep.
 - Marketing: if messages are ever sent, which channels, and how unsubscribing works.
 - Conversations with users (staff cases, complaints and help tickets): how long the messages, closing notes and the "who started it / who took it" record may be kept. Nothing is deleted today except by the account-deletion rules. Needs a Zambian lawyer.
-- The AI help chat sends what a person types (up to 12 short messages, never stored by us) to Anthropic's API to get a reply. The privacy notice must say so, and the lawyer should confirm whether that counts as sending data abroad. Phone-number-like digit strings are stripped before sending, but that is only a guard rail.
+- The AI help chat sends what a person types (up to 12 short messages, never stored by us) to Google's Gemini API to get a reply. The privacy notice must say so, and the lawyer should confirm whether that counts as sending data abroad. Phone-number-like digit strings are stripped before sending, but that is only a guard rail.
 - Support phone numbers are set by staff in Staff tools and shown to every signed-in user.
 - The check that stops staff asking for passwords, codes or card details is a guard rail (it catches common wording), not a guarantee.
