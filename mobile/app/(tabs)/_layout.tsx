@@ -8,6 +8,7 @@ import { showOrdersTab } from '../../src/domain/sellerAccess';
 import { badgeText } from '../../src/domain/unread';
 import { useUnread, useUnreadWatcher } from '../../src/features/chat/unread';
 import { useCart } from '../../src/features/cart/store';
+import { HeaderBack } from '../../src/components/HeaderBack';
 import { clearSellingAccess, refreshSellingAccess, useSellingAccess } from '../../src/features/seller/status';
 import { Logo } from '../../src/components/Logo';
 import { colors } from '../../src/theme';
@@ -73,7 +74,7 @@ export default function TabsLayout() {
         options={{ title: 'Orders', href: showOrdersTab(access.status) ? undefined : null, tabBarIcon: icon('receipt', 'receipt-outline') }}
       />
       <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('grid', 'grid-outline') }} />
-      <Tabs.Screen name="sell" options={{ href: null, title: 'Post a listing' }} />
+      <Tabs.Screen name="sell" options={{ href: null, title: 'Post a listing', headerLeft: () => <HeaderBack fallback="/(tabs)/account" /> }} />
     </Tabs>
   );
 }

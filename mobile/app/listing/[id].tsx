@@ -238,7 +238,7 @@ export default function ListingScreen() {
           <Text style={styles.sellerName}>{listing.sellerName}</Text>
           <VerifiedBadge level={listing.sellerLevel} />
           {deliversTo ? <Text style={styles.meta}>{deliversTo}</Text> : null}
-          <Button title="View seller page" variant="secondary" onPress={() => router.push(`/seller/${listing.sellerId}`)} />
+          <Button title={isOwner ? 'View my page' : 'View seller page'} variant="secondary" onPress={() => router.push(`/seller/${listing.sellerId}`)} />
           <Text style={styles.meta}>
             {stats && stats.reviewCount > 0
               ? `${stats.averageRating.toFixed(1)} out of 5 from ${stats.reviewCount} review${stats.reviewCount === 1 ? '' : 's'}`

@@ -22,7 +22,8 @@ export default function SellerStorefront() {
   const grid = useGrid();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, userId } = useAuth();
+  const isMine = !!userId && userId === id;
 
   const [seller, setSeller] = useState<SellerPage | null>(null);
   const [items, setItems] = useState<ListingSummary[]>([]);
@@ -128,7 +129,7 @@ export default function SellerStorefront() {
             : 'No reviews yet'}
           {seller.completedOrders > 0 ? ` · ${seller.completedOrders} completed order${seller.completedOrders === 1 ? '' : 's'}` : ''}
         </Text>
-        <Button title="Share this seller" variant="secondary" onPress={shareStorefront} />
+        <Button title={isMine ? 'Share my page' : 'Share this seller'} variant="secondary" onPress={shareStorefront} />
         <Button title="Share on WhatsApp" variant="secondary" onPress={shareWhatsApp} />
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}

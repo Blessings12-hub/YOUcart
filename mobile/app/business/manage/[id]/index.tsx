@@ -101,7 +101,7 @@ export default function BusinessDashboard() {
           roleCan(role, 'manage_branches') ? { key: 'branches', title: 'Branches', note: 'Your shop locations', onPress: () => go('/business/manage/[id]/branches') } : null,
           roleCan(role, 'manage_branches') ? { key: 'areas', title: 'Where we deliver', note: 'Areas you deliver to', onPress: () => router.push({ pathname: '/delivery/areas', params: { businessId: id } }) } : null,
           roleCan(role, 'manage_catalogues') ? { key: 'catalogues', title: 'Catalogues', note: 'Group your products', onPress: () => go('/business/manage/[id]/catalogues') } : null,
-          { key: 'public', title: 'View public page', note: 'See what customers see', onPress: () => router.push({ pathname: '/business/[slug]', params: { slug } }) },
+          { key: 'public', title: 'View my page', note: 'See what customers see', onPress: () => router.push({ pathname: '/business/[slug]', params: { slug } }) },
         ]}
       />
 

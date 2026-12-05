@@ -6,6 +6,8 @@ import { ActivityIndicator, FlatList, Share, StyleSheet, Text, View } from 'reac
 import { useGrid } from '../../src/lib/useGrid';
 import { ListingCard } from '../../src/components/ListingCard';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
+import { useAuth } from '../../src/auth/AuthProvider';
+import { fetchMyMemberships } from '../../src/features/business/api';
 import {
   STOREFRONT_PAGE,
   fetchStorefront,
@@ -36,6 +38,13 @@ export default function BusinessStorefront() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const { userId } = useAuth();
+  const [mine, setMine] = useState(false);
+
+  useEffect(() => {
+    if (!userId || !shop) { setMine(false); return; }
+    fetchMyMemberships(userId).then((m) => setMine(m.some((x) => x.businessId === shop.id))).catch(() => setMine(false));
+  }, [userId, shop]);
 
   useEffect(() => {
     if (!slug) return;
@@ -119,7 +128,7 @@ export default function BusinessStorefront() {
         <Text style={styles.meta}>{[shop.area, shop.town].filter(Boolean).join(', ') || 'Zambia'}</Text>
         {shop.address ? <Text style={styles.meta}>{shop.address}</Text> : null}
         <Button
-          title="Share this shop"
+          title={mine ? 'Share my page' : 'Share this shop'}
           variant="secondary"
           onPress={() => Share.share({ message: `${shop.name} on YOUcart` }).catch(() => {})}
         />
