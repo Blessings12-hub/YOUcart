@@ -15,6 +15,8 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     title: 'Moderation',
     items: [
       { key: 'listings', title: 'Listings to review', note: 'Approve or reject products waiting for a check', href: '/admin/listings', allowed: canModerate },
+      { key: 'second_review', title: 'Second look at turn-downs', note: 'Check another moderator\'s turn-down of a verified seller before it stands', href: '/admin/second-review', allowed: canModerate },
+      { key: 'audit_sample', title: 'Weekly approval check', note: 'Re-check a random sample of approved listings for mistakes', href: '/admin/audit-sample', allowed: canModerate },
       { key: 'appeals', title: 'Appeals', note: 'Decisions people have asked us to look at again', href: '/admin/appeals', allowed: canModerate },
       { key: 'promotions', title: 'Promotion requests', note: 'Check the listing behind a paid promotion request, then approve or reject it', href: '/admin/promotions', allowed: canModerate },
       { key: 'flags', title: 'Risk flags', note: 'Accounts and listings the system has marked', href: '/admin/flags', allowed: canModerate },
@@ -43,6 +45,7 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     title: 'Platform',
     items: [
       { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },
+      { key: 'review_rules', title: 'Review rules', note: 'How much checking listings get: trusted sellers, high-value limit, proof time, promotion hold', href: '/admin/review-rules', allowed: canManageTeam },
       { key: 'health', title: 'App health', note: 'What is broken or stuck right now: crashes, late tickets, stuck queues', href: '/admin/health', allowed: canManageTeam },
       { key: 'stats', title: 'Statistics', note: 'Totals and trends (see App health for problems)', href: '/admin/stats', allowed: (r) => canSeeFinance(r) || canReadTrust(r) || canManageTeam(r) },
       { key: 'team', title: 'Staff team', note: 'Who has which staff role', href: '/admin/team', allowed: canManageTeam },

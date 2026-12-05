@@ -102,14 +102,14 @@ export const ROLE_JOBS: Record<AdminRole, RoleJobs> = {
   },
   moderator: {
     summary: 'Keeping listings and reports within the rules.',
-    enforced: ['Approve, reject or remove listings.', 'Handle reports (Support handles them too) and risk flags.', 'Review appeals.', 'Check promotion requests.'],
+    enforced: ['Review listings with a four-point checklist: approve, ask for changes, or turn down with a reason from a fixed list.', 'Ask sellers for proof of ownership and record call or message checks on suspicious listings.', 'Give a second look at turn-downs of verified sellers (not your own), and re-check a weekly sample of approvals.', 'Remove listings.', 'Handle reports (Support handles them too) and risk flags.', 'Review appeals.', 'Check promotion requests.'],
     coming: ['Work the product moderation queue, highest risk first.'],
   },
   support: {
     summary: 'Helping people with their orders, accounts and disputes.',
     enforced: [
       'Work help desk tickets.',
-      'Handle reports (Moderators handle them too) and disputes.',
+      'Handle reports (Moderators handle them too) and disputes, and record when a seller was at fault (not as described, fake, not delivered).',
       'Read the user trust view.',
       'Verify sellers and businesses: claim an application, record calls and checks, then approve or reject it.',
     ],

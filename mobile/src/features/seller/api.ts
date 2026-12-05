@@ -43,3 +43,42 @@ export async function fetchPhotos(listing: string): Promise<Photo[]> {
   return (data ?? []).map((r: any) => ({ id: r.id, path: r.storage_path }));
 }
 export const reorderPhotos = (listing: string, ids: string[]) => rpc('reorder_listing_images', { p_listing: listing, p_ids: ids });
+
+// ---------------------------------------------------------------------------
+// Review feedback for the seller (migration 0063)
+// ---------------------------------------------------------------------------
+
+export type ReviewKind = 'rejected' | 'changes_requested';
+
+// "Needs changes" and "Turned down" are both stored as not approved; this says which one it is.
+export async function fetchReviewKinds(ids: string[]): Promise<Record<string, ReviewKind>> {
+  if (ids.length === 0) return {};
+  const { data, error } = await supabase.from('listings').select('id, review_kind').in('id', ids).not('review_kind', 'is', null);
+  if (error) throw error;
+  const out: Record<string, ReviewKind> = {};
+  for (const r of (data ?? []) as { id: string; review_kind: ReviewKind }[]) out[r.id] = r.review_kind;
+  return out;
+}
+
+export async function resubmitListing(listingId: string, message: string) {
+  const { error } = await supabase.rpc('listing_resubmit', { p_listing: listingId, p_message: message.trim() === '' ? null : message.trim() });
+  if (error) throw error;
+}
+
+export type MyProof = { id: string; kind: string; instructions: string | null; status: string; reply: string | null; expiresAt: string; decisionNote: string | null };
+
+export async function fetchMyProof(listingId: string): Promise<MyProof | null> {
+  const { data, error } = await supabase.rpc('proof_my', { p_listing: listingId });
+  if (error) throw error;
+  if (!data || typeof data !== 'object') return null;
+  const o = data as Record<string, unknown>;
+  return {
+    id: String(o.id), kind: String(o.kind), instructions: o.instructions ? String(o.instructions) : null, status: String(o.status),
+    reply: o.reply ? String(o.reply) : null, expiresAt: String(o.expires_at ?? ''), decisionNote: o.decision_note ? String(o.decision_note) : null,
+  };
+}
+
+export async function submitProof(requestId: string, reply: string) {
+  const { error } = await supabase.rpc('proof_submit', { p_request: requestId, p_reply: reply.trim() });
+  if (error) throw error;
+}

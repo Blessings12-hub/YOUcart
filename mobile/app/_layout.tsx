@@ -158,6 +158,9 @@ function AuthGate() {
       <Stack.Screen name="admin/access" options={{ title: 'Pause or restore access' }} />
       <Stack.Screen name="admin/index" options={{ title: 'Staff tools' }} />
       <Stack.Screen name="admin/listings" options={{ title: 'Listings to review' }} />
+      <Stack.Screen name="admin/second-review" options={{ title: 'Second look at turn-downs' }} />
+      <Stack.Screen name="admin/audit-sample" options={{ title: 'Weekly approval check' }} />
+      <Stack.Screen name="admin/review-rules" options={{ title: 'Review rules' }} />
       <Stack.Screen name="admin/reports" options={{ title: 'Open reports' }} />
       <Stack.Screen name="admin/report/[id]" options={{ title: 'Report' }} />
       <Stack.Screen name="admin/verifications" options={{ title: 'Earlier verification requests' }} />
