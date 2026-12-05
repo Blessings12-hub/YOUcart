@@ -54,7 +54,7 @@ function MyListings() {
           <Text style={styles.state}>{listingState(l)}</Text>
         </Pressable>
       ))}
-      <Button title="Post a listing" onPress={() => router.push('/(tabs)/sell')} />
+      <Button title="Post a listing" onPress={() => router.push('/sell')} />
       <Button title="Prices, copies and status history" variant="secondary" onPress={() => router.push('/selling/listings')} />
     </ScrollView>
   );

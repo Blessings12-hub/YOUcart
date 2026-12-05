@@ -31,6 +31,8 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
       { key: 'business_apps', title: 'Business applications', note: 'Businesses and informal traders applying to be verified', href: '/trust/business-applications', allowed: canReviewApplications },
       { key: 'verifications', title: 'Earlier verification requests', note: 'Older identity and business checks from before applications', href: '/admin/verifications', allowed: canSupport },
       { key: 'disputes', title: 'Disputes', note: 'Orders where buyer and seller disagree (money questions go to Finance)', href: '/admin/disputes', allowed: canSupport },
+      { key: 'cases', title: 'Conversations with users', note: 'Messages we start about a listing, seller, business or order, and complaints from users', href: '/admin/cases', allowed: (r) => canModerate(r) || canWorkTickets(r) },
+      { key: 'support_numbers', title: 'Support numbers and AI helper', note: 'Phone numbers shown to users in the help chat, and the AI helper switch', href: '/admin/support-numbers', allowed: canWorkTickets },
       { key: 'helpdesk', title: 'Help desk', note: 'Customer tickets and replies (reports are under Moderation)', href: '/helpdesk', allowed: canWorkTickets },
     ],
   },

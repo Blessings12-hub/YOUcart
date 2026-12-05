@@ -131,6 +131,16 @@ export default function SellerStorefront() {
         </Text>
         <Button title={isMine ? 'Share my page' : 'Share this seller'} variant="secondary" onPress={shareStorefront} />
         <Button title="Share on WhatsApp" variant="secondary" onPress={shareWhatsApp} />
+        {!isMine ? (
+          <Button
+            title="Message our team about this seller"
+            variant="secondary"
+            onPress={() => {
+              if (!session) { router.push('/(auth)/sign-in'); return; }
+              router.push({ pathname: '/support/new', params: { subjectType: 'seller', subjectId: id, subjectName: seller.displayName } });
+            }}
+          />
+        ) : null}
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <SectionTitle>{`For sale (${seller.activeListings})`}</SectionTitle>

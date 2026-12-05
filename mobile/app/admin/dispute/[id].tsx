@@ -7,6 +7,7 @@ import { reasonProblem } from '../../../src/domain/admin';
 import { decideDispute, markSellerFault } from '../../../src/features/admin/api';
 import { DISPUTE_STATUS_LABELS, fetchDispute, fetchEvidence, signedUrl, type Dispute, type Evidence } from '../../../src/features/trust/api';
 import { friendlyError } from '../../../src/lib/errors';
+import { supabase } from '../../../src/lib/supabase';
 import { colors, radius, spacing } from '../../../src/theme';
 
 type Decision = 'awaiting_info' | 'resolved' | 'rejected';
@@ -28,6 +29,13 @@ export default function StaffDispute() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [faultDone, setFaultDone] = useState('');
+  const [parties, setParties] = useState<{ id: string; role: string }[]>([]);
+  useEffect(() => {
+    if (!dispute) return;
+    supabase.from('orders').select('buyer_id, seller_id').eq('id', dispute.orderId).maybeSingle().then(({ data }) => {
+      if (data) setParties([{ id: data.buyer_id as string, role: 'buyer' }, { id: data.seller_id as string, role: 'seller' }]);
+    }, () => {});
+  }, [dispute]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -102,6 +110,19 @@ export default function StaffDispute() {
           {links[e.id] ? <Image source={{ uri: links[e.id] }} style={styles.photo} resizeMode="contain" /> : null}
         </View>
       ))}
+
+      <View style={styles.card}>
+        <SectionTitle>Message a person</SectionTitle>
+        <Text style={styles.meta}>Each person gets their own conversation. Do not tell one side what the other said.</Text>
+        {parties.map((x) => (
+          <Button
+            key={x.id}
+            title={`Message the ${x.role}`}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/admin/case-new', params: { subjectType: 'order', subjectId: dispute.orderId, recipient: x.id, label: 'order' } })}
+          />
+        ))}
+      </View>
 
       <View style={styles.card}>
         <SectionTitle>Seller at fault?</SectionTitle>

@@ -19,21 +19,42 @@ export function canTurnOff(category: string): boolean {
   return category !== 'account';
 }
 
-// Only paths made of plain characters, and only screens the app really has, are opened from a
-// notification. Anything else (a link from an old version, a bad value) falls back to the inbox.
-const ALLOWED_TOP = new Set(['order', 'listing', 'chat', 'dispute', 'seller', 'business', 'account', 'orders', 'alerts', 'appeal', 'verify', 'support']);
+// Only paths made of plain characters, and only screens the app really has, are opened from a notification.
+// Anything else (a link from an old version, a bad value) falls back to the inbox.
+const ID = '[A-Za-z0-9-]{1,64}';
+const STAFF_ID = '[A-Za-z0-9-]{8,64}';
+
+// Screens a notification may open. Staff screens are listed here only for single items; the screen itself still needs the
+// staff role and two-factor to show anything.
+const OPENABLE: RegExp[] = [
+  new RegExp(`^/(order|listing|chat|dispute|seller|support|appeal)/${ID}$`),
+  /^\/(orders|alerts|appeal|notifications|support|verify|verify\/seller|verify\/business|verify\/identity)$/,
+  new RegExp(`^/business/manage/${ID}(/inventory|/orders|/team|/imports/${ID})?$`),
+  /^\/business\/(invitations)$/,
+  /^\/business\/[A-Za-z0-9-]{2,64}$/,
+  new RegExp(`^/selling/listing/${ID}$`),
+  /^\/selling\/listings$/,
+  /^\/account\/(cases|listings|reviews)$/,
+  /^\/growth$/,
+  new RegExp(`^/admin/(votes|birthdays)/${STAFF_ID}$`),
+  new RegExp(`^/media/item/${STAFF_ID}$`),
+  /^\/media\/requests$/,
+  /^\/trust\/applications$/,
+  new RegExp(`^/admin/case/${STAFF_ID}$`),
+];
+
+// Links saved by older versions that pointed at a screen that does not exist.
+const LEGACY: Record<string, string> = {
+  '/promote/campaigns': '/growth',
+  '/settings': '/growth',
+};
 
 export function routeForNotification(link: string | null | undefined): string | null {
   if (!link) return null;
   if (!/^\/[A-Za-z0-9/_.-]*$/.test(link) || link.includes('..') || link.includes('//')) return null;
-  // Two staff screens are allowed from a notification: a single staff vote, and a single birthday board. It still needs staff access and two-factor to open.
-  if (/^\/admin\/votes\/[A-Za-z0-9-]{8,64}$/.test(link)) return link;
-  // And one staff birthday board. Same rule: the screen itself still needs staff access.
-  if (/^\/admin\/birthdays\/[A-Za-z0-9-]{8,64}$/.test(link)) return link;
-  const top = link.split('/')[1];
-  if (!top) return null;
-  if (top === 'account') return '/(tabs)/account';
-  return ALLOWED_TOP.has(top) ? link : null;
+  const target = LEGACY[link] ?? link;
+  if (target === '/account') return '/(tabs)/account';
+  return OPENABLE.some((re) => re.test(target)) ? target : null;
 }
 
 export function unreadLabel(count: number): string {

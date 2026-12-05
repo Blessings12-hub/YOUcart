@@ -1,12 +1,15 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { Bubble, ChatThread } from '../../src/components/ChatThread';
+import { SupportNumbers } from '../../src/components/SupportNumbers';
 import { Button, Chip, Field, Notice } from '../../src/components/ui';
 import {
   MAX_ATTACHMENTS, customerCanRate, customerCanReply, customerStatusLabel, messageProblem, resolutionLabel,
 } from '../../src/domain/support';
+import { caseKindLabel, replyByLabel, senderLabel } from '../../src/domain/supportChat';
 import {
   attachPhoto, closeMyTicket, evidenceLink, fetchTicket, rateTicket, replyToTicket,
   type TicketDetail, type TicketMessage,
@@ -14,6 +17,8 @@ import {
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
+// A conversation with our team, as a chat. It opens from a ticket you started, a message our team started about
+// something specific, or a notification. Our team is shown as "YOUcart team", never by a person's name.
 export default function TicketScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useAuth();
@@ -57,90 +62,79 @@ export default function TicketScreen() {
     }
   }
 
-  if (!ticket) return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>{error ? <Notice tone="error">{error}</Notice> : <Text style={styles.meta}>Loading…</Text>}</ScrollView>;
+  if (!ticket) {
+    return <View style={styles.pad}>{error ? <Notice tone="error">{error}</Notice> : <Text style={styles.meta}>Loading…</Text>}</View>;
+  }
+
+  const bubbles: Bubble[] = messages.map((m) => ({ id: m.id, mine: m.role === 'customer', name: senderLabel(m.role, m.role === 'customer'), text: m.body, at: m.createdAt }));
+  const open = customerCanReply(ticket.status);
+  const reply = replyByLabel(ticket.status === 'waiting_on_customer' ? ticket.replyBy : null);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      <Text style={styles.title}>{ticket.subject}</Text>
-      <Text style={styles.status}>{ticket.ref} · {customerStatusLabel(ticket.status)}</Text>
-
-      {ticket.status === 'resolved' || ticket.status === 'closed' ? (
-        <View style={styles.card}>
-          <Text style={styles.bold}>{resolutionLabel(ticket.resolutionCode)}</Text>
-          {ticket.resolutionNote ? <Text style={styles.body}>{ticket.resolutionNote}</Text> : null}
-          {ticket.status === 'resolved' ? <Text style={styles.meta}>Not sorted? Reply below within a week and we will look again.</Text> : null}
+    <ChatThread
+      bubbles={bubbles}
+      header={(
+        <View style={{ gap: spacing.sm }}>
+          <Text style={styles.title}>{ticket.kind ? `${caseKindLabel(ticket.kind)}${ticket.subjectLabel ? `: ${ticket.subjectLabel}` : ''}` : ticket.subject}</Text>
+          <Text style={styles.status}>{ticket.ref} · {customerStatusLabel(ticket.status)}</Text>
+          {reply ? <Notice>{reply}. If we do not hear back, this will be closed. You can write to us again any time.</Notice> : null}
+          {ticket.status === 'resolved' || ticket.status === 'closed' ? (
+            <View style={styles.card}>
+              <Text style={styles.bold}>{resolutionLabel(ticket.resolutionCode) || 'Closed'}</Text>
+              {ticket.resolutionNote ? <Text style={styles.body}>{ticket.resolutionNote}</Text> : null}
+              {ticket.status === 'resolved' ? <Text style={styles.meta}>Not sorted? Reply below within a week and we will look again.</Text> : null}
+            </View>
+          ) : null}
+          <Text style={styles.meta}>Our team will only ever write to you here in the app. We never ask for your password, PIN, codes or card details.</Text>
         </View>
-      ) : null}
-
-      {messages.map((m) => (
-        <View key={m.id} style={[styles.bubble, m.role === 'staff' ? styles.staff : styles.mine]}>
-          <Text style={styles.meta}>{m.role === 'staff' ? 'YOUcart support' : 'You'} · {m.createdAt.slice(0, 16).replace('T', ' ')}</Text>
-          <Text style={styles.body}>{m.body}</Text>
-        </View>
-      ))}
-
-      {files.length > 0 ? <Text style={styles.bold}>Your photos</Text> : null}
-      <View style={styles.row}>
-        {files.map((f) => (links[f.id] ? <Image key={f.id} source={{ uri: links[f.id] }} style={styles.thumb} /> : null))}
-      </View>
-
-      {customerCanReply(ticket.status) ? (
-        <>
-          <Field label="Your message" value={text} onChangeText={setText} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: 'top' }} />
-          <Button
-            title="Send"
-            loading={busy}
-            onPress={() => {
-              const problem = messageProblem(text);
-              if (problem) { setError(problem); return; }
-              void run(() => replyToTicket(ticket.id, text), () => setText(''));
-            }}
-          />
-          {files.length < MAX_ATTACHMENTS && userId ? (
+      )}
+      footer={(
+        <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          {files.length > 0 ? <Text style={styles.bold}>Photos you added</Text> : null}
+          <View style={styles.row}>
+            {files.map((f) => (links[f.id] ? <Image key={f.id} source={{ uri: links[f.id] }} style={styles.thumb} /> : null))}
+          </View>
+          {open && files.length < MAX_ATTACHMENTS && userId ? (
             <Button title="Add a photo" variant="secondary" loading={busy} onPress={() => run(() => attachPhoto(userId, ticket.id))} />
           ) : null}
-          <Button title="I no longer need help" variant="secondary" loading={busy} onPress={() => run(() => closeMyTicket(ticket.id))} />
-        </>
-      ) : (
-        <Notice>This ticket is closed. If you still need help, ask for help again from the Help page.</Notice>
-      )}
-
-      {customerCanRate(ticket.status, ticket.resolutionCode, ticket.rating) ? (
-        <View style={styles.card}>
-          <Text style={styles.bold}>How did we do?</Text>
-          <View style={styles.row}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Chip key={n} label={`${n}`} selected={stars === n} onPress={() => setStars(n)} />
-            ))}
-          </View>
-          <Text style={styles.meta}>1 is poor, 5 is excellent.</Text>
-          <Field label="Comment (optional)" value={comment} onChangeText={setComment} maxLength={500} />
-          <Button
-            title="Send my rating"
-            loading={busy}
-            disabled={stars === 0}
-            onPress={() => run(() => rateTicket(ticket.id, stars, comment))}
-          />
+          {open ? <Button title="I no longer need help" variant="secondary" loading={busy} onPress={() => run(() => closeMyTicket(ticket.id))} /> : null}
+          {customerCanRate(ticket.status, ticket.resolutionCode, ticket.rating) ? (
+            <View style={styles.card}>
+              <Text style={styles.bold}>How did we do?</Text>
+              <View style={styles.row}>
+                {[1, 2, 3, 4, 5].map((n) => <Chip key={n} label={`${n}`} selected={stars === n} onPress={() => setStars(n)} />)}
+              </View>
+              <Text style={styles.meta}>1 is poor, 5 is excellent.</Text>
+              <Field label="Comment (optional)" value={comment} onChangeText={setComment} maxLength={500} />
+              <Button title="Send my rating" loading={busy} disabled={stars === 0} onPress={() => run(() => rateTicket(ticket.id, stars, comment))} />
+            </View>
+          ) : null}
+          {ticket.rating ? <Text style={styles.meta}>You rated this {ticket.rating} out of 5. Thank you.</Text> : null}
+          {!open ? <SupportNumbers /> : null}
         </View>
-      ) : null}
-      {ticket.rating ? <Text style={styles.meta}>You rated this {ticket.rating} out of 5. Thank you.</Text> : null}
-    </ScrollView>
+      )}
+      composer={open ? {
+        value: text, onChange: setText, busy, placeholder: 'Write a message',
+        onSend: () => {
+          const problem = messageProblem(text);
+          if (problem) { setError(problem); return; }
+          void run(() => replyToTicket(ticket.id, text), () => setText(''));
+        },
+      } : undefined}
+      closedNotice={open ? undefined : 'This conversation is closed. Use the Help page to start a new one.'}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
+  pad: { padding: spacing.lg },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text },
   status: { fontSize: 14, color: colors.primary, fontWeight: '700' },
   bold: { fontSize: 15, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, color: colors.text, lineHeight: 22 },
   meta: { fontSize: 12, color: colors.muted },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
-  bubble: { borderRadius: radius.md, padding: spacing.md, gap: 4, maxWidth: '92%' },
-  staff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignSelf: 'flex-start' },
-  mine: { backgroundColor: colors.primarySoft, alignSelf: 'flex-end' },
   row: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   thumb: { width: 90, height: 90, borderRadius: radius.sm },
 });

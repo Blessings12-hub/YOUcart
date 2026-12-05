@@ -59,7 +59,7 @@ export function sellingSection(f: HubFacts): HubSection {
     items: [
       { key: 'seller-dashboard', title: 'Seller dashboard', subtitle: 'Views, sales and replies', href: at('/analytics') },
       { key: 'my-products', title: 'My products', subtitle, href: at('/account/listings') },
-      { key: 'post', title: 'Post a listing', subtitle: 'Goes to review before it is shown', href: at('/(tabs)/sell') },
+      { key: 'post', title: 'Post a listing', subtitle: 'Goes to review before it is shown', href: at('/sell') },
       { key: 'coverage-areas', title: 'Where I deliver', subtitle: 'Limit delivery to certain places', href: at('/delivery/areas') },
       { key: 'selling-orders', title: 'Selling orders', subtitle: 'Requests from buyers', href: at('/purchases'), badge: count(f.openRequestsToMe, 'to answer') },
       { key: 'enquiries', title: 'Customer enquiries', subtitle: 'Chats with interested buyers', href: at('/(tabs)/messages') },

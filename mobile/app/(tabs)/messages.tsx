@@ -7,6 +7,7 @@ import { Notice } from '../../src/components/ui';
 import { listConversations, type ConversationSummary } from '../../src/features/chat/api';
 import { badgeText } from '../../src/domain/unread';
 import { refreshUnread, useUnread } from '../../src/features/chat/unread';
+import { fetchMyTickets } from '../../src/features/support/api';
 import { friendlyError } from '../../src/lib/errors';
 import { DAY, readSnapshot, writeSnapshot } from '../../src/lib/snapshot';
 import { colors, spacing } from '../../src/theme';
@@ -18,6 +19,7 @@ export default function MessagesScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const unread = useUnread();
+  const [supportNew, setSupportNew] = useState(0);
 
   // Show the last list at once while the fresh one loads (kept per person, wiped on sign-out).
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function MessagesScreen() {
       setItems(fresh);
       void writeSnapshot(`messages.${userId}`, fresh);
       void refreshUnread();
+      fetchMyTickets().then((t) => setSupportNew(t.filter((x) => x.unreadReply).length)).catch(() => setSupportNew(0));
       setError('');
     } catch (e) {
       setError(friendlyError(e));
@@ -63,6 +66,15 @@ export default function MessagesScreen() {
         refreshing={loading}
         onRefresh={load}
         contentContainerStyle={{ flexGrow: 1 }}
+        ListHeaderComponent={(
+          <Pressable accessibilityRole="button" style={[styles.row, styles.support]} onPress={() => router.push('/support')}>
+            <View style={styles.top}>
+              <Text style={[styles.name, supportNew > 0 ? styles.bold : null]}>YOUcart Support</Text>
+              {supportNew > 0 ? <View style={styles.badge}><Text style={styles.badgeText}>{badgeText(supportNew)}</Text></View> : null}
+            </View>
+            <Text style={styles.listing} numberOfLines={1}>Ask the helper, message our team or call</Text>
+          </Pressable>
+        )}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" style={styles.row} onPress={() => router.push(`/chat/${item.id}`)}>
             <View style={styles.top}>
@@ -94,6 +106,7 @@ const styles = StyleSheet.create({
   listing: { fontSize: 14, color: colors.muted },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   bold: { fontWeight: '800' },
+  support: { backgroundColor: colors.primarySoft },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.xs },
