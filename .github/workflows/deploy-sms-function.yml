@@ -34,4 +34,4 @@ jobs:
           # --no-verify-jwt: Supabase calls an Auth hook with a signature, not a login token (the function checks the signature).
           supabase functions deploy send-sms --project-ref "$REF" --no-verify-jwt --use-api --yes
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN1 }}
