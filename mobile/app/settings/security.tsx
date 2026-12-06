@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { PhoneVerifyCard } from '../../src/components/PhoneVerifyCard';
+import { StepUpCard } from '../../src/components/StepUpCard';
+import { isStepUpError } from '../../src/domain/stepUp';
 import { DangerConfirm } from '../../src/components/DangerConfirm';
 import { Button, Notice, PasswordField, SectionTitle } from '../../src/components/ui';
 import { ACCOUNT_DELETE } from '../../src/domain/closeAccount';
@@ -27,6 +29,7 @@ export default function Security() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [recheck, setRecheck] = useState(0);
 
   const captcha = useCaptcha('password_reset');
 
@@ -37,7 +40,7 @@ export default function Security() {
     const check = needsCheck ? captcha.problem() : null;
     if (check) { setError(check); return; }
     setBusy(name);
-    try { await job(); setDone(ok); } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); if (needsCheck) captcha.reset(); }
+    try { await job(); setDone(ok); } catch (e) { if (isStepUpError(friendlyError(e)) || isStepUpError(String((e as { message?: unknown })?.message ?? ''))) setRecheck((n) => n + 1); setError(friendlyError(e)); } finally { setBusy(''); if (needsCheck) captcha.reset(); }
   }
 
   async function deleteAccount() {
@@ -56,6 +59,8 @@ export default function Security() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {/* Appears only when two-factor is on and no code has been typed yet; Supabase blocks phone, email and password changes until then. */}
+      <StepUpCard recheck={recheck} />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {done ? <Notice>{done}</Notice> : null}
 
@@ -68,7 +73,7 @@ export default function Security() {
       ) : null}
 
       <SectionTitle>Phone number</SectionTitle>
-      <PhoneVerifyCard />
+      <PhoneVerifyCard stepUp={false} onNeedsStepUp={() => setRecheck((n) => n + 1)} />
 
       <SectionTitle>Change password</SectionTitle>
       <PasswordField label="New password" value={next} onChangeText={setNext} autoComplete="new-password" />
