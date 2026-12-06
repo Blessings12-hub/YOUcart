@@ -14,7 +14,7 @@ People can create an account and sign in with a **Zambian phone number and a pas
 - **Before turning on SMS confirmation later:** numbers saved while it was off were never checked. Clear the confirmed mark on them first, so they are asked to verify. This is a one-line database job; ask for it when the SMS company is chosen.
 - Forgot password for a phone account: no reset by text yet. Use the email once added, or support.
 
-## Later: confirming numbers by text
+## Later: confirming numbers by text (set-up guide: docs/SMS_SETUP.md)
 The switch **"Confirm phone numbers by text message"** (`sms.verification.enabled`) stays OFF. When a text message company is chosen, a sender is connected to Supabase (Authentication, Hooks, Send SMS), and then the switch is turned on:
 - people verify their number in Settings, Security (the screen already exists);
 - a verified phone **and** a confirmed email are required for "contact verified" again.
