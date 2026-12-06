@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthPicker } from '../../src/components/AuthPicker';
-import { Logo } from '../../src/components/Logo';
+import { AuthShell } from '../../src/components/AuthShell';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { signInWait } from '../../src/domain/password';
@@ -66,16 +64,7 @@ export default function SignIn() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <Logo size={72} stacked />
-            <Text style={styles.tagline}>Buy. Sell. Deliver.</Text>
-          </View>
-
-          <AuthPicker method="email" mode="in" />
-
+    <AuthShell method="email" mode="in" title="Welcome back" subtitle="Sign in to pick up where you left off.">
           {error ? <Notice tone="error">{error}</Notice> : null}
           {info ? <Notice>{info}</Notice> : null}
 
@@ -87,21 +76,19 @@ export default function SignIn() {
             autoComplete="email"
             keyboardType="email-address"
           />
-          <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="password" />
+          <View style={{ gap: spacing.sm }}>
+            <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="password" />
+            <Pressable accessibilityRole="button" onPress={forgotPassword} style={styles.forgot}><Text style={styles.forgotText}>Forgot your password?</Text></Pressable>
+          </View>
 
           {captcha.box}
           <Button title="Sign in" onPress={signIn} loading={busy} />
-          <Button title="Forgot password" variant="secondary" onPress={forgotPassword} />
 
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, gap: spacing.sm },
-  tagline: { fontSize: 16, color: colors.muted },
+  forgot: { alignSelf: 'flex-end', paddingVertical: 4 },
+  forgotText: { color: colors.primary, fontWeight: '700' },
 });

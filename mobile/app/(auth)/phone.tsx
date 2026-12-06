@@ -1,10 +1,8 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthPicker } from '../../src/components/AuthPicker';
-import { Logo } from '../../src/components/Logo';
+import { AuthShell } from '../../src/components/AuthShell';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { normalizeZambianNumber } from '../../src/domain/phone';
 import { fetchLegalList } from '../../src/features/legal/api';
@@ -70,13 +68,7 @@ export default function PhoneAccount() {
   const off = !flags['auth.phone.enabled'];
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}><Logo size={56} /></View>
-          <AuthPicker method="phone" mode={mode} />
-          <Text style={styles.title}>{mode === 'up' ? 'Create an account with your number' : 'Sign in with your number'}</Text>
-
+    <AuthShell method="phone" mode={mode} title={mode === 'up' ? 'Create your account' : 'Welcome back'} subtitle={mode === 'up' ? 'Use your phone number and a password.' : 'Use the number and password you signed up with.'}>
           {off ? (
             <>
               <Notice>Phone number accounts are not available yet. Please use your email for now.</Notice>
@@ -85,9 +77,6 @@ export default function PhoneAccount() {
           ) : (
             <>
               {error ? <Notice tone="error">{error}</Notice> : null}
-              {mode === 'up' ? (
-                <Notice>Already have an account with your email? Do not create a new one. Sign in with your email, then open Settings, Security, Phone number to add this number to that account.</Notice>
-              ) : null}
               {mode === 'up' ? <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} /> : null}
               <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
               <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'password'} />
@@ -101,24 +90,23 @@ export default function PhoneAccount() {
               ) : null}
               {captcha.box}
               <Button title={mode === 'up' ? 'Create account' : 'Sign in'} onPress={submit} loading={busy} />
-              <Text style={styles.small}>
-                {mode === 'up'
-                  ? 'Your number is not checked by text message yet. To sell on YOUcart you will also need to confirm an email address.'
-                  : 'Forgot your password? Sign in with your email instead, or ask support.'}
-              </Text>
+              <View style={{ gap: spacing.sm }}>
+                {mode === 'up' ? (
+                  <>
+                    <Text style={styles.small}>We do not check your number by text yet. To sell on YOUcart, you will also confirm an email address.</Text>
+                    <Text style={styles.small}>Already have an account with email? Sign in with it, then add this number in Settings, Security.</Text>
+                  </>
+                ) : (
+                  <Text style={styles.small}>Forgot your password? Sign in with your email instead, or ask support.</Text>
+                )}
+              </View>
             </>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.lg },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
   link: { color: colors.primary, fontWeight: '600', textAlign: 'center' },
   small: { fontSize: 13, color: colors.muted, textAlign: 'center' },
   agree: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },

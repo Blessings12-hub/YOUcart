@@ -5,8 +5,8 @@ import { authRoute, type AuthMethod, type AuthMode } from '../domain/authRoute';
 import { useFlags } from '../features/switches/useFlags';
 import { colors, radius, spacing } from '../theme';
 
-// The top of every sign-in screen: first how you want to use YOUcart (email or phone number), then whether you are
-// signing in or creating an account. Phone is hidden until the owner switches phone accounts on.
+// Two choices at the top of every sign-in screen. Big tabs: sign in or create an account. Under them, small pills:
+// use email or use a phone number. Phone is hidden until the owner switches phone accounts on.
 export function AuthPicker({ method, mode }: { method: AuthMethod; mode: AuthMode }) {
   const router = useRouter();
   const flags = useFlags();
@@ -18,42 +18,44 @@ export function AuthPicker({ method, mode }: { method: AuthMethod; mode: AuthMod
 
   return (
     <View style={styles.wrap}>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {([['in', 'Sign in'], ['up', 'Create account']] as const).map(([key, label]) => {
+          const on = key === mode;
+          return (
+            <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => go(method, key)} style={styles.tab}>
+              <Text style={[styles.tabText, on && styles.tabTextOn]}>{label}</Text>
+              <View style={[styles.bar, on && styles.barOn]} />
+            </Pressable>
+          );
+        })}
+      </View>
       {showPhone ? (
-        <Segment
-          options={[{ key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone number' }]}
-          value={method}
-          onPick={(k) => go(k as AuthMethod, mode)}
-        />
+        <View style={styles.pills}>
+          {([['email', 'Email'], ['phone', 'Phone number']] as const).map(([key, label]) => {
+            const on = key === method;
+            return (
+              <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => go(key, mode)} style={[styles.pill, on && styles.pillOn]}>
+                <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       ) : null}
-      <Segment
-        options={[{ key: 'in', label: 'Sign in' }, { key: 'up', label: 'Create account' }]}
-        value={mode}
-        onPick={(k) => go(method, k as AuthMode)}
-      />
-    </View>
-  );
-}
-
-function Segment({ options, value, onPick }: { options: { key: string; label: string }[]; value: string; onPick: (key: string) => void }) {
-  return (
-    <View style={styles.segment}>
-      {options.map((o) => {
-        const on = o.key === value;
-        return (
-          <Pressable key={o.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onPick(o.key)} style={[styles.item, on && styles.itemOn]}>
-            <Text style={[styles.text, on && styles.textOn]}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
-  segment: { flexDirection: 'row', backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 4, gap: 4 },
-  item: { flex: 1, paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center' },
-  itemOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  text: { color: colors.muted, fontWeight: '600' },
-  textOn: { color: colors.primary, fontWeight: '800' },
+  wrap: { gap: spacing.lg },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border },
+  tab: { flex: 1, alignItems: 'center', paddingTop: spacing.md },
+  tabText: { fontSize: 16, fontWeight: '600', color: colors.muted, paddingBottom: spacing.md },
+  tabTextOn: { color: colors.text, fontWeight: '800' },
+  bar: { height: 3, alignSelf: 'stretch', backgroundColor: 'transparent', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  barOn: { backgroundColor: colors.primary },
+  pills: { flexDirection: 'row', gap: spacing.sm },
+  pill: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  pillOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  pillText: { fontSize: 14, fontWeight: '600', color: colors.muted },
+  pillTextOn: { color: colors.primaryDark, fontWeight: '800' },
 });
