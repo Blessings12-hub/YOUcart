@@ -1,3 +1,5 @@
+import { STEP_UP_MESSAGE, isStepUpError } from '../domain/stepUp';
+
 // Supabase errors are plain objects with a message, not Error instances.
 // Messages written in our own database functions are already readable and pass through.
 // Anything that looks technical is replaced.
@@ -15,6 +17,8 @@ export function friendlyError(error: unknown): string {
   if (code === 'PGRST202' || code === '42883' || /could not find the function/i.test(message)) {
     return 'This part of YOUcart is being updated. Please try again in a few minutes.';
   }
+  // Two-factor is on but this sign-in has not used it yet (Supabase "AAL2 session is required ...").
+  if (isStepUpError(message)) return STEP_UP_MESSAGE;
   if (/timed out|timeout|aborted/i.test(message)) {
     return 'The connection is slow right now. Please try again in a moment.';
   }
