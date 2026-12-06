@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
 import { resendConfirmation } from '../features/account-hub/api';
 import { useCaptcha } from '../features/captcha/useCaptcha';
+import { isStepUpError } from '../domain/stepUp';
 import { friendlyError } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
+import { StepUpCard } from './StepUpCard';
 import { Button, Field, Notice } from './ui';
 
 // "Verify your email address" step for people applying to sell. The phone step is PhoneVerifyCard. Calls onChange(true) once the email is confirmed.
@@ -18,6 +20,7 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [recheck, setRecheck] = useState(0);
   const captcha = useCaptcha('password_reset');
 
   useEffect(() => { onChange?.(confirmed); }, [confirmed, onChange]);
@@ -44,7 +47,7 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
       const { error: e } = await supabase.auth.updateUser({ email: value });
       if (e) throw e;
       setDone(`We sent a confirmation link to ${value}. Tap it, then come back and press the button below.`);
-    } catch (e) { setError(friendlyError(e)); } finally { setBusy(''); }
+    } catch (e) { if (isStepUpError(String((e as { message?: unknown })?.message ?? ''))) setRecheck((n) => n + 1); setError(friendlyError(e)); } finally { setBusy(''); }
   }
 
   async function resend() {
@@ -64,6 +67,7 @@ export function EmailVerifyCard({ onChange }: { onChange?: (confirmed: boolean) 
       {!email ? (
         <>
           <Text style={styles.text}>You joined with your phone number. Add an email address to apply to sell. We will send it a confirmation link.</Text>
+          <StepUpCard recheck={recheck} />
           {error ? <Notice tone="error">{error}</Notice> : null}
           {done ? <Notice>{done}</Notice> : null}
           <Field label="Email" value={newEmail} onChangeText={setNewEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />

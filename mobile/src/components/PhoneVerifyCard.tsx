@@ -4,15 +4,18 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fetchMyPhone, saveMyPhone } from '../features/account-hub/api';
 import { useFlags } from '../features/switches/useFlags';
 import { formatLocalNumber, maskPhone, normalizeZambianNumber, parseOtp, resendWait } from '../domain/phone';
+import { STEP_UP_MESSAGE, isStepUpError } from '../domain/stepUp';
 import { friendlyError } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
+import { StepUpCard } from './StepUpCard';
 import { Button, Field, Notice } from './ui';
 
 // Links a verified phone number to the account the person is already signed in with (one account per person).
 // It does nothing but explain itself while the switch "SMS verification codes" is off, so no text is ever sent by accident.
 // Calls onChange(true) when the number on this account is verified.
-export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) => void }) {
+// `stepUp` shows the two-factor code box when the account needs it. A screen that already shows its own (Security and login) turns it off.
+export function PhoneVerifyCard({ onChange, stepUp = true, onNeedsStepUp }: { onChange?: (verified: boolean) => void; stepUp?: boolean; onNeedsStepUp?: () => void }) {
   const flags = useFlags();
   const smsOn = flags['sms.verification.enabled'];
   const [verified, setVerified] = useState<string | null>(null);
@@ -24,6 +27,7 @@ export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [recheck, setRecheck] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +56,7 @@ export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) =
     const { error: failure } = await supabase.auth.updateUser({ phone: target });
     setBusy(false);
     if (failure) {
+      if (isStepUpError(failure.message)) { setRecheck((n) => n + 1); onNeedsStepUp?.(); return setError(STEP_UP_MESSAGE); }
       return setError(/already|registered|exists|taken/i.test(failure.message)
         ? 'This number is already linked to another account.' : friendlyError(failure));
     }
@@ -85,6 +90,7 @@ export function PhoneVerifyCard({ onChange }: { onChange?: (verified: boolean) =
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>Verify your phone number</Text>
+      {stepUp ? <StepUpCard recheck={recheck} /> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       {done ? <Notice>{done}</Notice> : null}
       {verified ? (
