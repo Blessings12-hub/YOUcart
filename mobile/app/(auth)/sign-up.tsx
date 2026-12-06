@@ -1,10 +1,8 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AuthPicker } from '../../src/components/AuthPicker';
-import { Logo } from '../../src/components/Logo';
+import { AuthShell } from '../../src/components/AuthShell';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { fetchLegalList } from '../../src/features/legal/api';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
@@ -52,18 +50,10 @@ export default function SignUp() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <Logo size={56} />
-          </View>
-          <AuthPicker method="email" mode="up" />
-          <Text style={styles.title}>Create your account</Text>
-
+    <AuthShell method="email" mode="up" title="Create your account" subtitle="Set up your account to buy and sell on YOUcart.">
           {sent ? (
             <>
-              <Notice>We sent a confirmation link to {email.trim()}. Open it, then come back and sign in.</Notice>
+              <Notice>We sent a link to {email.trim()}. Open it to confirm your email, then come back and sign in.</Notice>
               <Link href="/sign-in" style={styles.link}>Go to sign in</Link>
             </>
           ) : (
@@ -94,18 +84,11 @@ export default function SignUp() {
               <Button title="Create account" onPress={signUp} loading={busy} />
             </>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.lg },
-  title: { fontSize: 26, fontWeight: '700', color: colors.text },
-  footer: { textAlign: 'center', color: colors.muted },
   link: { color: colors.primary, fontWeight: '600' },
   agree: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
