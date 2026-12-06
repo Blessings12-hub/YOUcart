@@ -85,6 +85,9 @@ export default function PhoneAccount() {
           ) : (
             <>
               {error ? <Notice tone="error">{error}</Notice> : null}
+              {mode === 'up' ? (
+                <Notice>Already have an account with your email? Do not create a new one. Sign in with your email, then open Settings, Security, Phone number to add this number to that account.</Notice>
+              ) : null}
               {mode === 'up' ? <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} /> : null}
               <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
               <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'password'} />
