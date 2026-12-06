@@ -11,6 +11,15 @@ export function ontechNumber(raw: unknown): string | null {
   return /^260[579]\d{8}$/.test(digits) ? digits : null;
 }
 
+// Which number the text is for. When a signed-in person ADDS or CHANGES their number (our Security screen), Supabase puts the new
+// number in user.new_phone and user.phone is still empty or holds the old one. For a phone sign-up or sign-in it is user.phone.
+// Reading only user.phone made every "add my number" request fail with an invalid-number 400.
+export function targetPhone(user: unknown): string | null {
+  if (!user || typeof user !== 'object') return null;
+  const u = user as Record<string, unknown>;
+  return ontechNumber(u.new_phone) ?? ontechNumber(u.phone);
+}
+
 export function validOtp(raw: unknown): string | null {
   return typeof raw === 'string' && /^\d{4,10}$/.test(raw) ? raw : null;
 }

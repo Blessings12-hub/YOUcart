@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ontechBody, ontechNumber, readOntechReply, SMS_TEXT, validOtp } from './logic';
+import { ontechBody, ontechNumber, readOntechReply, SMS_TEXT, targetPhone, validOtp } from './logic';
 
 test('only Zambian mobile numbers are accepted, as digits starting with 260', () => {
   assert.equal(ontechNumber('260977123456'), '260977123456');
@@ -10,6 +10,17 @@ test('only Zambian mobile numbers are accepted, as digits starting with 260', ()
   assert.equal(ontechNumber('+27821234567'), null);
   assert.equal(ontechNumber('26022123456'), null);
   assert.equal(ontechNumber(undefined), null);
+});
+
+test('the number comes from new_phone when someone adds or changes it, and from phone for phone sign-in', () => {
+  assert.equal(targetPhone({ phone: '', new_phone: '260766722880' }), '260766722880');
+  assert.equal(targetPhone({ new_phone: '260766722880' }), '260766722880');
+  assert.equal(targetPhone({ phone: '260977123456' }), '260977123456');
+  // A pending change wins over the old number the account already has.
+  assert.equal(targetPhone({ phone: '260977123456', new_phone: '260766722880' }), '260766722880');
+  assert.equal(targetPhone({ phone: '', new_phone: '' }), null);
+  assert.equal(targetPhone({ new_phone: '+27821234567' }), null);
+  assert.equal(targetPhone(undefined), null);
 });
 
 test('the code must be digits', () => {

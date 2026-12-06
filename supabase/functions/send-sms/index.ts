@@ -14,7 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
 
-import { ontechBody, ontechNumber, readOntechReply, SMS_TEXT, validOtp } from './logic.ts';
+import { ontechBody, readOntechReply, SMS_TEXT, targetPhone, validOtp } from './logic.ts';
 
 const ONTECH_URL = 'https://bulksms.ontech.co.zm/smsservice/jsonapi';
 
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   // 1. Only Supabase Auth may call this: check its signature.
   const payload = await req.text();
   const headers = Object.fromEntries(req.headers);
-  let event: { user?: { phone?: unknown }; sms?: { otp?: unknown } };
+  let event: { user?: { phone?: unknown; new_phone?: unknown }; sms?: { otp?: unknown } };
   try {
     event = new Webhook(hookSecret.replace('v1,whsec_', '')).verify(payload, headers) as typeof event;
   } catch {
@@ -48,9 +48,13 @@ Deno.serve(async (req) => {
     return refuse('Not allowed.', 401);
   }
 
-  const phone = ontechNumber(event.user?.phone);
+  const phone = targetPhone(event.user);
   const otp = validOtp(event.sms?.otp);
-  if (!phone || !otp) return refuse('Type a Zambian mobile number, for example 0977 123 456.');
+  if (!phone || !otp) {
+    // Say which part was missing, never the values, so the next failure can be diagnosed from the function logs.
+    console.error(`[send-sms] refused: number ${phone ? 'ok' : 'missing or not Zambian'}, code ${otp ? 'ok' : 'missing'}, user.phone ${event.user?.phone ? 'set' : 'empty'}, user.new_phone ${event.user?.new_phone ? 'set' : 'empty'}`);
+    return refuse('Type a Zambian mobile number, for example 0977 123 456.');
+  }
   const tail = phone.slice(-4); // the only part of the number that is ever logged
 
   // 2. The master switch (Staff, Switches). While it is off nothing is sent and no credit is used.
