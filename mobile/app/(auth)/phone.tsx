@@ -1,8 +1,9 @@
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthPicker } from '../../src/components/AuthPicker';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { normalizeZambianNumber } from '../../src/domain/phone';
@@ -18,7 +19,8 @@ import { colors, spacing } from '../../src/theme';
 // until a text message company is connected (Staff, Switches). Hidden until the owner switches phone accounts on.
 export default function PhoneAccount() {
   const flags = useFlags();
-  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const { mode: modeParam } = useLocalSearchParams<{ mode?: string }>();
+  const mode: 'in' | 'up' = modeParam === 'up' ? 'up' : 'in';
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
   const [password, setPassword] = useState('');
@@ -72,6 +74,7 @@ export default function PhoneAccount() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}><Logo size={56} /></View>
+          <AuthPicker method="phone" mode={mode} />
           <Text style={styles.title}>{mode === 'up' ? 'Create an account with your number' : 'Sign in with your number'}</Text>
 
           {off ? (
@@ -100,10 +103,6 @@ export default function PhoneAccount() {
                   ? 'Your number is not checked by text message yet. To sell on YOUcart you will also need to confirm an email address.'
                   : 'Forgot your password? Sign in with your email instead, or ask support.'}
               </Text>
-              <Pressable onPress={() => { setMode(mode === 'up' ? 'in' : 'up'); setError(''); }}>
-                <Text style={styles.link}>{mode === 'up' ? 'I already have an account' : 'Create an account with my number'}</Text>
-              </Pressable>
-              <Link href="/sign-in" style={styles.link}>Use email instead</Link>
             </>
           )}
         </ScrollView>

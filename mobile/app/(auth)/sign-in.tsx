@@ -1,11 +1,10 @@
-import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthPicker } from '../../src/components/AuthPicker';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
-import { useFlags } from '../../src/features/switches/useFlags';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { signInWait } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
@@ -13,7 +12,6 @@ import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
 
 export default function SignIn() {
-  const flags = useFlags();
   const failures = useRef<number[]>([]);
   const captcha = useCaptcha('sign_in');
   const [email, setEmail] = useState('');
@@ -76,6 +74,8 @@ export default function SignIn() {
             <Text style={styles.tagline}>Buy. Sell. Deliver.</Text>
           </View>
 
+          <AuthPicker method="email" mode="in" />
+
           {error ? <Notice tone="error">{error}</Notice> : null}
           {info ? <Notice>{info}</Notice> : null}
 
@@ -92,11 +92,7 @@ export default function SignIn() {
           {captcha.box}
           <Button title="Sign in" onPress={signIn} loading={busy} />
           <Button title="Forgot password" variant="secondary" onPress={forgotPassword} />
-          {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Sign in or create an account with my phone number</Link> : null}
 
-          <Text style={styles.footer}>
-            New here? <Link href="/sign-up" style={styles.link}>Create an account</Link>
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -108,6 +104,4 @@ const styles = StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.lg, flexGrow: 1, justifyContent: 'center' },
   hero: { alignItems: 'center', backgroundColor: colors.primarySoft, borderRadius: 28, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, gap: spacing.sm },
   tagline: { fontSize: 16, color: colors.muted },
-  footer: { textAlign: 'center', color: colors.muted, marginTop: spacing.md },
-  link: { color: colors.primary, fontWeight: '600' },
 });
