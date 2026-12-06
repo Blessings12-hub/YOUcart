@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthPicker } from '../../src/components/AuthPicker';
 import { Logo } from '../../src/components/Logo';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { fetchLegalList } from '../../src/features/legal/api';
-import { useFlags } from '../../src/features/switches/useFlags';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
 import { friendlyError } from '../../src/lib/errors';
@@ -22,7 +22,6 @@ export default function SignUp() {
   const [sent, setSent] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const captcha = useCaptcha('sign_up');
-  const flags = useFlags();
 
   async function signUp() {
     setError('');
@@ -59,6 +58,7 @@ export default function SignUp() {
           <View style={styles.hero}>
             <Logo size={56} />
           </View>
+          <AuthPicker method="email" mode="up" />
           <Text style={styles.title}>Create your account</Text>
 
           {sent ? (
@@ -92,10 +92,6 @@ export default function SignUp() {
               </Pressable>
               {captcha.box}
               <Button title="Create account" onPress={signUp} loading={busy} />
-              {flags['auth.phone.enabled'] ? <Link href="/phone" style={styles.link}>Create an account with my phone number instead</Link> : null}
-              <Text style={styles.footer}>
-                Already have an account? <Link href="/sign-in" style={styles.link}>Sign in</Link>
-              </Text>
             </>
           )}
         </ScrollView>
