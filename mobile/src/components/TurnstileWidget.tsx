@@ -5,9 +5,9 @@ import { parseWidgetMessage, siteKey, widgetHtml, type CaptchaAction } from '../
 
 // Phone version: the Cloudflare check runs inside a small WebView. The page address is your website's address, because
 // Turnstile only works on the websites listed on the widget (EXPO_PUBLIC_WEB_URL must be one of them).
-type Props = { action: CaptchaAction; onToken: (token: string | null) => void };
+type Props = { action: CaptchaAction; onToken: (token: string | null) => void; onError?: (code: string) => void };
 
-export function TurnstileWidget({ action, onToken }: Props) {
+export function TurnstileWidget({ action, onToken, onError }: Props) {
   const key = siteKey();
   if (!key) return null;
   const html = widgetHtml(key, action);
@@ -17,6 +17,7 @@ export function TurnstileWidget({ action, onToken }: Props) {
     const msg = parseWidgetMessage(event.nativeEvent.data);
     if (!msg) return;
     onToken(msg.type === 'token' ? msg.token : null);
+    if (msg.type === 'error') onError?.(msg.code ?? '');
   }
 
   return (
