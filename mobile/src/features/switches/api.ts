@@ -29,10 +29,26 @@ export async function setFeeSetting(key: string, value: number, reason: string):
 export async function fetchFeeSettings(): Promise<Record<string, number>> {
   const { data } = await supabase.from('platform_settings').select('key,value').in('key', [
     'fees.commission.percent', 'fees.buyer_service.percent', 'fees.buyer_service.min_zmw', 'fees.buyer_service.max_zmw', 'promotion.price_zmw_7_days',
+    'fees.debt_limit.zmw', 'fees.debt_overdue_days',
   ]);
   const out: Record<string, number> = {};
   for (const r of data ?? []) out[String(r.key)] = Number(r.value);
   return out;
+}
+
+export async function fetchPayInstructions(): Promise<string> {
+  const { data } = await supabase.from('platform_settings').select('value').eq('key', 'fees.pay_instructions').maybeSingle();
+  return typeof data?.value === 'string' ? data.value : '';
+}
+
+export async function setPayInstructions(text: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('fee_pay_instructions_set', { p_text: text, p_reason: reason.trim() });
+  if (error) throw error;
+}
+
+export async function chargeSeller(code: string, kind: 'verification' | 'storefront', amount: number, note: string): Promise<void> {
+  const { error } = await supabase.rpc('finance_ledger_charge', { p_code: code, p_kind: kind, p_amount: amount, p_note: note.trim() });
+  if (error) throw error;
 }
 
 export async function fetchBuyerQuote(orderId: string): Promise<BuyerQuote | null> {

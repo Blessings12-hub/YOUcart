@@ -77,6 +77,7 @@ export default function SellHub() {
       {flags['promotion.enabled'] || flags['ads.campaigns.enabled'] || flags['plans.enabled'] || flags['fees.commission.enabled'] ? (
         <Button title="Grow your sales and see your fees" variant="secondary" onPress={() => router.push('/growth' as never)} />
       ) : null}
+      {facts.sellerStatus === 'active' ? <Button title="My fees" variant="secondary" onPress={() => router.push('/fees' as never)} /> : null}
       {sections.length === 0 && !banner ? <Notice>Nothing to show here yet.</Notice> : null}
     </ScrollView>
   );

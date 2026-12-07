@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  ALL_OFF, campaignError, etaText, isInZambia, mapsLink, parseFeeValue, planTotal, reasonError, secondsAgoText, toBuyerQuote,
+  ALL_OFF, campaignError, etaText, feeMonths, feeWarning, isInZambia, mapsLink, parseFeeValue, planTotal, reasonError, secondsAgoText, toBuyerQuote,
   toFlags, toMyFees, toSellerQuote, toSwitchRows, toTrackView,
 } from './switches';
 
@@ -87,4 +87,37 @@ test('campaign and plan checks', () => {
   assert.notEqual(campaignError('Easter sale', 'short'), null);
   assert.equal(campaignError('Easter sale', 'Please advertise my shop sale'), null);
   assert.equal(planTotal({ code: 'a', name: 'A', pricePerMonth: 120, perks: [] }, 3), 360);
+});
+
+test('feeMonths groups by month, newest first', () => {
+  const entries = [
+    { id: 'a', kind: 'commission', amount: 40, status: 'accrued', note: null, createdAt: '2026-11-03T10:00:00Z' },
+    { id: 'b', kind: 'commission', amount: 10, status: 'collected', note: null, createdAt: '2026-11-20T10:00:00Z' },
+    { id: 'c', kind: 'verification', amount: 50, status: 'accrued', note: 'Badge', createdAt: '2026-12-01T10:00:00Z' },
+    { id: 'd', kind: 'plan', amount: 5, status: 'waived', note: null, createdAt: 'not a date' },
+  ];
+  const months = feeMonths(entries);
+  assert.deepEqual(months.map((m) => m.label), ['December 2026', 'November 2026']);
+  assert.equal(months[1]?.owed, 40);
+  assert.equal(months[1]?.paid, 10);
+  assert.equal(months[0]?.entries.length, 1);
+});
+
+test('feeWarning speaks only when it matters', () => {
+  const base = { owed: 0, paid: 0, blocked: false, limit: 0, overdueDays: 0, oldestDays: 0, payInstructions: '', entries: [] };
+  assert.equal(feeWarning(base), null);
+  assert.equal(feeWarning({ ...base, owed: 50 }), null);
+  assert.match(feeWarning({ ...base, owed: 250, limit: 300 }) ?? '', /pause at K300/);
+  assert.match(feeWarning({ ...base, owed: 20, overdueDays: 30, oldestDays: 25 }) ?? '', /25 days/);
+  assert.match(feeWarning({ ...base, owed: 400, limit: 300, blocked: true }) ?? '', /Pay it to post new listings/);
+});
+
+test('toMyFees reads the new fields and survives old answers', () => {
+  const f = toMyFees({ owed_zmw: 12, paid_zmw: 3, blocked: true, limit_zmw: 300, overdue_days: 30, oldest_days: 4, pay_instructions: 'Pay MTN', entries: [] });
+  assert.equal(f.blocked, true);
+  assert.equal(f.limit, 300);
+  assert.equal(f.payInstructions, 'Pay MTN');
+  const old = toMyFees({ owed_zmw: 1, paid_zmw: 0, entries: [] });
+  assert.equal(old.blocked, false);
+  assert.equal(old.payInstructions, '');
 });

@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { FEE_SETTING_LIMITS, parseFeeValue, reasonError, type SwitchRow } from '../../src/domain/switches';
-import { fetchFeeSettings, fetchSwitchRows, setFeeSetting, setSwitch } from '../../src/features/switches/api';
+import { fetchFeeSettings, fetchPayInstructions, fetchSwitchRows, setFeeSetting, setPayInstructions, setSwitch } from '../../src/features/switches/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
@@ -14,6 +14,7 @@ export default function Switches() {
   const [fees, setFees] = useState<Record<string, number>>({});
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
+  const [pay, setPay] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -21,9 +22,10 @@ export default function Switches() {
 
   const load = useCallback(async () => {
     try {
-      const [r, f] = await Promise.all([fetchSwitchRows(), fetchFeeSettings()]);
+      const [r, f, p] = await Promise.all([fetchSwitchRows(), fetchFeeSettings(), fetchPayInstructions()]);
       setRows(r);
       setFees(f);
+      setPay((cur) => cur || p);
       setError('');
     } catch (e) {
       setError(friendlyError(e));
@@ -77,7 +79,7 @@ export default function Switches() {
       <Notice>These are placeholders until you decide. Commission is planned at 3 to 5 percent of the item price.</Notice>
       {Object.entries(FEE_SETTING_LIMITS).map(([key, lim]) => (
         <View key={key} style={styles.card}>
-          <Text style={styles.title}>{lim.label}: {fees[key] ?? '?'}{lim.unit === '%' ? '%' : ''}{lim.unit === 'K' ? ' kwacha' : ''}</Text>
+          <Text style={styles.title}>{lim.label}: {fees[key] ?? '?'}{lim.unit === '%' ? '%' : ''}{lim.unit === 'K' ? ' kwacha' : ''}{lim.unit === 'days' ? ' days' : ''}</Text>
           <Field label="New value" value={edit[key] ?? ''} onChangeText={(t) => setEdit((e) => ({ ...e, [key]: t }))} keyboardType="decimal-pad" />
           <Button
             title="Save"
@@ -91,6 +93,11 @@ export default function Switches() {
           />
         </View>
       ))}
+
+      <SectionTitle>How sellers pay you</SectionTitle>
+      <Notice>Shown to sellers on their My fees screen. Say which number or account to pay and what to quote, for example their USR number.</Notice>
+      <Field label="Payment instructions" value={pay} onChangeText={setPay} maxLength={400} multiline />
+      <Button title="Save instructions" variant="secondary" disabled={busy} onPress={() => void run(() => setPayInstructions(pay, reason), 'Payment instructions saved.')} />
     </ScrollView>
   );
 }
