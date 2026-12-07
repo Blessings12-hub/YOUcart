@@ -36,7 +36,7 @@ export default function CaseNew() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       <Text style={styles.meta}>About: {p.subjectType}{p.label ? ` · ${p.label}` : ''}</Text>
       <SectionTitle>What kind of message?</SectionTitle>
       <View style={styles.chips}>{CASE_KINDS.map((k) => <Chip key={k.key} label={k.label} selected={kind === k.key} onPress={() => setKind(k.key)} />)}</View>
@@ -52,6 +52,7 @@ export default function CaseNew() {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   pad: { padding: spacing.lg, gap: spacing.md },
   meta: { color: colors.muted, fontSize: 13 },
   text: { color: colors.text },

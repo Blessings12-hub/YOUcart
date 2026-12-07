@@ -48,7 +48,7 @@ export default function SupportNumbers() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
       {error ? <Notice tone="error">{error}</Notice> : null}
       {message ? <Notice>{message}</Notice> : null}
       <SectionTitle>Support phone numbers</SectionTitle>
@@ -88,6 +88,7 @@ export default function SupportNumbers() {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   pad: { padding: spacing.lg, gap: spacing.md },
   meta: { color: colors.muted, fontSize: 13 },
   title: { fontWeight: '700', color: colors.text },
