@@ -108,7 +108,7 @@ export default function EditProfile() {
         maxLength={20}
         placeholder="0977 123 456"
       />
-      <Text style={styles.hint}>Kept private. It is not shown on your profile or to buyers and sellers. We do not send anything to it yet. Leave it empty to remove it.</Text>
+      <Text style={styles.hint}>Kept private. It is not shown on your profile or to buyers and sellers. To prove it is yours, verify it in Settings, Security and login. Leave it empty to remove it.</Text>
       <View style={styles.locationCard}>
         <Text style={styles.locationTitle}>Delivery location</Text>
         <Text style={styles.locationLine}>{location ?? 'Not set yet'}</Text>

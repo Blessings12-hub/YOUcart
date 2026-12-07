@@ -75,7 +75,7 @@ export default function NotificationsScreen() {
         {unread > 0 ? <Button title={`Mark ${unread} as read`} variant="secondary" onPress={readAll} /> : null}
         <Button title="Settings" variant="secondary" onPress={() => router.push('/notification-settings')} />
       </View>
-      {loaded && items.length === 0 ? <Text style={styles.empty}>Nothing here yet.</Text> : null}
+      {loaded && items.length === 0 ? <Text style={styles.empty}>You are all caught up. Updates about your orders, messages and saved searches will show up here.</Text> : null}
       {items.map((n) => (
         <Pressable key={n.id} onPress={() => open(n)} style={[styles.card, !n.read && styles.unread]} accessibilityRole="button">
           <Text style={styles.meta}>
