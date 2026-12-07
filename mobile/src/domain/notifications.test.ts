@@ -72,6 +72,7 @@ test('every kind of link the database sends opens the screen it is about', () =>
     ['/verify/business', '/verify/business'],
     ['/account/cases', '/account/cases'],
     ['/growth', '/growth'],
+    ['/fees', '/fees'],
     ['/promote/campaigns', '/growth'],
     ['/settings', '/growth'],
     [`/admin/case/${id}`, `/admin/case/${id}`],

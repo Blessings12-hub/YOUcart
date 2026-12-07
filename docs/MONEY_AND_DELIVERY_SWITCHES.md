@@ -68,3 +68,16 @@ Buyers pay sellers directly, so YOUcart never sees the money. Fees are written t
 - **One-off charges** (finance, Staff tools, Campaigns, plans and fees): a verification fee or shop page fee added by the seller's USR or SLR number. It is audited and joins the seller's list. Nothing charges these automatically yet; staff add them by hand.
 - Not decided here: the limit, the days, the prices, and how fees must be described and taxed (owner and accountant).
 - Known gap: a seller and buyer can agree a sale in chat and never complete it in YOUcart, so no commission is recorded. Fees that do not depend on seeing the sale (promotion, campaigns, plans, verification, shop page) are safer to start with.
+
+## Commission for sales agreed in chat (migration 0069)
+
+Most early sales will be agreed in chat and paid directly, outside a YOUcart order. So:
+
+1. A buyer writes to the seller about a listing.
+2. The seller marks the listing **Sold**.
+3. YOUcart records the commission (the commission percent of the price when marked sold) and sends the seller a message that cannot be turned off: "You owe K__ commission. Please pay within N days to keep posting new listings." It opens **My fees**.
+4. If it stays unpaid for N days, the seller cannot publish new listings until finance marks it collected. Live listings stay live.
+
+- Needs **Seller commission** ON, and "Days a fee may stay unpaid" set to 3 (same screen). With days at 0 the message says "Open My fees to see how to pay" and nobody is blocked.
+- One charge per listing, ever. No chat from a buyer, no charge. Sales made through a YOUcart order are skipped here (their commission is recorded by the order).
+- Known gap: only the seller knows a sale happened. A seller who pauses or removes the listing instead of marking it sold is not charged. Rules that keep sellers honest (for example, reviews or "sold" badges that buyers value) are worth a thought.
