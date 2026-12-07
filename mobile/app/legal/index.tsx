@@ -19,6 +19,7 @@ export default function LegalIndex() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {!items && !error ? <ActivityIndicator color={colors.primary} /> : null}
+      {items && items.length === 0 ? <Notice>The legal documents are not published yet. Please check again soon.</Notice> : null}
       {items?.map((d) => (
         <Pressable key={d.docType} accessibilityRole="button" onPress={() => router.push(`/legal/${d.docType}` as never)} style={styles.card}>
           <Text style={styles.title}>{d.title}</Text>

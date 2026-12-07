@@ -93,7 +93,7 @@ export default function PhoneAccount() {
               <View style={{ gap: spacing.sm }}>
                 {mode === 'up' ? (
                   <>
-                    <Text style={styles.small}>We do not check your number by text yet. To sell on YOUcart, you will also confirm an email address.</Text>
+                    <Text style={styles.small}>{flags['sms.verification.enabled'] ? 'We will text a code to this number to check it. To sell on YOUcart, you will also confirm an email address.' : 'We do not check your number by text yet. To sell on YOUcart, you will also confirm an email address.'}</Text>
                     <Text style={styles.small}>Already have an account with email? Sign in with it, then add this number in Settings, Security.</Text>
                   </>
                 ) : (

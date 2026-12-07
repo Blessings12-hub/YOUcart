@@ -137,6 +137,7 @@ export default function ChatScreen() {
               Keep the conversation here. Never send money before you have seen the item. Press and hold a message to report it.
             </Text>
           }
+          ListEmptyComponent={<Text style={styles.safety}>No messages yet. Say hello and ask about the item.</Text>}
           renderItem={({ item }) => {
             const mine = item.senderId === userId;
             return (

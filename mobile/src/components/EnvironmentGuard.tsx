@@ -50,7 +50,7 @@ export function EnvironmentGuard({ children }: { children: ReactNode }) {
     <>
       {children}
       {appEnv === 'test' ? (
-        <View pointerEvents="none" style={[styles.pill, { bottom: insets.bottom + 64 }]} accessibilityLabel="This is the test version">
+        <View pointerEvents="none" style={[styles.pill, { top: insets.top }]} accessibilityLabel="This is the test version">
           <Text style={styles.pillText}>{TEST_LABEL}</Text>
         </View>
       ) : null}
@@ -62,6 +62,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.background },
   title: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
   text: { fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 },
-  pill: { position: 'absolute', right: 8, opacity: 0.9, backgroundColor: '#B3261E', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
-  pillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  // Sits at the very top edge, centred, so it never covers a button, a tab or the text being read.
+  pill: { position: 'absolute', alignSelf: 'center', opacity: 0.9, backgroundColor: '#B3261E', paddingHorizontal: 10, paddingVertical: 0, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
+  pillText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
 });
