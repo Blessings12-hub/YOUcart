@@ -35,7 +35,7 @@ const OPENABLE: RegExp[] = [
   new RegExp(`^/selling/listing/${ID}$`),
   /^\/selling\/listings$/,
   /^\/account\/(cases|listings|reviews)$/,
-  /^\/growth$/,
+  /^\/(growth|fees)$/,
   new RegExp(`^/admin/(votes|birthdays)/${STAFF_ID}$`),
   new RegExp(`^/media/item/${STAFF_ID}$`),
   /^\/media\/requests$/,
