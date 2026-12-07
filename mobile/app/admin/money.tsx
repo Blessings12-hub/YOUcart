@@ -6,7 +6,7 @@ import { Button, ButtonRow, Field, Notice, SectionTitle } from '../../src/compon
 import { FEE_KIND_LABELS, CAMPAIGN_STATUS, type Campaign } from '../../src/domain/switches';
 import { formatKwacha, parsePrice } from '../../src/domain/money';
 import {
-  campaignStep, decidePlan, fetchCampaignQueue, fetchLedgerOpen, fetchLedgerSummary, fetchPlanQueue, settleLedger, type LedgerRow,
+  campaignStep, chargeSeller, decidePlan, fetchCampaignQueue, fetchLedgerOpen, fetchLedgerSummary, fetchPlanQueue, settleLedger, type LedgerRow,
 } from '../../src/features/switches/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
@@ -25,6 +25,11 @@ export default function Money() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [chargeCode, setChargeCode] = useState('');
+  const [chargeKind, setChargeKind] = useState<'verification' | 'storefront'>('verification');
+  const [chargeAmount, setChargeAmount] = useState('');
+  const [chargeNote, setChargeNote] = useState('');
+  const [chargeDone, setChargeDone] = useState('');
 
   const load = useCallback(async () => {
     // Each part may be refused for a role that does not have it; show what this person is allowed to see.
@@ -115,6 +120,30 @@ export default function Money() {
           </ButtonRow>
         </View>
       ))}
+
+      <SectionTitle>Add a one-off charge</SectionTitle>
+      <View style={styles.card}>
+        <Text style={styles.meta}>For a verification fee or a shop page. It joins the seller's list on My fees. Type the seller's USR or SLR number.</Text>
+        {chargeDone ? <Notice>{chargeDone}</Notice> : null}
+        <Field label="Seller number" value={chargeCode} onChangeText={setChargeCode} autoCapitalize="characters" placeholder="USR-000123" />
+        <ButtonRow>
+          <Button title="Verification" variant={chargeKind === 'verification' ? 'primary' : 'secondary'} onPress={() => setChargeKind('verification')} />
+          <Button title="Shop page" variant={chargeKind === 'storefront' ? 'primary' : 'secondary'} onPress={() => setChargeKind('storefront')} />
+        </ButtonRow>
+        <Field label="Amount in kwacha" value={chargeAmount} onChangeText={setChargeAmount} keyboardType="decimal-pad" />
+        <Field label="What it is for" value={chargeNote} onChangeText={setChargeNote} maxLength={300} />
+        <Button title="Add charge" disabled={busy !== null} loading={busy === 'charge'} onPress={async () => {
+          const amount = parsePrice(chargeAmount);
+          if (amount === null) { setError('Type the amount, for example 50.'); return; }
+          setBusy('charge'); setError(''); setChargeDone('');
+          try {
+            await chargeSeller(chargeCode, chargeKind, amount, chargeNote);
+            setChargeDone(`Charged ${chargeCode.trim().toUpperCase()} ${formatKwacha(amount)}.`);
+            setChargeCode(''); setChargeAmount(''); setChargeNote('');
+            await load();
+          } catch (e) { setError(friendlyError(e)); } finally { setBusy(null); }
+        }} />
+      </View>
     </ScrollView>
   );
 }

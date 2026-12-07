@@ -53,3 +53,18 @@ All of this was tested in the database and with unit tests. It has not been run 
 ## Phone sign-in (SMS code) setup
 
 The app side is built and hidden. To use it: (1) in Supabase go to Authentication, then Sign In / Providers, then Phone, and connect an SMS company (Supabase supports Twilio, MessageBird, Vonage and Textlocal); (2) turn on CAPTCHA and keep the rate limits; (3) test with Supabase "test phone numbers" first, which send no real SMS; (4) only then turn the switch on. Twilio's published price for an SMS to Zambia was about $0.39 per message when I checked, which is high: get quotes first, and verify prices yourself because they change. Email sign-in stays free and always works.
+
+## Seller fees owed, the unpaid-fees limit and one-off charges (migration 0068)
+
+Buyers pay sellers directly, so YOUcart never sees the money. Fees are written to the ledger and the seller pays YOUcart by hand.
+
+- **My fees** (seller, from Selling and business): what is owed and paid, month by month, and how to pay.
+- **How sellers pay you** (tech admin, Staff tools, Money and delivery switches): the plain words sellers see on My fees.
+- **Limits** (tech admin, same screen, both start at 0 = off):
+  - Unpaid fees limit in kwacha. At or above it, the seller cannot publish new listings.
+  - Days a fee may stay unpaid. Past it, the seller cannot publish new listings.
+  - Live listings stay live. Drafts, edits and pausing still work. Paying (finance marks it collected) lifts the block at once.
+  - The seller sees a warning on My fees when they are close.
+- **One-off charges** (finance, Staff tools, Campaigns, plans and fees): a verification fee or shop page fee added by the seller's USR or SLR number. It is audited and joins the seller's list. Nothing charges these automatically yet; staff add them by hand.
+- Not decided here: the limit, the days, the prices, and how fees must be described and taxed (owner and accountant).
+- Known gap: a seller and buyer can agree a sale in chat and never complete it in YOUcart, so no commission is recorded. Fees that do not depend on seeing the sale (promotion, campaigns, plans, verification, shop page) are safer to start with.

@@ -88,10 +88,14 @@ export function toSellerQuote(raw: unknown): SellerQuote | null {
   };
 }
 
-export type MyFees = { owed: number; paid: number; entries: { id: string; kind: string; amount: number; status: string; note: string | null; createdAt: string }[] };
+export type MyFees = {
+  owed: number; paid: number; blocked: boolean; limit: number; overdueDays: number; oldestDays: number; payInstructions: string;
+  entries: { id: string; kind: string; amount: number; status: string; note: string | null; createdAt: string }[];
+};
 
 export const FEE_KIND_LABELS: Record<string, string> = {
   commission: 'Commission', buyer_fee: 'Service fee', promotion: 'Promotion', campaign: 'Advertising campaign', plan: 'Seller plan',
+  verification: 'Verification', storefront: 'Shop page',
 };
 
 export function toMyFees(raw: unknown): MyFees {
@@ -99,6 +103,8 @@ export function toMyFees(raw: unknown): MyFees {
   const list = Array.isArray(o.entries) ? o.entries : [];
   return {
     owed: num(o.owed_zmw), paid: num(o.paid_zmw),
+    blocked: o.blocked === true, limit: num(o.limit_zmw), overdueDays: num(o.overdue_days), oldestDays: num(o.oldest_days),
+    payInstructions: typeof o.pay_instructions === 'string' ? o.pay_instructions : '',
     entries: list.map((e) => {
       const x = e as Record<string, unknown>;
       return { id: String(x.id), kind: String(x.kind), amount: num(x.amount_zmw), status: String(x.status), note: x.note ? String(x.note) : null, createdAt: String(x.created_at) };
@@ -113,7 +119,38 @@ export const FEE_SETTING_LIMITS: Record<string, { label: string; max: number; un
   'fees.buyer_service.min_zmw': { label: 'Smallest buyer fee', max: 1000, unit: 'K' },
   'fees.buyer_service.max_zmw': { label: 'Largest buyer fee', max: 1000, unit: 'K' },
   'promotion.price_zmw_7_days': { label: 'Promotion price for 7 days', max: 10000, unit: 'K' },
+  'fees.debt_limit.zmw': { label: 'Unpaid fees limit (0 = no limit)', max: 100000, unit: 'K' },
+  'fees.debt_overdue_days': { label: 'Days a fee may stay unpaid (0 = no limit)', max: 365, unit: 'days' },
 };
+
+// What a seller sees on My fees: entries grouped by month, newest month first, with what is still owed that month.
+export type FeeMonth = { key: string; label: string; owed: number; paid: number; entries: MyFees['entries'] };
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export function feeMonths(entries: MyFees['entries']): FeeMonth[] {
+  const byMonth = new Map<string, FeeMonth>();
+  for (const e of entries) {
+    const d = new Date(e.createdAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    let m = byMonth.get(key);
+    if (!m) { m = { key, label: `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`, owed: 0, paid: 0, entries: [] }; byMonth.set(key, m); }
+    m.entries.push(e);
+    if (e.status === 'accrued') m.owed += e.amount;
+    if (e.status === 'collected') m.paid += e.amount;
+  }
+  return [...byMonth.values()].sort((a, b) => (a.key < b.key ? 1 : -1));
+}
+
+// One plain sentence about the limit, or null when the seller is fine.
+export function feeWarning(f: MyFees): string | null {
+  if (f.blocked) return `You owe YOUcart K${f.owed.toFixed(2)}. Pay it to post new listings again. Your current listings stay live.`;
+  if (f.owed <= 0) return null;
+  if (f.limit > 0 && f.owed >= f.limit * 0.8) return `You owe K${f.owed.toFixed(2)}. New listings pause at K${f.limit.toFixed(0)}.`;
+  if (f.overdueDays > 0 && f.oldestDays >= f.overdueDays - 7) return `A fee has been unpaid for ${f.oldestDays} days. New listings pause after ${f.overdueDays} days.`;
+  return null;
+}
 
 export function parseFeeValue(key: string, text: string): { value: number } | { error: string } {
   const lim = FEE_SETTING_LIMITS[key];
