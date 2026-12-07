@@ -3,7 +3,7 @@ import { createElement, useEffect, useRef } from 'react';
 import { SCRIPT_URL, siteKey, type CaptchaAction } from '../domain/turnstile';
 
 // Website version: loads Cloudflare's script once and draws the check in place.
-type Props = { action: CaptchaAction; onToken: (token: string | null) => void };
+type Props = { action: CaptchaAction; onToken: (token: string | null) => void; onError?: (code: string) => void };
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: Record<string, unknown>) => string;
@@ -26,7 +26,7 @@ function loadScript(): Promise<TurnstileApi> {
   return w.__turnstileLoading;
 }
 
-export function TurnstileWidget({ action, onToken }: Props) {
+export function TurnstileWidget({ action, onToken, onError }: Props) {
   const ref = useRef<HTMLElement | null>(null);
   const key = siteKey();
 
@@ -44,15 +44,18 @@ export function TurnstileWidget({ action, onToken }: Props) {
           action,
           callback: (token: string) => onToken(token),
           'expired-callback': () => onToken(null),
-          'error-callback': () => onToken(null),
+          'error-callback': (code?: unknown) => { onToken(null); onError?.(String(code ?? '')); return true; },
+          retry: 'auto',
+          'retry-interval': 4000,
+          'refresh-expired': 'auto',
         });
       })
-      .catch(() => onToken(null));
+      .catch(() => { onToken(null); onError?.('200500'); });
     return () => {
       cancelled = true;
       if (api && widgetId) api.remove(widgetId);
     };
-  }, [key, action, onToken]);
+  }, [key, action, onToken, onError]);
 
   if (!key) return null;
   return createElement('div', { ref, style: { display: 'flex', justifyContent: 'center', minHeight: 65 }, 'aria-label': 'Security check' });
