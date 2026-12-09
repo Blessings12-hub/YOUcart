@@ -75,6 +75,9 @@ Deno.serve(async (req) => {
     });
     const body = await res.json().catch(() => null);
     const outcome = readOntechReply(res.ok, body);
+    // Keep Ontech's own answer in the logs (with the code and full number blanked) so a missing text can be traced to it.
+    const reply = JSON.stringify(body ?? null).split(otp).join('******').split(phone).join(`***${tail}`).slice(0, 400);
+    console.log(`[send-sms] Ontech answered http ${res.status}: ${reply}`);
     if (outcome.ok) {
       console.log(`[send-sms] accepted by Ontech for number ending ${tail}`);
       return new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } });
