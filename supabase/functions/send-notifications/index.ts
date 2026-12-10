@@ -6,13 +6,17 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided by Supabase to Edge Functions), WORKER_SECRET
 // Call it on a schedule with the header  x-worker-secret: <WORKER_SECRET>
 //
-// Email and SMS are not sent here: no provider has been chosen. Those deliveries stay switched off.
+// Email goes out through Gmail when GMAIL_USER and GMAIL_APP_PASSWORD are set (and APP_URL for the links).
+// It stays off until the platform setting notifications.email_enabled is 1. SMS is not sent here.
+// UNTESTED against real Gmail: check docs/EMAIL_SETUP.md before switching it on.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6.9.16';
+import { buildEmail, gmailSettings, smtpErrorIsFinal } from './logic.ts';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
 const BATCH = 100;
 
-type Job = { delivery_id: number; channel: string; token: string | null; title: string; body: string | null; link: string | null };
+type Job = { delivery_id: number; channel: string; user_id: string; token: string | null; title: string; body: string | null; link: string | null };
 type Ticket = { status: 'ok' | 'error'; id?: string; message?: string; details?: { error?: string } };
 
 Deno.serve(async (req) => {
@@ -32,9 +36,41 @@ Deno.serve(async (req) => {
   let failed = 0;
   const push = jobs.filter((j) => j.channel === 'push' && j.token);
 
-  // Anything that is not push (email, sms) has no sender yet: hand it back for a later retry
+  // Email: needs the Gmail secrets. Without them the job is reported as failed, never lost.
+  const mail = gmailSettings(Deno.env.get('GMAIL_USER'), Deno.env.get('GMAIL_APP_PASSWORD'));
+  const appUrl = Deno.env.get('APP_URL') ?? 'https://youcart-mobile.vercel.app';
+  // Port 465 on purpose: Supabase Edge Functions are said to block ports 25 and 587.
+  const transport = mail
+    ? nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: mail.user, pass: mail.pass } })
+    : null;
+  for (const j of jobs.filter((j) => j.channel === 'email')) {
+    if (!transport || !mail) {
+      await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: false, p_error: 'Email sender is not set up.', p_retry: false, p_disable_token: false });
+      failed++;
+      continue;
+    }
+    const { data: who } = await db.auth.admin.getUserById(j.user_id);
+    const to = who?.user?.email;
+    if (!to || !who?.user?.email_confirmed_at) {
+      await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: false, p_error: 'No confirmed email address.', p_retry: false, p_disable_token: false });
+      failed++;
+      continue;
+    }
+    try {
+      const m = buildEmail(j, appUrl);
+      const info = await transport.sendMail({ from: `YOUcart <${mail.user}>`, to, subject: m.subject, text: m.text, html: m.html });
+      await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: true, p_provider_ref: String(info.messageId ?? '').slice(0, 120) || null });
+      sent++;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not send.';
+      await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: false, p_error: msg.slice(0, 200), p_retry: !smtpErrorIsFinal(msg), p_disable_token: false });
+      failed++;
+    }
+  }
+
+  // Anything else that is not push (sms) has no sender yet: hand it back for a later retry
   // without disabling anything, so it is visible as failed rather than silently lost.
-  for (const j of jobs.filter((j) => j.channel !== 'push' || !j.token)) {
+  for (const j of jobs.filter((j) => j.channel === 'sms' || (j.channel === 'push' && !j.token))) {
     await db.rpc('report_notification_delivery', {
       p_id: j.delivery_id, p_ok: false, p_error: `No sender for ${j.channel}.`, p_retry: false, p_disable_token: false,
     });
