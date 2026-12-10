@@ -12,13 +12,16 @@ export type HealthSummary = {
   reportsOpen: number;
   disputesOpen: number;
   notificationsFailed24h: number;
+  feesOwed: number;
+  sellersOwing: number;
+  sellersBlocked: number;
   checkedAt: string;
 };
 
 type RawHealth = {
   errors_24h: number; error_kinds_24h: number; top_errors: { message: string; route: string | null; platform: string; total: number; last_seen: string }[];
   tickets_late: number; tickets_unassigned: number; seller_applications_waiting: number; listings_waiting: number; reports_open: number;
-  disputes_open: number; notifications_failed_24h: number; checked_at: string;
+  disputes_open: number; notifications_failed_24h: number; fees_owed_zmw?: number | string; sellers_owing?: number; sellers_blocked?: number; checked_at: string;
 };
 
 export async function fetchHealthSummary(): Promise<HealthSummary> {
@@ -30,7 +33,8 @@ export async function fetchHealthSummary(): Promise<HealthSummary> {
     topErrors: (r.top_errors ?? []).map((e) => ({ message: e.message, route: e.route, platform: e.platform, total: e.total, lastSeen: e.last_seen })),
     ticketsLate: r.tickets_late, ticketsUnassigned: r.tickets_unassigned, sellerApplicationsWaiting: r.seller_applications_waiting,
     listingsWaiting: r.listings_waiting, reportsOpen: r.reports_open, disputesOpen: r.disputes_open,
-    notificationsFailed24h: r.notifications_failed_24h, checkedAt: r.checked_at,
+    notificationsFailed24h: r.notifications_failed_24h,
+    feesOwed: Number(r.fees_owed_zmw ?? 0), sellersOwing: r.sellers_owing ?? 0, sellersBlocked: r.sellers_blocked ?? 0, checkedAt: r.checked_at,
   };
 }
 

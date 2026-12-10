@@ -39,6 +39,9 @@ export default function Health() {
         { label: 'Open reports', value: data.reportsOpen },
         { label: 'Open disputes', value: data.disputesOpen },
         { label: 'Notifications that failed (24 hours)', value: data.notificationsFailed24h, bad: data.notificationsFailed24h > 0 },
+        { label: 'Sellers who owe fees', value: data.sellersOwing },
+        { label: 'Sellers blocked from posting (unpaid fees)', value: data.sellersBlocked, bad: data.sellersBlocked > 0 },
+        { label: 'Unpaid fees in total (K)', value: Math.round(data.feesOwed) },
       ]
     : [];
 
