@@ -5,6 +5,7 @@ import { AuthShell } from '../../src/components/AuthShell';
 import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { signInWait } from '../../src/domain/password';
+import { authRedirectUrl } from '../../src/lib/authRedirect';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
@@ -57,7 +58,7 @@ export default function SignIn() {
       setError(check);
       return;
     }
-    const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), { captchaToken: captcha.options?.captchaToken });
+    const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), { captchaToken: captcha.options?.captchaToken, redirectTo: authRedirectUrl('/reset-password') });
     captcha.reset();
     if (failure) setError(friendlyError(failure));
     else setInfo('If an account exists for that email, a reset link is on its way.');

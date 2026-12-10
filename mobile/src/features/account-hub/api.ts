@@ -8,6 +8,7 @@ import { countUnreadNotifications } from '../notifications/api';
 import { paymentsEnabled } from '../payments/api';
 import { pickOnePhoto, toAppeal, toDispute, type Appeal, type Dispute } from '../trust/api';
 import type { HubBusiness, HubFacts } from './hub';
+import { authRedirectUrl } from '../../lib/authRedirect';
 import type { StripOrder } from './dashboard';
 import { readSellerApplication } from './sellerSummary';
 
@@ -130,11 +131,11 @@ export async function changePassword(newPassword: string) {
   if (error) throw error;
 }
 export async function resendConfirmation(email: string, captchaToken?: string) {
-  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } });
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken, emailRedirectTo: authRedirectUrl('/') } });
   if (error) throw error;
 }
 export async function sendResetEmail(email: string, captchaToken?: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: authRedirectUrl('/reset-password') });
   if (error) throw error;
 }
 export async function signOutOtherDevices() {
