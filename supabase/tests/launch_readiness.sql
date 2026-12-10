@@ -87,6 +87,8 @@ select zm_test.act_as(:'TECH', 'aal2');
 select zm_test.expect_equal((public.staff_health_summary() ->> 'errors_24h'), '3', 'three error occurrences in 24 hours');
 select zm_test.expect_equal((public.staff_health_summary() ->> 'error_kinds_24h'), '2', 'two kinds');
 select zm_test.expect_equal(jsonb_array_length(public.staff_health_summary() -> 'top_errors')::text, '2', 'top errors listed');
+select zm_test.expect_equal((public.staff_health_summary() ->> 'fees_owed_zmw'), '0', 'no unpaid fees yet');
+select zm_test.expect_equal((public.staff_health_summary() ->> 'sellers_blocked'), '0', 'no blocked sellers yet');
 
 -- 4. Reply speed ----------------------------------------------------------------------------------------------------
 select zm_test.act_as_admin();

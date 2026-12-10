@@ -5,7 +5,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Button, Chip, Notice, SectionTitle } from '../../src/components/ui';
 import { hoursText, minutesText, num, numOrNull, percentText, PERIODS, ratingText } from '../../src/domain/analytics';
 import { formatKwacha } from '../../src/domain/money';
+import { useAuth } from '../../src/auth/AuthProvider';
+import { toReplySpeed, replySpeedLabel, type ReplySpeed } from '../../src/domain/replySpeed';
+import { feeWarning, type MyFees } from '../../src/domain/switches';
 import { fetchEngagement, fetchSellerAnalytics } from '../../src/features/analytics/api';
+import { fetchReplySpeed } from '../../src/features/launch/api';
+import { fetchMyFees } from '../../src/features/switches/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 import { SellerGate } from '../../src/components/SellerGate';
@@ -28,12 +33,18 @@ function SellerNumbers() {
   const [data, setData] = useState<any | null>(null);
   const [eng, setEng] = useState<any | null>(null);
   const [error, setError] = useState('');
+  const { userId } = useAuth();
+  const [speed, setSpeed] = useState<ReplySpeed | null>(null);
+  const [fees, setFees] = useState<MyFees | null>(null);
 
   const load = useCallback(() => {
     Promise.all([fetchSellerAnalytics(scope, days), fetchEngagement(scope, days)])
       .then(([a, e]) => { setData(a); setEng(e); setError(''); })
       .catch((e) => setError(friendlyError(e)));
-  }, [scope, days]);
+    // These two are extras: if either fails the page still shows everything else.
+    if (!scope && userId) fetchReplySpeed(userId).then((r) => setSpeed(toReplySpeed(r))).catch(() => setSpeed(null));
+    if (!scope) fetchMyFees().then(setFees).catch(() => setFees(null));
+  }, [scope, days, userId]);
   useFocusEffect(load);
 
   if (!data && !error) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
@@ -85,6 +96,22 @@ function SellerNumbers() {
                 <Stat label="Waiting over 24 hours" value={String(num(eng.unanswered_over_24h))} hint="Buyers still waiting for you" />
                 <Stat label="Repeat customers" value={String(num(eng.repeat_customers))} hint="Bought from you more than once" />
               </View>
+            </>
+          ) : null}
+          {!scope && (replySpeedLabel(speed) || fees) ? (
+            <>
+              <SectionTitle>Your standing on YOUcart</SectionTitle>
+              {replySpeedLabel(speed) ? <Text style={styles.text}>Buyers see: {replySpeedLabel(speed)}.</Text> : <Text style={styles.text}>The reply-speed badge appears after enough chats. Answer buyers quickly to earn it.</Text>}
+              {fees ? (
+                <>
+                  <View style={styles.grid}>
+                    <Stat label="Fees you owe" value={formatKwacha(fees.owed)} />
+                    <Stat label="Fees you paid" value={formatKwacha(fees.paid)} />
+                  </View>
+                  {feeWarning(fees) ? <Notice tone="error">{feeWarning(fees)}</Notice> : null}
+                  <Button title="Open My fees" variant="secondary" onPress={() => router.push('/fees')} />
+                </>
+              ) : null}
             </>
           ) : null}
           {(data.top_listings ?? []).length > 0 ? (
