@@ -5,7 +5,7 @@ name: Update the TEST database
 # Runs by hand (Actions tab, "Update the TEST database", Run workflow) and after migrations change on main.
 #
 # One-time setup, in GitHub (repo Settings, Secrets and variables, Actions, New repository secret):
-#   SUPABASE_ACCESS_TOKEN   a personal access token from supabase.com/dashboard/account/tokens
+#   SUPABASE_ACCESS_TOKEN1 (or the older SUPABASE_ACCESS_TOKEN)   a personal access token from supabase.com/dashboard/account/tokens
 #   TEST_DB_PASSWORD        the TEST project's database password (Supabase, YOUcart-test, Project Settings, Database, Reset password)
 # See docs/ENVIRONMENTS.md.
 
@@ -42,7 +42,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN1 || secrets.SUPABASE_ACCESS_TOKEN }}
           TEST_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
 
       - name: Refuse to run against the live project
@@ -64,12 +64,12 @@ jobs:
           [ -f supabase/config.toml ] || supabase init --force
           supabase link --project-ref "$TEST_PROJECT_REF"
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN1 || secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Apply the migrations
         if: steps.secrets.outputs.ready == 'true'
         # --remote=<id> names the project explicitly (the newer CLI needs it), so it can never mean anything but the test project.
         run: supabase db push --remote="$TEST_PROJECT_REF" --yes
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN1 || secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
