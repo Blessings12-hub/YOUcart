@@ -9,6 +9,7 @@ test('guests can browse, open listings and open seller pages', () => {
   assert.equal(isPublicRoute(['(tabs)', 'cart']), true);
   assert.equal(isPublicRoute(['listing', '[id]']), true);
   assert.equal(isPublicRoute(['seller', '[id]']), true);
+  assert.equal(isPublicRoute(['reset-password']), true);
   assert.equal(isPublicRoute(['business', '[slug]']), true);
   assert.equal(isPublicRoute(['(auth)', 'sign-in']), true);
   assert.equal(isPublicRoute([]), true);

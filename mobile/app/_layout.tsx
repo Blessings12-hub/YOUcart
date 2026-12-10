@@ -18,6 +18,7 @@ import { onNotificationTapped, showPushWhileOpen } from '../src/features/notific
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { HeaderBack } from '../src/components/HeaderBack';
 import { SplashOverlay } from '../src/components/SplashOverlay';
+import { useAuthLinks } from '../src/features/auth/useAuthLinks';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
 
@@ -27,6 +28,7 @@ function AuthGate() {
   const { session, userId, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  useAuthLinks();
   // Has this phone shown the welcome screens to this person? Unknown until the phone answers.
   const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null);
   const [welcomeChecked, setWelcomeChecked] = useState(false);
@@ -86,7 +88,7 @@ function AuthGate() {
     const showWelcome = !!userId && !welcomeSeenNow(userId) && shouldShowWelcome(welcomeSeen, welcomeChecked);
     const inAuthGroup = segments[0] === '(auth)';
     if (!session && !isPublicRoute(segments)) router.replace('/sign-in');
-    else if (session && legalPending === true && segments[0] !== 'legal' && !inAuthGroup) router.replace('/legal/accept');
+    else if (session && legalPending === true && segments[0] !== 'legal' && segments[0] !== 'reset-password' && !inAuthGroup) router.replace('/legal/accept');
     else if (session && inAuthGroup) router.replace(showWelcome ? '/welcome' : '/');
     else if (session && showWelcome && segments[0] === '(tabs)') router.replace('/welcome');
   }, [session, userId, loading, segments, router, welcomeSeen, welcomeChecked, legalPending]);
@@ -103,6 +105,7 @@ function AuthGate() {
     <Stack screenOptions={{ headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.surface } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="listing/[id]" options={{ title: 'Listing' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       <Stack.Screen name="report" options={{ title: 'Report', presentation: 'modal' }} />

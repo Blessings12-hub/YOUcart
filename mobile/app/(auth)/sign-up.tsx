@@ -7,6 +7,7 @@ import { Button, Field, Notice, PasswordField } from '../../src/components/ui';
 import { fetchLegalList } from '../../src/features/legal/api';
 import { useCaptcha } from '../../src/features/captcha/useCaptcha';
 import { passwordProblem } from '../../src/domain/password';
+import { authRedirectUrl } from '../../src/lib/authRedirect';
 import { friendlyError } from '../../src/lib/errors';
 import { supabase } from '../../src/lib/supabase';
 import { colors, spacing } from '../../src/theme';
@@ -39,7 +40,7 @@ export default function SignUp() {
     const { data, error: failure } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { display_name: name.trim(), accepted_terms_version: termsVersion }, ...captcha.options },
+      options: { data: { display_name: name.trim(), accepted_terms_version: termsVersion }, emailRedirectTo: authRedirectUrl('/'), ...captcha.options },
     });
     setBusy(false);
     captcha.reset();
