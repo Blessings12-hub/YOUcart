@@ -21,6 +21,9 @@ env:
   TEST_PROJECT_REF: dknmyaemcbrkhxvxcpgb
   LIVE_PROJECT_REF: dbjyvwmrlijibsxtzjuz
 
+permissions:
+  contents: read
+
 jobs:
   push-migrations:
     name: Apply migrations to the test project
