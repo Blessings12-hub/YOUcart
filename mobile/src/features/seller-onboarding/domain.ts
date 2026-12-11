@@ -142,6 +142,37 @@ export function missingBeforeSend(f: Form, o: { agreementAccepted: boolean; docu
   return out;
 }
 
+// What is still missing on one step of the form, so Next can refuse to move on until the starred questions are answered.
+// Steps: 0 check contact, 1 about you (with the phone number), 2 what you will sell, 3 customers and declarations.
+export function stepMissing(step: number, f: Form, o: { contactVerified: boolean; phoneValid: boolean; preferredChosen: boolean }): string[] {
+  const out: string[] = [];
+  const len = (v: string) => v.trim().length;
+  if (step === 0 && !o.contactVerified) out.push('Verify your email (and your phone when asked) first');
+  if (step === 1) {
+    if (len(f.legal_name) < LIMITS.legal_name.min) out.push('Your full legal name');
+    if (len(f.nationality) < LIMITS.nationality.min) out.push('Your nationality');
+    if (!f.is_adult) out.push('Confirm that you are 18 or older');
+    if (len(f.id_number) < LIMITS.id_number.min) out.push(f.id_type === 'nrc' ? 'Your NRC number' : 'Your passport number');
+    if (len(f.residential_address) < LIMITS.residential_address.min) out.push('Your residential address');
+    if (!o.phoneValid) out.push('Your telephone number (for example 0971 000 111)');
+    if (!o.preferredChosen) out.push('How we should contact you');
+  }
+  if (step === 2) {
+    if (f.selling_location_id == null) out.push('Where you sell from');
+    if (f.category_ids.length === 0) out.push('At least one product category');
+    if (!f.sourcing_type || len(f.sourcing_info) < LIMITS.sourcing_info.min) out.push('Where your products come from');
+    if (!f.experience_level) out.push('Your selling experience');
+    const n = Number(f.expected_catalogue_size);
+    if (!Number.isInteger(n) || n < LIMITS.expected_catalogue_size.min) out.push('How many products you expect to list');
+  }
+  if (step === 3) {
+    if (len(f.returns_arrangements) < LIMITS.returns_arrangements.min) out.push('Your returns arrangements');
+    if (len(f.customer_service_arrangements) < LIMITS.customer_service_arrangements.min) out.push('How you will look after customers');
+    if (DECLARATIONS.some((d) => !f.declarations[d.key])) out.push('Tick every declaration');
+  }
+  return out;
+}
+
 export const canEdit = (s: AppStatus | null): boolean => s === null || s === 'draft';
 export const isFinished = (s: AppStatus): boolean => s === 'rejected' || s === 'revoked' || s === 'closed';
 

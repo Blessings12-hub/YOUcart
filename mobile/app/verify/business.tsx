@@ -22,7 +22,7 @@ import { makeSlug, slugProblem, validateBusinessName } from '../../src/domain/tr
 import * as api from '../../src/features/business-onboarding/api';
 import {
   BIZ_DECLARATIONS, BIZ_DOC_LABEL, BUSINESS_TYPES, businessStateLine, draftProblems, emptyBizForm, missingBeforeSend, ownershipTotal,
-  requiredBusinessDocs, type BizForm, type Party,
+  requiredBusinessDocs, stepMissing, type BizForm, type Party,
 } from '../../src/features/business-onboarding/domain';
 import { buildBusinessScreen, formFromApplication } from '../../src/features/business-onboarding/view';
 import { STATUS_HELP, STATUS_LABEL } from '../../src/features/seller-onboarding/domain';
@@ -233,6 +233,7 @@ function Application({ businessId }: { businessId: string }) {
   const stepLabels = ['Check your contact', 'The business', 'What you sell and who represents it', 'Owners, branches and permits', 'Declarations', ...(showDocsStep ? ['Documents and send'] : [])];
   const at = clampStep(step, stepLabels.length);
   const on = (i: number) => !model.editable || at === i;
+  const stepProblems = stepMissing(at, form, parties, { contactVerified: emailOk && (!smsOn || phoneOk), repPhoneValid: !('error' in normalizeZambianNumber(repPhone)), preferredChosen: !!preferred });
 
   return (
     <ScrollView ref={scroller} style={styles.screen} contentContainerStyle={styles.content}>
@@ -323,6 +324,9 @@ function Application({ businessId }: { businessId: string }) {
           <Field required label="NRC or passport number" value={form.rep_id_number} onChangeText={(v) => set('rep_id_number', v)} />
           <View style={styles.row}><Text style={[styles.text, { flex: 1 }]}>This person is a director or the owner</Text><Switch value={form.rep_is_director} onValueChange={(v) => set('rep_is_director', v)} /></View>
           {!form.rep_is_director ? <Notice>You will need a signed letter from a director giving you authority to act.</Notice> : null}
+          <ContactFields
+            phoneLabel="Representative's own telephone number" phone={repPhone} onPhone={setRepPhone} preferred={preferred} onPreferred={setPreferred}
+            extra={<Text style={styles.text}>The business telephone number is the one you typed on the business step. An officer will call both numbers.</Text>} />
           </>) : null}
 
           {at === 3 ? (<>
@@ -385,7 +389,7 @@ function Application({ businessId }: { businessId: string }) {
           <Button title="Save draft" variant="secondary" loading={busy} disabled={busy} onPress={() => withValidForm(() => void run(saveAll, 'Draft saved.'))} />
           {!showDocsStep ? <Notice>Save your draft, then the last step opens so you can add documents and send.</Notice> : null}
           </>) : null}
-          <StepButtons count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
+          <StepButtons problems={stepProblems} count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
         </>
       ) : null}
 
@@ -405,9 +409,11 @@ function Application({ businessId }: { businessId: string }) {
               </View>
             );
           })}
-          <ContactFields
-            phoneLabel="Representative's own telephone number" phone={repPhone} onPhone={setRepPhone} preferred={preferred} onPreferred={setPreferred}
-            extra={<Text style={styles.text}>The business telephone number is the one you typed above. An officer will call both numbers.</Text>} />
+          {!model.editable ? (
+            <ContactFields
+              phoneLabel="Representative's own telephone number" phone={repPhone} onPhone={setRepPhone} preferred={preferred} onPreferred={setPreferred}
+              extra={<Text style={styles.text}>The business telephone number is the one you typed above. An officer will call both numbers.</Text>} />
+          ) : null}
           <SectionTitle required>Business Seller Agreement</SectionTitle>
           {bizDoc ? <LegalSections sections={bizDoc.body} /> : null}
           {bizAccepted ? <Notice>You accepted the Business Seller Agreement for this business.</Notice> : bizDoc ? (
