@@ -66,6 +66,21 @@ Deno.serve(async (req) => {
   }
   if (allowed !== true) return refuse('Text message codes are switched off for now. Please use your email.');
 
+  // 2b. Spending guard: a cap per number per hour and per day, so nobody can run up the SMS bill.
+  const { data: verdict, error: guardError } = await db.rpc('sms_hook_allow', { p_phone: phone });
+  if (guardError) {
+    console.error('[send-sms] could not check the spending guard', guardError.code);
+    return refuse('We cannot send text messages right now. Please try again later.', 500);
+  }
+  if (verdict === 'phone_limit') {
+    console.error(`[send-sms] too many codes for number ending ${tail}`);
+    return refuse('Too many codes were sent to this number. Please wait an hour, or use your email.', 429);
+  }
+  if (verdict === 'day_limit') {
+    console.error('[send-sms] the daily cap is reached');
+    return refuse('Text message codes are paused for today. Please use your email.', 429);
+  }
+
   // 3. Send it. Ontech accepts the message only when it answers status 100.
   try {
     const res = await fetch(ONTECH_URL, {
