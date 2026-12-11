@@ -156,6 +156,35 @@ select zm_test.act_as_admin();
 update public.messages set created_at = now() - interval '30 days' where body = 'Are you there?';
 select zm_test.act_as(:'A');
 select zm_test.expect_error($q$select public.chat_delete_message((select id from public.chat_messages('88888888-8888-8888-8888-888888888888') where body = 'Are you there?'), true)$q$, 'too old');
+-- Replies, typing and the Messages list (migration 0077).
+select zm_test.act_as(:'A');
+insert into public.messages (conversation_id, body, reply_to)
+  select :'CONV', 'Replying', m.id from public.messages m where m.body = 'Are you there?';
+select zm_test.expect_equal((select reply_body from public.chat_messages(:'CONV') where body = 'Replying'), 'Are you there?', 'the quote is returned');
+select zm_test.act_as_admin();
+insert into public.conversations (id, listing_id, buyer_id, seller_id, last_message_at)
+  values ('88888888-8888-8888-8888-888888888889', '99999999-9999-9999-9999-999999999999', :'C', :'B', now());
+insert into public.messages (id, conversation_id, sender_id, body)
+  values ('77777777-7777-7777-7777-777777777777', '88888888-8888-8888-8888-888888888889', :'C', 'Other chat');
+select zm_test.act_as(:'A');
+insert into public.messages (conversation_id, body, reply_to) values (:'CONV', 'Sneaky', '77777777-7777-7777-7777-777777777777');
+select zm_test.expect_equal((select (reply_to is null)::text from public.chat_messages(:'CONV') where body = 'Sneaky'), 'true', 'cannot quote a message from another chat');
+
+select zm_test.act_as(:'B');
+select public.chat_set_typing(:'CONV');
+select zm_test.act_as(:'A');
+select zm_test.expect_equal((select count(*)::text from public.chat_typing where conversation_id = :'CONV' and user_id = :'B'), '1', 'typing is visible to the other person');
+select zm_test.act_as(:'C');
+select zm_test.expect_equal((select count(*)::text from public.chat_typing where conversation_id = :'CONV'), '0', 'outsiders see no typing');
+select zm_test.expect_error($q$select public.chat_set_typing('88888888-8888-8888-8888-888888888888')$q$, 'outsider typing');
+select zm_test.act_as_guest();
+select zm_test.expect_error($q$select public.chat_list_summaries()$q$, 'visitor list');
+select zm_test.act_as(:'A');
+select zm_test.expect_equal((select count(*)::text from public.chat_list_summaries()), '1', 'one chat in my list');
+select zm_test.expect_equal((select last_body from public.chat_list_summaries()), 'Sneaky', 'last message shown');
+select zm_test.act_as(:'C');
+select zm_test.expect_equal((select last_body from public.chat_list_summaries()), 'Other chat', 'each person sees only their own chats');
+
 -- A moderator opening a reported conversation sees the original text of a message deleted for everyone.
 select zm_test.act_as_admin();
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values

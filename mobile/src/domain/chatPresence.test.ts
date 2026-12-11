@@ -62,3 +62,18 @@ test('reactions are read safely and tapping toggles', () => {
   assert.equal(nextReaction('👍', '❤️'), '❤️');
   assert.equal(nextReaction(null, '🙏'), '🙏');
 });
+
+import { listTime, previewText } from './chatPresence';
+
+test('the list shows a time today, Yesterday, or a date', () => {
+  assert.equal(listTime(at(2026, 12, 11, 9, 5), now), '09:05');
+  assert.equal(listTime(at(2026, 12, 10, 9, 5), now), 'Yesterday');
+  assert.equal(listTime(at(2026, 11, 3, 9, 5), now), '3 Nov');
+  assert.equal(listTime(null, now), '');
+});
+
+test('the preview says You: for your own last message', () => {
+  assert.equal(previewText('Hi', 'me', 'me', 'Item'), 'You: Hi');
+  assert.equal(previewText('Hi', 'them', 'me', 'Item'), 'Hi');
+  assert.equal(previewText(null, null, 'me', 'Item'), 'Item');
+});

@@ -12,6 +12,8 @@ import {
   nextReaction,
   presenceLabel,
   REACTION_EMOJIS,
+  TYPING_SEND_EVERY_MS,
+  TYPING_SHOW_MS,
   tickText,
   ticksFor,
   type Presence,
@@ -24,6 +26,7 @@ import {
   partnerPresence,
   reactToMessage,
   sendMessage,
+  sendTyping,
   type Message,
 } from '../../src/features/chat/api';
 import { blockUser } from '../../src/features/reports/api';
@@ -46,6 +49,11 @@ export default function ChatScreen() {
   const [presence, setPresence] = useState<Presence | null>(null);
   const [selected, setSelected] = useState<Message | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastTypingSent = useRef(0);
+  const scrolledFor = useRef(0);
   const listRef = useRef<FlatList<Message>>(null);
 
   const refresh = useCallback(async () => {
@@ -94,7 +102,17 @@ export default function ChatScreen() {
     };
     const channel = supabase
       .channel(`conversation:${id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, reload)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, () => {
+        setTyping(false); // a new message means they stopped typing
+        reload();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_typing', filter: `conversation_id=eq.${id}` }, (payload) => {
+        const row = payload.new as { user_id?: string } | undefined;
+        if (!row?.user_id || row.user_id === userId) return;
+        setTyping(true);
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => setTyping(false), TYPING_SHOW_MS);
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, reload)
       .subscribe();
 
@@ -104,6 +122,7 @@ export default function ChatScreen() {
     return () => {
       active = false;
       if (pending) clearTimeout(pending);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
       clearInterval(timer);
       supabase.removeChannel(channel);
     };
@@ -115,14 +134,29 @@ export default function ChatScreen() {
     setSending(true);
     setError('');
     try {
-      await sendMessage(id, body);
+      await sendMessage(id, body, replyTo?.id ?? null);
       setDraft('');
+      setReplyTo(null);
       await refresh();
     } catch (e) {
       setError(friendlyError(e));
     } finally {
       setSending(false);
     }
+  }
+
+  function changeDraft(text: string) {
+    setDraft(text);
+    const now = Date.now();
+    if (id && text.trim() && now - lastTypingSent.current >= TYPING_SEND_EVERY_MS) {
+      lastTypingSent.current = now;
+      void sendTyping(id);
+    }
+  }
+
+  function startReply(message: Message) {
+    closeMenu();
+    setReplyTo(message);
   }
 
   function openMenu(message: Message) {
@@ -200,11 +234,12 @@ export default function ChatScreen() {
       <Stack.Screen
         options={{
           headerTitle: () => {
-            const line = presenceLabel(presence);
+            const line = typing ? 'typing…' : presenceLabel(presence);
+            const live = typing || presence?.online;
             return (
               <View>
                 <Text numberOfLines={1} style={styles.headTitle}>{title}</Text>
-                {line ? <Text numberOfLines={1} style={[styles.headSub, presence?.online && styles.headOnline]}>{line}</Text> : null}
+                {line ? <Text numberOfLines={1} style={[styles.headSub, live && styles.headOnline]}>{line}</Text> : null}
               </View>
             );
           },
@@ -227,7 +262,13 @@ export default function ChatScreen() {
           data={messages}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={() => {
+            // Jump to the bottom only when a message was added, not when a reaction or tick changes the height.
+            if (messages.length !== scrolledFor.current) {
+              scrolledFor.current = messages.length;
+              listRef.current?.scrollToEnd({ animated: true });
+            }
+          }}
           ListHeaderComponent={
             <Text style={styles.safety}>
               Keep the conversation here. Never send money before you have seen the item. Press and hold a message to react, delete or report it.
@@ -244,6 +285,14 @@ export default function ChatScreen() {
                   onLongPress={() => openMenu(item)}
                   style={[styles.bubble, mine ? styles.mine : styles.theirs]}
                 >
+                  {item.replyTo ? (
+                    <View style={[styles.quote, mine ? styles.quoteMine : styles.quoteTheirs]}>
+                      <Text style={mine ? styles.mineMeta : styles.theirsMeta} numberOfLines={1}>
+                        {item.replySender === userId ? 'You' : 'Them'}
+                      </Text>
+                      <Text style={mine ? styles.mineText : styles.theirsText} numberOfLines={2}>{item.replyBody}</Text>
+                    </View>
+                  ) : null}
                   <Text style={[mine ? styles.mineText : styles.theirsText, item.deleted && styles.deletedText]}>{item.body}</Text>
                   <View style={styles.meta}>
                     <Text style={mine ? styles.mineMeta : styles.theirsMeta}>{clockTime(item.createdAt)}</Text>
@@ -277,10 +326,21 @@ export default function ChatScreen() {
           }}
         />
 
+        {replyTo ? (
+          <View style={styles.replyBar}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.replyWho}>Replying to {replyTo.senderId === userId ? 'yourself' : 'them'}</Text>
+              <Text style={styles.replyText} numberOfLines={1}>{replyTo.body}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel reply" onPress={() => setReplyTo(null)} hitSlop={8}>
+              <Text style={styles.replyX}>✕</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <View style={styles.composer}>
           <TextInput
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={changeDraft}
             placeholder="Write a message"
             placeholderTextColor={colors.muted}
             style={styles.input}
@@ -332,6 +392,7 @@ export default function ChatScreen() {
                     ))}
                   </View>
                 ) : null}
+                {!selected.deleted ? <MenuItem label="Reply" onPress={() => startReply(selected)} /> : null}
                 {selected.senderId === userId && !selected.deleted && !showInfo ? (
                   <MenuItem label="Message info" onPress={() => setShowInfo(true)} />
                 ) : null}
@@ -373,6 +434,13 @@ const styles = StyleSheet.create({
   headTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   headSub: { fontSize: 12, color: colors.muted },
   headOnline: { color: '#1B7A3A', fontWeight: '600' },
+  quote: { borderLeftWidth: 3, paddingLeft: 8, marginBottom: 4, borderRadius: 2 },
+  quoteMine: { borderLeftColor: 'rgba(255,255,255,0.7)' },
+  quoteTheirs: { borderLeftColor: colors.primary },
+  replyBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.primarySoft, borderTopWidth: 1, borderTopColor: colors.border },
+  replyWho: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  replyText: { fontSize: 14, color: colors.text },
+  replyX: { fontSize: 18, color: colors.muted, paddingHorizontal: 6 },
   row: { gap: 4 },
   rowMine: { alignItems: 'flex-end' },
   rowTheirs: { alignItems: 'flex-start' },
