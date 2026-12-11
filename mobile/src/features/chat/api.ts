@@ -12,6 +12,9 @@ export type Message = {
   readAt: string | null;
   deleted: boolean;
   reactions: Reaction[];
+  replyTo: string | null;
+  replyBody: string | null;
+  replySender: string | null;
 };
 
 export type ConversationSummary = {
@@ -19,6 +22,9 @@ export type ConversationSummary = {
   listingTitle: string;
   otherName: string;
   lastMessageAt: string | null;
+  lastBody: string | null;
+  lastSender: string | null;
+  partnerOnline: boolean;
 };
 
 type RawMessage = {
@@ -43,6 +49,9 @@ export function toMessage(row: RawMessage): Message {
     readAt: row.read_at ?? null,
     deleted: !!row.deleted_at,
     reactions: [],
+    replyTo: null,
+    replyBody: null,
+    replySender: null,
   };
 }
 
@@ -73,11 +82,20 @@ export async function listConversations(userId: string): Promise<ConversationSum
     seller: { display_name: string } | null;
   }[];
 
+  // The last message and the online dot come from one extra call; if it fails the list still works without them.
+  const { data: sums } = await supabase.rpc('chat_list_summaries');
+  const byId = new Map(
+    ((sums ?? []) as { conversation_id: string; last_body: string | null; last_sender: string | null; partner_online: boolean }[]).map((x) => [x.conversation_id, x]),
+  );
+
   return rows.map((r) => ({
     id: r.id,
     listingTitle: r.listing?.title ?? 'Listing',
     otherName: (r.buyer_id === userId ? r.seller?.display_name : r.buyer?.display_name) ?? 'Member',
     lastMessageAt: r.last_message_at,
+    lastBody: byId.get(r.id)?.last_body ?? null,
+    lastSender: byId.get(r.id)?.last_sender ?? null,
+    partnerOnline: byId.get(r.id)?.partner_online === true,
   }));
 }
 
@@ -85,16 +103,21 @@ export async function listConversations(userId: string): Promise<ConversationSum
 export async function loadMessages(conversationId: string): Promise<Message[]> {
   const { data, error } = await supabase.rpc('chat_messages', { p_conversation: conversationId });
   if (error) throw error;
-  type Row = RawMessage & { deleted: boolean; reactions: unknown };
+  type Row = RawMessage & { deleted: boolean; reactions: unknown; reply_to: string | null; reply_body: string | null; reply_sender: string | null };
   return ((data ?? []) as Row[]).map((r) => ({
     ...toMessage({ ...r, conversation_id: conversationId }),
     deleted: r.deleted === true,
     reactions: toReactions(r.reactions),
+    replyTo: r.reply_to ?? null,
+    replyBody: r.reply_body ?? null,
+    replySender: r.reply_sender ?? null,
   }));
 }
 
-export async function sendMessage(conversationId: string, body: string): Promise<void> {
-  const { error } = await supabase.from('messages').insert({ conversation_id: conversationId, body: body.trim() });
+export async function sendMessage(conversationId: string, body: string, replyTo?: string | null): Promise<void> {
+  const { error } = await supabase
+    .from('messages')
+    .insert({ conversation_id: conversationId, body: body.trim(), ...(replyTo ? { reply_to: replyTo } : {}) });
   if (error) throw error;
 }
 
@@ -143,4 +166,8 @@ export async function conversationInfo(conversationId: string, userId: string) {
     otherUserId: row.buyer_id === userId ? row.seller_id : row.buyer_id,
     listingTitle: row.listing?.title ?? 'Listing',
   };
+}
+
+export async function sendTyping(conversationId: string): Promise<void> {
+  await supabase.rpc('chat_set_typing', { p_conversation: conversationId }); // a missed signal is harmless
 }

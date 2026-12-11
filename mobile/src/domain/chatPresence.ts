@@ -98,3 +98,24 @@ export function toReactions(raw: unknown): Reaction[] {
 export function nextReaction(current: string | null, tapped: string): string | null {
   return current === tapped ? null : tapped;
 }
+
+// Messages list: "14:05" today, "Yesterday", otherwise "3 Nov" (with the year when it is not this year).
+export function listTime(iso: string | null | undefined, now: Date = new Date()): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  if (days <= 0) return clockTime(iso);
+  if (days === 1) return 'Yesterday';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
+}
+
+// The grey line under a chat's name in the list. Falls back to the item title when nothing was said yet.
+export function previewText(lastBody: string | null, lastSender: string | null, me: string | null, fallback: string): string {
+  if (!lastBody) return fallback;
+  return lastSender && lastSender === me ? `You: ${lastBody}` : lastBody;
+}
+
+// While someone is typing, a new "typing" signal keeps the label alive; 6 seconds without one and it goes away.
+export const TYPING_SHOW_MS = 6000;
+export const TYPING_SEND_EVERY_MS = 3000;

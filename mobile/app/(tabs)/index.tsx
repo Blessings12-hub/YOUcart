@@ -13,6 +13,7 @@ import { FilterSheet } from '../../src/components/FilterSheet';
 import { ListingCard, ListingCardSkeleton } from '../../src/components/ListingCard';
 import { useGrid } from '../../src/lib/useGrid';
 import { ListingRail } from '../../src/components/ListingRail';
+import { visibleRails } from '../../src/domain/rails';
 import { Notice } from '../../src/components/ui';
 import type { Place } from '../../src/domain/locations';
 import { describeSearch } from '../../src/domain/search';
@@ -244,6 +245,14 @@ export default function BrowseScreen() {
     recent: rails.recent.filter(notMine),
   };
 
+  const showRail = visibleRails({
+    promoted: shownRails.promoted.length,
+    featured: shownRails.featured.length,
+    recommended: shownRails.recommended.length,
+    trending: shownRails.trending.length,
+    recent: shownRails.recent.length,
+  });
+
   const header = (
     <View>
       {searching && canSaveSearch ? (
@@ -254,19 +263,21 @@ export default function BrowseScreen() {
 
       {!searching ? (
         <View style={{ paddingTop: spacing.sm }}>
- <ListingRail title="Promoted" note="Paid promotion by sellers" items={shownRails.promoted} />
-          <ListingRail title="Featured" note="Picked by the YOUcart team" items={shownRails.featured} />
-          <ListingRail title="Recommended for you" note="Based on what you have looked at and saved" items={shownRails.recommended} />
-          <ListingRail title="Trending this week" items={shownRails.trending} />
-          <ListingRail
-            title="Recently viewed"
-            items={shownRails.recent}
-            action={
-              <Pressable accessibilityRole="button" onPress={clearHistory}>
-                <Text style={styles.link}>Clear</Text>
-              </Pressable>
-            }
-          />
+          {showRail.has('promoted') ? <ListingRail title="Promoted" note="Paid promotion by sellers" items={shownRails.promoted} /> : null}
+          {showRail.has('featured') ? <ListingRail title="Featured" note="Picked by the YOUcart team" items={shownRails.featured} /> : null}
+          {showRail.has('recommended') ? <ListingRail title="Recommended for you" note="Based on what you have looked at and saved" items={shownRails.recommended} /> : null}
+          {showRail.has('trending') ? <ListingRail title="Trending this week" items={shownRails.trending} /> : null}
+          {showRail.has('recent') ? (
+            <ListingRail
+              title="Recently viewed"
+              items={shownRails.recent}
+              action={
+                <Pressable accessibilityRole="button" onPress={clearHistory}>
+                  <Text style={styles.link}>Clear</Text>
+                </Pressable>
+              }
+            />
+          ) : null}
 
           <Text style={styles.allTitle}>{filters.locationId === null ? `New in ${province}` : `New in ${areaName}`}</Text>
         </View>
