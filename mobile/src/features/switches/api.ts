@@ -27,17 +27,19 @@ export async function setFeeSetting(key: string, value: number, reason: string):
 }
 
 export async function fetchFeeSettings(): Promise<Record<string, number>> {
-  const { data } = await supabase.from('platform_settings').select('key,value').in('key', [
+  const { data, error } = await supabase.from('platform_settings').select('key,value').in('key', [
     'fees.commission.percent', 'fees.buyer_service.percent', 'fees.buyer_service.min_zmw', 'fees.buyer_service.max_zmw', 'promotion.price_zmw_7_days',
     'fees.debt_limit.zmw', 'fees.debt_overdue_days',
   ]);
+  if (error) throw error;
   const out: Record<string, number> = {};
   for (const r of data ?? []) out[String(r.key)] = Number(r.value);
   return out;
 }
 
 export async function fetchPayInstructions(): Promise<string> {
-  const { data } = await supabase.from('platform_settings').select('value').eq('key', 'fees.pay_instructions').maybeSingle();
+  const { data, error } = await supabase.from('platform_settings').select('value').eq('key', 'fees.pay_instructions').maybeSingle();
+  if (error) throw error;
   return typeof data?.value === 'string' ? data.value : '';
 }
 
@@ -62,7 +64,8 @@ export async function fetchSellerQuote(orderId: string): Promise<SellerQuote | n
 }
 
 export async function fetchMyFees(): Promise<MyFees> {
-  const { data } = await supabase.rpc('my_fees');
+  const { data, error } = await supabase.rpc('my_fees');
+  if (error) throw error;
   return toMyFees(data);
 }
 
@@ -83,7 +86,8 @@ export async function requestPartnerDelivery(orderId: string, pickup: string): P
 
 // Campaigns
 export async function fetchMyCampaigns(): Promise<Campaign[]> {
-  const { data } = await supabase.rpc('ad_campaign_my');
+  const { data, error } = await supabase.rpc('ad_campaign_my');
+  if (error) throw error;
   return toCampaigns(data);
 }
 export async function requestCampaign(businessId: string | null, title: string, brief: string, days: number): Promise<void> {
@@ -112,11 +116,13 @@ export async function campaignStep(id: string, step: 'quote' | 'reject' | 'activ
 
 // Plans
 export async function fetchPlans(): Promise<Plan[]> {
-  const { data } = await supabase.rpc('seller_plans_list');
+  const { data, error } = await supabase.rpc('seller_plans_list');
+  if (error) throw error;
   return toPlans(data);
 }
 export async function fetchMyPlans(): Promise<MyPlan[]> {
-  const { data } = await supabase.rpc('seller_plan_my');
+  const { data, error } = await supabase.rpc('seller_plan_my');
+  if (error) throw error;
   return toMyPlans(data);
 }
 export async function requestPlan(code: string, months: number): Promise<void> {

@@ -29,9 +29,14 @@ export default function Growth() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const [c, p, mp, f] = await Promise.all([fetchMyCampaigns(), fetchPlans(), fetchMyPlans(), fetchMyFees()]);
-    setCampaigns(c); setPlans(p); setMyPlans(mp); setFees(f);
-    setLoading(false);
+    try {
+      const [c, p, mp, f] = await Promise.all([fetchMyCampaigns(), fetchPlans(), fetchMyPlans(), fetchMyFees()]);
+      setCampaigns(c); setPlans(p); setMyPlans(mp); setFees(f);
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useEffect(() => { void load(); }, [load]);
 

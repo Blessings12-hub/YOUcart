@@ -68,7 +68,7 @@ async function scanDocument(admin: Admin, documentId: string): Promise<'clean' |
     console.error('verification scan: could not sign', signed.error.message);
     return 'failed';
   }
-  const res = await fetch(signed.data.signedUrl, { headers: { Range: 'bytes=0-1048575' } });
+  const res = await fetch(signed.data.signedUrl, { headers: { Range: 'bytes=0-1048575' }, signal: AbortSignal.timeout(15_000) });
   if (!res.ok && res.status !== 206) {
     console.error('verification scan: could not read file, status', res.status);
     await admin.rpc('verification_record_scan', { p_document: documentId, p_result: 'failed' });
