@@ -156,4 +156,15 @@ select zm_test.act_as_admin();
 update public.messages set created_at = now() - interval '30 days' where body = 'Are you there?';
 select zm_test.act_as(:'A');
 select zm_test.expect_error($q$select public.chat_delete_message((select id from public.chat_messages('88888888-8888-8888-8888-888888888888') where body = 'Are you there?'), true)$q$, 'too old');
+-- A moderator opening a reported conversation sees the original text of a message deleted for everyone.
+select zm_test.act_as_admin();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000000d', 'mod@example.test', '{"display_name":"Moderator"}', now());
+insert into public.admin_roles (user_id, role) values ('00000000-0000-0000-0000-00000000000d', 'moderator');
+insert into public.reports (reporter_id, target_type, target_id, reason)
+  select :'B', 'message', m.id, 'harassment' from public.messages m where m.body = 'This message was deleted';
+select zm_test.act_as('00000000-0000-0000-0000-00000000000d', 'aal2');
+select zm_test.expect_equal((select count(*)::text from public.staff_read_reported_conversation((select id from public.reports limit 1)) where body = 'Hello' and deleted_at is not null), '1', 'moderator sees the original text, marked deleted');
+select zm_test.act_as(:'B');
+select zm_test.expect_error($q$select * from public.staff_read_reported_conversation((select id from public.reports limit 1))$q$, 'ordinary people cannot open it');
 rollback;

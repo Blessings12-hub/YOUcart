@@ -227,6 +227,7 @@ export default function ReportDetail() {
               <View key={m.id} style={[styles.bubble, m.id === report.targetId && styles.flagged]}>
                 <Text style={styles.meta}>
                   {m.senderId === subjectId ? 'Sender of reported message' : 'Other person'} · {new Date(m.createdAt).toLocaleString()}
+                  {m.deleted ? ' · deleted for everyone (original text shown)' : ''}
                 </Text>
                 <Text style={styles.text}>{m.body}</Text>
               </View>

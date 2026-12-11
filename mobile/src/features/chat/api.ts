@@ -29,6 +29,7 @@ type RawMessage = {
   created_at: string;
   delivered_at?: string | null;
   read_at?: string | null;
+  deleted_at?: string | null;
 };
 
 export function toMessage(row: RawMessage): Message {
@@ -40,7 +41,7 @@ export function toMessage(row: RawMessage): Message {
     createdAt: row.created_at,
     deliveredAt: row.delivered_at ?? null,
     readAt: row.read_at ?? null,
-    deleted: false,
+    deleted: !!row.deleted_at,
     reactions: [],
   };
 }
