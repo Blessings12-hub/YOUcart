@@ -11,6 +11,8 @@ import { fetchBranches, fetchMyMemberships, type Branch, type MyMembership } fro
 import { loadReferenceData, pickPhotos, publishListing, type PickedPhoto } from '../src/features/listings/api';
 import type { Category, Location } from '../src/features/listings/types';
 import { friendlyError } from '../src/lib/errors';
+import { ChipPicker } from '../src/components/ChipPicker';
+import { formProgress } from '../src/domain/progress';
 import { colors, radius, spacing } from '../src/theme';
 import { SellerGate } from '../src/components/SellerGate';
 
@@ -144,6 +146,8 @@ function SellScreen() {
     }
   }
 
+  const progress = formProgress(7, [photos.length > 0, title.trim() !== '', price.trim() !== '', categoryId !== null, condition !== null, locationId !== null, description.trim() !== ''].filter((x) => !x).length);
+
   if (result) {
     return (
       <View style={styles.done}>
@@ -163,6 +167,10 @@ function SellScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {failure ? <Notice tone="error">{failure}</Notice> : null}
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress.percent }} style={{ gap: spacing.xs }}>
+        <Text style={styles.hint}>{progress.done === progress.total ? 'Everything is filled in. Ready to publish.' : `${progress.done} of ${progress.total} things done`}</Text>
+        <View style={styles.track}><View style={[styles.fill, { width: `${progress.percent}%` }]} /></View>
+      </View>
 
       <SectionTitle>Photos</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
@@ -214,11 +222,7 @@ function SellScreen() {
       <Field label="Price (kwacha)" value={price} onChangeText={setPrice} keyboardType="numeric" error={errors.price} />
 
       <SectionTitle>Category</SectionTitle>
-      <View style={styles.row}>
-        {categories.map((c) => (
-          <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
-        ))}
-      </View>
+      <ChipPicker noun="categories" items={categories.map((c) => ({ id: c.id, label: c.name }))} selected={categoryId === null ? [] : [categoryId]} onToggle={setCategoryId} />
       {errors.categoryId ? <Text style={styles.error}>{errors.categoryId}</Text> : null}
 
       <SectionTitle>Condition</SectionTitle>
@@ -230,11 +234,7 @@ function SellScreen() {
       {errors.condition ? <Text style={styles.error}>{errors.condition}</Text> : null}
 
       <SectionTitle>Where is it?</SectionTitle>
-      <View style={styles.row}>
-        {locations.map((l) => (
-          <Chip key={l.id} label={l.area ?? l.town} selected={locationId === l.id} onPress={() => setLocationId(l.id)} />
-        ))}
-      </View>
+      <ChipPicker noun="areas" items={locations.map((l) => ({ id: l.id, label: l.area ?? l.town }))} selected={locationId === null ? [] : [locationId]} onToggle={setLocationId} />
       {errors.locationId ? <Text style={styles.error}>{errors.locationId}</Text> : null}
 
       <Field
@@ -265,6 +265,8 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
   done: { flex: 1, padding: spacing.xl, gap: spacing.lg, justifyContent: 'center', backgroundColor: colors.background },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: colors.primary },
   doneTitle: { fontSize: 24, fontWeight: '700', color: colors.text },
   doneText: { fontSize: 16, lineHeight: 24, color: colors.muted },
 });

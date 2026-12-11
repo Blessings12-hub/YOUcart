@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONDITIONS, type ItemCondition } from '../domain/listing';
 import { defaultFilters, type Category, type Filters, type Location, type SortOrder } from '../features/listings/types';
 import { colors, spacing } from '../theme';
+import { ChipPicker } from './ChipPicker';
 import { Button, Chip, Field, SectionTitle } from './ui';
 
 type Props = {
@@ -43,22 +44,14 @@ export function FilterSheet({ visible, filters, categories, locations, onApply, 
           <Text style={styles.heading}>Filters</Text>
 
           <SectionTitle>Category</SectionTitle>
-          <View style={styles.row}>
-            <Chip label="All" selected={draft.categoryId === null} onPress={() => setDraft({ ...draft, categoryId: null })} />
-            {categories.map((c) => (
-              <Chip key={c.id} label={c.name} selected={draft.categoryId === c.id} onPress={() => setDraft({ ...draft, categoryId: c.id })} />
-            ))}
-          </View>
+          <ChipPicker noun="categories" items={categories.map((c) => ({ id: c.id, label: c.name }))} selected={draft.categoryId === null ? [] : [draft.categoryId]}
+            onToggle={(id) => setDraft({ ...draft, categoryId: draft.categoryId === id ? null : id })}
+            leading={<Chip label="All" selected={draft.categoryId === null} onPress={() => setDraft({ ...draft, categoryId: null })} />} />
 
           <SectionTitle>Area</SectionTitle>
-          <View style={styles.row}>
-            <Chip label="Anywhere" selected={draft.locationId === null} onPress={() => setDraft({ ...draft, locationId: null })} />
-            {locations
-              .filter((l) => l.area)
-              .map((l) => (
-                <Chip key={l.id} label={l.area ?? ''} selected={draft.locationId === l.id} onPress={() => setDraft({ ...draft, locationId: l.id })} />
-              ))}
-          </View>
+          <ChipPicker noun="areas" items={locations.filter((l) => l.area).map((l) => ({ id: l.id, label: l.area ?? '' }))} selected={draft.locationId === null ? [] : [draft.locationId]}
+            onToggle={(id) => setDraft({ ...draft, locationId: draft.locationId === id ? null : id })}
+            leading={<Chip label="Anywhere" selected={draft.locationId === null} onPress={() => setDraft({ ...draft, locationId: null })} />} />
 
           <SectionTitle>Condition</SectionTitle>
           <View style={styles.row}>
