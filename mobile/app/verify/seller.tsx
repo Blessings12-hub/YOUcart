@@ -19,7 +19,7 @@ import { SELLER_CLOSE } from '../../src/domain/closeAccount';
 import { refreshSellingAccess } from '../../src/features/seller/status';
 import * as api from '../../src/features/seller-onboarding/api';
 import {
-  DECLARATIONS, DOC_LABEL, EXPERIENCE, draftProblems, emptyForm, missingBeforeSend, requiredDocs, SOURCING, STATUS_HELP, STATUS_LABEL,
+  DECLARATIONS, DOC_LABEL, EXPERIENCE, draftProblems, emptyForm, missingBeforeSend, requiredDocs, SOURCING, stepMissing, STATUS_HELP, STATUS_LABEL,
   type Form,
 } from '../../src/features/seller-onboarding/domain';
 import { buildSellerScreen, formFromApplication } from '../../src/features/seller-onboarding/view';
@@ -201,6 +201,7 @@ export default function SellerApplication() {
   const stepLabels = ['Check your contact', 'About you', 'What you will sell', 'Customers and declarations', ...(showDocsStep ? ['Documents and send'] : [])];
   const at = clampStep(step, stepLabels.length);
   const on = (i: number) => !model.editable || at === i;
+  const stepProblems = stepMissing(at, form, { contactVerified: emailOk && (!smsOn || phoneOk), phoneValid: !('error' in normalizeZambianNumber(contactPhone)), preferredChosen: !!preferred });
 
   return (
     <ScrollView ref={scroller} style={styles.screen} contentContainerStyle={styles.content}>
@@ -266,6 +267,7 @@ export default function SellerApplication() {
           </View>
           <Field required label={form.id_type === 'nrc' ? 'NRC number' : 'Passport number'} value={form.id_number} onChangeText={(v) => set('id_number', v)} />
           <Field required label="Residential address" value={form.residential_address} onChangeText={(v) => set('residential_address', v)} multiline />
+          <ContactFields phoneLabel="Your telephone number" phone={contactPhone} onPhone={setContactPhone} preferred={preferred} onPreferred={setPreferred} />
           </>) : null}
 
           {at === 2 ? (<>
@@ -302,7 +304,7 @@ export default function SellerApplication() {
           <Button title="Save draft" variant="secondary" loading={busy} disabled={busy} onPress={() => withValidForm(() => void run(saveForm, 'Draft saved.'))} />
           {!showDocsStep ? <Notice>Save your draft, then the last step opens so you can add documents and send.</Notice> : null}
           </>) : null}
-          <StepButtons count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
+          <StepButtons problems={stepProblems} count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
         </>
       ) : null}
 
@@ -322,7 +324,7 @@ export default function SellerApplication() {
               </View>
             );
           })}
-          <ContactFields phoneLabel="Your telephone number" phone={contactPhone} onPhone={setContactPhone} preferred={preferred} onPreferred={setPreferred} />
+          {!model.editable ? <ContactFields phoneLabel="Your telephone number" phone={contactPhone} onPhone={setContactPhone} preferred={preferred} onPreferred={setPreferred} /> : null}
           <SectionTitle required>Seller agreement</SectionTitle>
           {agreement ? <Text style={styles.text}>{agreement.body}</Text> : null}
           {app.agreement_accepted ? <Notice>You accepted the agreement.</Notice> : agreement ? (

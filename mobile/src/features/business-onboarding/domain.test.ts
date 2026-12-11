@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { businessStateLine, emptyBizForm, missingBeforeSend, ownershipTotal, registrationBadge, requiredBusinessDocs, type BizForm, type Party } from './domain';
+import { businessStateLine, emptyBizForm, missingBeforeSend, ownershipTotal, registrationBadge, requiredBusinessDocs, stepMissing, type BizForm, type Party } from './domain';
 
 const full = (): BizForm => ({
   ...emptyBizForm(), legal_name: 'Zed Phones Limited', business_type: 'limited_company', pacra_number: '120200001234', pacra_registered_on: '2018-03-01',
@@ -146,4 +146,17 @@ test('the screen model: documents appear only for a saved draft; open requests a
   const m = buildBusinessScreen(normalizeMine(mineAnswer({ application: bizApp({ status: 'additional_information_required' }), requests: [{ id: 'r1', status: 'open', message: 'x' }, { id: 'r2', status: 'answered', message: 'y' }] })));
   assert.deepEqual(m.openRequests.map((r) => r.id), ['r1']);
   assert.equal(m.editable, false);
+});
+
+const good = { contactVerified: true, repPhoneValid: true, preferredChosen: true };
+test('every step of a complete business passes', () => {
+  for (const step of [0, 1, 2, 3, 4]) assert.deepEqual(stepMissing(step, full(), parties(), good), []);
+});
+test('each step of an empty form asks for its own starred answers', () => {
+  const bad = { contactVerified: false, repPhoneValid: false, preferredChosen: false };
+  for (const step of [0, 1, 2, 3, 4]) assert.ok(stepMissing(step, emptyBizForm(), [], bad).length > 0, `step ${step}`);
+  assert.ok(stepMissing(2, emptyBizForm(), [], bad).some((m) => m.includes('telephone')));
+});
+test('an informal trader has no owners step to fill', () => {
+  assert.deepEqual(stepMissing(3, { ...emptyBizForm(), route: 'informal_trader' }, [], good), []);
 });

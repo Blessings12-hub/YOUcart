@@ -160,6 +160,47 @@ export function missingBeforeSend(f: BizForm, parties: Party[], o: { agreementAc
   return out;
 }
 
+// What is still missing on one step, so Next can refuse to move on until the starred questions are answered.
+// Steps: 0 check contact, 1 the business, 2 what you sell and the representative (with their phone), 3 owners, 4 declarations.
+export function stepMissing(step: number, f: BizForm, parties: Party[], o: { contactVerified: boolean; repPhoneValid: boolean; preferredChosen: boolean }): string[] {
+  const out: string[] = [];
+  const informal = f.route === 'informal_trader';
+  if (step === 0 && !o.contactVerified) out.push('Verify your email (and your phone when asked) first');
+  if (step === 1) {
+    if (!informal && !f.business_type) out.push('The type of business');
+    if (f.legal_name.trim().length < LIMITS.legal_name.min) out.push(informal ? 'Your full name' : 'The legal name of the business');
+    if (!informal) {
+      if (f.pacra_number.trim().length < LIMITS.pacra_number.min) out.push('The PACRA registration number');
+      if (!isRealDate(f.pacra_registered_on.trim())) out.push('The registration date (YYYY-MM-DD)');
+      if (f.tpin.trim().length < LIMITS.tpin.min) out.push('The TPIN');
+    } else {
+      if (f.trading_place.trim().length < LIMITS.trading_place.min) out.push('Where you trade');
+      if (f.years_trading.trim() === '' || !Number.isInteger(Number(f.years_trading)) || Number(f.years_trading) < 0) out.push('How many years you have traded');
+    }
+    if (f.physical_address.trim().length < LIMITS.physical_address.min) out.push('The physical address');
+    if (!PHONE_RE.test(f.phone.trim())) out.push('A business phone number');
+    if (!EMAIL_RE.test(f.email.trim())) out.push('A business email address');
+    if (f.selling_location_id == null) out.push('Where the business is based');
+  }
+  if (step === 2) {
+    if (f.category_ids.length === 0) out.push('At least one category');
+    const n = Number(f.expected_catalogue_size);
+    if (!Number.isInteger(n) || n < 1) out.push('How many products you expect to list');
+    if (f.rep_name.trim().length < LIMITS.rep_name.min) out.push("The representative's full name");
+    if (f.rep_role.trim().length < LIMITS.rep_role.min) out.push("The representative's role");
+    if (f.rep_id_number.trim().length < LIMITS.rep_id_number.min) out.push("The representative's ID number");
+    if (!o.repPhoneValid) out.push("The representative's own telephone number");
+    if (!o.preferredChosen) out.push('How we should contact you');
+  }
+  if (step === 3 && !informal) {
+    if (!parties.some((p) => p.kind === 'director' && p.full_name.trim().length >= 3)) out.push('At least one director or proprietor');
+    const total = ownershipTotal(parties);
+    if (total < 99 || total > 100.01) out.push(`Beneficial owners must add up to 100% (now ${total}%)`);
+  }
+  if (step === 4 && BIZ_DECLARATIONS.some((d) => !f.declarations[d.key])) out.push('Tick every declaration');
+  return out;
+}
+
 // What the storefront may call a verified business. An informal trader is never called a registered company.
 export function registrationBadge(kind: 'registered' | 'informal_trader' | null | undefined, verified: boolean): string | null {
   if (!verified) return null;

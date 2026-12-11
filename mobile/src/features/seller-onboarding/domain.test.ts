@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { canEdit, canStartOver, emptyForm, formOpen, isFinished, missingBeforeSend, requiredDocs, showsSavedAnswers, staffActions, STATUS_HELP, STATUS_LABEL, type Form } from './domain';
+import { canEdit, canStartOver, emptyForm, formOpen, isFinished, missingBeforeSend, requiredDocs, stepMissing, showsSavedAnswers, staffActions, STATUS_HELP, STATUS_LABEL, type Form } from './domain';
 
 const full = (): Form => ({
   ...emptyForm(), legal_name: 'Anna Mwansa', nationality: 'Zambian', is_adult: true, id_number: '123456/10/1',
@@ -64,4 +64,20 @@ test('a deleted selling account is a finished state with its own words', () => {
   assert.match(STATUS_HELP.closed, /apply again/i);
   assert.match(STATUS_HELP.closed, /from the start/i);
   assert.deepEqual(staffActions('closed', { mine: true, assigned: true }), []);
+});
+
+const good = { contactVerified: true, phoneValid: true, preferredChosen: true };
+test('every step of a complete application passes', () => {
+  for (const step of [0, 1, 2, 3]) assert.deepEqual(stepMissing(step, full(), good), []);
+});
+test('each step of an empty form asks for its own starred answers', () => {
+  const bad = { contactVerified: false, phoneValid: false, preferredChosen: false };
+  for (const step of [0, 1, 2, 3]) assert.ok(stepMissing(step, emptyForm(), bad).length > 0, `step ${step}`);
+  assert.ok(stepMissing(1, emptyForm(), bad).some((m) => m.includes('telephone')));
+  assert.deepEqual(stepMissing(4, emptyForm(), bad), []);
+});
+test('the steps together cover everything except documents and the agreement', () => {
+  const all = [0, 1, 2, 3].flatMap((st) => stepMissing(st, emptyForm(), { contactVerified: false, phoneValid: true, preferredChosen: true }));
+  const final = missingBeforeSend(emptyForm(), { agreementAccepted: true, documentKinds: requiredDocs('nrc'), contactVerified: false });
+  assert.equal(all.length, final.length);
 });
