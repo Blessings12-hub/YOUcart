@@ -19,6 +19,7 @@ import {
   type Form,
 } from '../../src/features/seller-onboarding/domain';
 import { buildSellerScreen, formFromApplication } from '../../src/features/seller-onboarding/view';
+import { formProgress } from '../../src/domain/progress';
 import { friendlyError } from '../../src/lib/errors';
 import { singleFlight } from '../../src/lib/singleFlight';
 import { colors, radius, spacing } from '../../src/theme';
@@ -135,6 +136,11 @@ export default function SellerApplication() {
     ...missingBeforeSend(form, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) }),
     ...contactProblems,
   ];
+  // What a blank form would still need (plus the two contact answers), so the bar grows as the person fills things in.
+  const progress = formProgress(
+    missingBeforeSend(emptyForm(), { agreementAccepted: false, documentKinds: [], contactVerified: false }).length + 2,
+    missing.length,
+  );
 
   async function closeAccount() {
     if (busyRef.current) return;
@@ -220,6 +226,10 @@ export default function SellerApplication() {
         <>
           <EmailVerifyCard onChange={setEmailOk} />
           {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
+          <View style={styles.card} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress.percent }}>
+            <Text style={styles.title}>{progress.done === progress.total ? 'Everything is filled in' : `${progress.done} of ${progress.total} things done`}</Text>
+            <View style={styles.track}><View style={[styles.fill, { width: `${progress.percent}%` }]} /></View>
+          </View>
           <RequiredLegend />
           <SectionTitle>About you</SectionTitle>
           <Field required label="Full legal name" value={form.legal_name} onChangeText={(v) => set('legal_name', v)} />
@@ -320,4 +330,6 @@ const styles = StyleSheet.create({
   reason: { fontSize: 14, color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: colors.primary },
 });
