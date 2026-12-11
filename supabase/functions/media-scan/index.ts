@@ -134,7 +134,7 @@ async function scanOne(admin: Admin, id: string): Promise<Outcome> {
 
   const key = Deno.env.get('VIRUSTOTAL_API_KEY');
   const useVt = !!key && Number(asset.size_bytes) <= 32 * 1024 * 1024; // whole file is read only to fingerprint it
-  const res = await fetch(signed.data.signedUrl, useVt ? {} : { headers: { Range: 'bytes=0-1048575' } });
+  const res = await fetch(signed.data.signedUrl, { ...(useVt ? {} : { headers: { Range: 'bytes=0-1048575' } }), signal: AbortSignal.timeout(30_000) });
   if (!res.ok && res.status !== 206) {
     await admin.rpc('media_record_scan', { p_asset: id, p_result: 'failed' });
     return { result: 'failed', status: 200, body: { result: 'failed' } };
