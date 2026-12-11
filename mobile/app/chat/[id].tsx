@@ -1,16 +1,29 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { Notice } from '../../src/components/ui';
 import {
+  canDeleteForEveryone,
+  clockTime,
+  infoLines,
+  nextReaction,
+  presenceLabel,
+  REACTION_EMOJIS,
+  tickText,
+  ticksFor,
+  type Presence,
+} from '../../src/domain/chatPresence';
+import {
   conversationInfo,
+  deleteMessage,
   loadMessages,
   markRead,
+  partnerPresence,
+  reactToMessage,
   sendMessage,
-  toMessage,
   type Message,
 } from '../../src/features/chat/api';
 import { blockUser } from '../../src/features/reports/api';
@@ -30,7 +43,30 @@ export default function ChatScreen() {
   const [otherUserId, setOtherUserId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [presence, setPresence] = useState<Presence | null>(null);
+  const [selected, setSelected] = useState<Message | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
   const listRef = useRef<FlatList<Message>>(null);
+
+  const refresh = useCallback(async () => {
+    if (!id || !userId) return;
+    try {
+      const latest = await loadMessages(id);
+      setMessages(latest);
+      if (latest.some((m) => m.senderId !== userId && !m.readAt)) void markRead(id);
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+  }, [id, userId]);
+
+  const refreshPresence = useCallback(async () => {
+    if (!id) return;
+    try {
+      setPresence(await partnerPresence(id));
+    } catch {
+      setPresence(null); // the line under the title is a nicety; a failed check just hides it
+    }
+  }, [id]);
 
   useEffect(() => {
     if (!id || !userId) return;
@@ -38,36 +74,40 @@ export default function ChatScreen() {
 
     (async () => {
       try {
-        const [info, existing] = await Promise.all([conversationInfo(id, userId), loadMessages(id)]);
+        const info = await conversationInfo(id, userId);
         if (!active) return;
         setTitle(info.listingTitle);
         setOtherUserId(info.otherUserId);
-        setMessages(existing);
-        markRead(id, userId);
+        await refresh();
+        await refreshPresence();
       } catch (e) {
         if (active) setError(friendlyError(e));
       }
     })();
 
-    // New messages arrive through realtime; row level security decides who receives them.
+    // New messages, ticks, reactions and deletions arrive through realtime; row level security decides who receives them.
+    // Every event simply reloads the chat, so what is on screen is always what the server holds.
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(() => { void refresh(); }, 150);
+    };
     const channel = supabase
       .channel(`conversation:${id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` },
-        (payload) => {
-          const incoming = toMessage(payload.new as Parameters<typeof toMessage>[0]);
-          setMessages((current) => (current.some((m) => m.id === incoming.id) ? current : [...current, incoming]));
-          if (incoming.senderId !== userId) markRead(id, userId);
-        },
-      )
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, reload)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, reload)
       .subscribe();
+
+    // A slow check as a safety net (realtime can drop on a weak connection) and to keep "online" fresh.
+    const timer = setInterval(() => { void refresh(); void refreshPresence(); }, 20_000);
 
     return () => {
       active = false;
+      if (pending) clearTimeout(pending);
+      clearInterval(timer);
       supabase.removeChannel(channel);
     };
-  }, [id, userId]);
+  }, [id, userId, refresh, refreshPresence]);
 
   async function send() {
     const body = draft.trim();
@@ -77,6 +117,7 @@ export default function ChatScreen() {
     try {
       await sendMessage(id, body);
       setDraft('');
+      await refresh();
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -84,8 +125,55 @@ export default function ChatScreen() {
     }
   }
 
+  function openMenu(message: Message) {
+    setShowInfo(false);
+    setSelected(message);
+  }
+
+  function closeMenu() {
+    setSelected(null);
+    setShowInfo(false);
+  }
+
   function reportMessage(message: Message) {
+    closeMenu();
     router.push({ pathname: '/report', params: { targetType: 'message', targetId: message.id } });
+  }
+
+  async function react(message: Message, emoji: string) {
+    const current = message.reactions.find((r) => r.mine)?.emoji ?? null;
+    closeMenu();
+    try {
+      await reactToMessage(message.id, nextReaction(current, emoji));
+      await refresh();
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+  }
+
+  function confirmDelete(message: Message, everyone: boolean) {
+    closeMenu();
+    showAlert(
+      everyone ? 'Delete for everyone?' : 'Delete for you?',
+      everyone
+        ? 'This message will be replaced with "This message was deleted" for both of you.'
+        : 'It will disappear from your phone only. The other person still sees it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteMessage(message.id, everyone);
+              await refresh();
+            } catch (e) {
+              setError(friendlyError(e));
+            }
+          },
+        },
+      ],
+    );
   }
 
   function confirmBlock() {
@@ -111,7 +199,15 @@ export default function ChatScreen() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen
         options={{
-          title,
+          headerTitle: () => {
+            const line = presenceLabel(presence);
+            return (
+              <View>
+                <Text numberOfLines={1} style={styles.headTitle}>{title}</Text>
+                {line ? <Text numberOfLines={1} style={[styles.headSub, presence?.online && styles.headOnline]}>{line}</Text> : null}
+              </View>
+            );
+          },
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={confirmBlock} hitSlop={8}>
               <Text style={{ color: colors.danger, fontWeight: '600' }}>Block</Text>
@@ -134,16 +230,49 @@ export default function ChatScreen() {
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           ListHeaderComponent={
             <Text style={styles.safety}>
-              Keep the conversation here. Never send money before you have seen the item. Press and hold a message to report it.
+              Keep the conversation here. Never send money before you have seen the item. Press and hold a message to react, delete or report it.
             </Text>
           }
           ListEmptyComponent={<Text style={styles.safety}>No messages yet. Say hello and ask about the item.</Text>}
           renderItem={({ item }) => {
             const mine = item.senderId === userId;
+            const ticks = ticksFor(item);
             return (
-              <Pressable onLongPress={mine ? undefined : () => reportMessage(item)} style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-                <Text style={mine ? styles.mineText : styles.theirsText}>{item.body}</Text>
-              </Pressable>
+              <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
+                <Pressable
+                  accessibilityHint="Press and hold for reactions, delete and more"
+                  onLongPress={() => openMenu(item)}
+                  style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+                >
+                  <Text style={[mine ? styles.mineText : styles.theirsText, item.deleted && styles.deletedText]}>{item.body}</Text>
+                  <View style={styles.meta}>
+                    <Text style={mine ? styles.mineMeta : styles.theirsMeta}>{clockTime(item.createdAt)}</Text>
+                    {mine && !item.deleted ? (
+                      <Text
+                        accessibilityLabel={ticks === 'seen' ? 'Seen' : ticks === 'delivered' ? 'Delivered' : 'Sent'}
+                        style={[styles.mineMeta, ticks === 'seen' && styles.seenTick]}
+                      >
+                        {tickText(ticks)}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+                {item.reactions.length > 0 ? (
+                  <View style={[styles.reactions, mine ? styles.rowMine : styles.rowTheirs]}>
+                    {item.reactions.map((r) => (
+                      <Pressable
+                        key={r.emoji}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${r.emoji} ${r.count}${r.mine ? ', yours. Tap to remove' : ''}`}
+                        onPress={() => void react(item, r.emoji)}
+                        style={[styles.chip, r.mine && styles.chipMine]}
+                      >
+                        <Text style={styles.chipText}>{r.emoji}{r.count > 1 ? ` ${r.count}` : ''}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
             );
           }}
         />
@@ -169,7 +298,71 @@ export default function ChatScreen() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+
+      <Modal visible={!!selected} transparent animationType="fade" onRequestClose={closeMenu}>
+        <Pressable style={styles.backdrop} onPress={closeMenu} accessibilityLabel="Close menu">
+          <Pressable style={styles.sheet} onPress={() => undefined}>
+            {selected ? (
+              <>
+                {!selected.deleted ? (
+                  <View style={styles.emojiRow}>
+                    {REACTION_EMOJIS.map((e) => {
+                      const mineNow = selected.reactions.find((r) => r.mine)?.emoji === e;
+                      return (
+                        <Pressable
+                          key={e}
+                          accessibilityRole="button"
+                          accessibilityLabel={`React ${e}`}
+                          onPress={() => void react(selected, e)}
+                          style={[styles.emojiBtn, mineNow && styles.chipMine]}
+                        >
+                          <Text style={styles.emoji}>{e}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+                {showInfo ? (
+                  <View style={styles.infoBox}>
+                    {infoLines(selected).map((l) => (
+                      <View key={l.label} style={styles.infoLine}>
+                        <Text style={styles.infoLabel}>{l.label}</Text>
+                        <Text style={styles.infoValue}>{l.value}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                {selected.senderId === userId && !selected.deleted && !showInfo ? (
+                  <MenuItem label="Message info" onPress={() => setShowInfo(true)} />
+                ) : null}
+                <MenuItem label="Delete for me" danger onPress={() => confirmDelete(selected, false)} />
+                {canDeleteForEveryone(
+                  { createdAt: selected.createdAt, mine: selected.senderId === userId, deleted: selected.deleted },
+                  DELETE_EVERYONE_MINUTES,
+                ) ? (
+                  <MenuItem label="Delete for everyone" danger onPress={() => confirmDelete(selected, true)} />
+                ) : null}
+                {selected.senderId !== userId && !selected.deleted ? (
+                  <MenuItem label="Report message" onPress={() => reportMessage(selected)} />
+                ) : null}
+                <MenuItem label="Cancel" onPress={closeMenu} />
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
+  );
+}
+
+// The server decides the real limit (a platform setting); this only decides whether to offer the button.
+const DELETE_EVERYONE_MINUTES = 2880;
+
+function MenuItem({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.menuItem}>
+      <Text style={[styles.menuText, danger && { color: colors.danger }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -177,6 +370,32 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   list: { padding: spacing.lg, gap: spacing.sm },
   safety: { textAlign: 'center', fontSize: 13, color: colors.muted, marginBottom: spacing.md },
+  headTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  headSub: { fontSize: 12, color: colors.muted },
+  headOnline: { color: '#1B7A3A', fontWeight: '600' },
+  row: { gap: 4 },
+  rowMine: { alignItems: 'flex-end' },
+  rowTheirs: { alignItems: 'flex-start' },
+  meta: { flexDirection: 'row', alignSelf: 'flex-end', gap: 6, marginTop: 2 },
+  mineMeta: { fontSize: 11, color: 'rgba(255,255,255,0.8)' },
+  theirsMeta: { fontSize: 11, color: colors.muted },
+  seenTick: { color: '#BFE9FF', fontWeight: '700' },
+  deletedText: { fontStyle: 'italic', opacity: 0.75 },
+  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chipMine: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontSize: 14, color: colors.text },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: spacing.md, gap: spacing.xs },
+  emojiRow: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: spacing.sm },
+  emojiBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  emoji: { fontSize: 26 },
+  infoBox: { backgroundColor: colors.background, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
+  infoLine: { flexDirection: 'row', justifyContent: 'space-between' },
+  infoLabel: { color: colors.muted, fontSize: 14 },
+  infoValue: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  menuItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  menuText: { fontSize: 16, color: colors.text, fontWeight: '600' },
   bubble: { maxWidth: '82%', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.primary },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

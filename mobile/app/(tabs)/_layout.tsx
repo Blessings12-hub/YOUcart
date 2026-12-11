@@ -6,7 +6,7 @@ import { AppState, Platform, StyleSheet } from 'react-native';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { showOrdersTab } from '../../src/domain/sellerAccess';
 import { badgeText } from '../../src/domain/unread';
-import { useUnread, useUnreadWatcher } from '../../src/features/chat/unread';
+import { usePresenceHeartbeat, useUnread, useUnreadWatcher } from '../../src/features/chat/unread';
 import { useCart } from '../../src/features/cart/store';
 import { clearSellingAccess, refreshSellingAccess, useSellingAccess } from '../../src/features/seller/status';
 import { Logo } from '../../src/components/Logo';
@@ -29,6 +29,7 @@ export default function TabsLayout() {
   const { userId } = useAuth();
   const { access } = useSellingAccess();
   useUnreadWatcher(!!userId);
+  usePresenceHeartbeat(!!userId);
   const unread = useUnread().total;
 
   // Keep the bar in step with the person's real status: on sign-in, and whenever the app comes back to the front

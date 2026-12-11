@@ -44,3 +44,16 @@ export function useUnread(): UnreadCounts {
   }, []);
   return state;
 }
+
+// Tells the server "this person's app is open" every 45 seconds, and when the app comes back to the front. That is what
+// makes someone show as Online and turns their waiting messages into "delivered".
+export function usePresenceHeartbeat(signedIn: boolean) {
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    const ping = () => { void supabase.rpc('presence_ping').then(() => undefined, () => undefined); };
+    ping();
+    const timer = setInterval(() => { if (AppState.currentState === 'active') ping(); }, 45_000);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') ping(); });
+    return () => { clearInterval(timer); sub.remove(); };
+  }, [signedIn]);
+}

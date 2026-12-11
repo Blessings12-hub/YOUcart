@@ -12,6 +12,7 @@ import {
   type NotificationSetting,
 } from '../src/features/notifications/api';
 import { fetchMarketingConsent, setMarketingConsent } from '../src/features/legal/api';
+import { fetchPresenceHidden, setPresenceHidden } from '../src/features/chat/api';
 import { enablePush } from '../src/features/notifications/push';
 import { friendlyError } from '../src/lib/errors';
 import { colors, radius, spacing } from '../src/theme';
@@ -22,11 +23,13 @@ export default function NotificationSettingsScreen() {
   const [error, setError] = useState('');
   const [pushNote, setPushNote] = useState('');
   const [marketing, setMarketing] = useState(false);
+  const [showOnline, setShowOnline] = useState(true);
 
   const load = useCallback(async () => {
     try {
       const [s, c, m] = await Promise.all([fetchSettings(), fetchChannels(), fetchMarketingConsent()]);
       setMarketing(m);
+      setShowOnline(!(await fetchPresenceHidden().catch(() => false)));
       setSettings(s);
       setChannels(c);
       setError('');
@@ -62,6 +65,16 @@ export default function NotificationSettingsScreen() {
     }
   }
 
+  async function changeShowOnline(v: boolean) {
+    setShowOnline(v);
+    try {
+      await setPresenceHidden(!v);
+    } catch (e) {
+      setShowOnline(!v);
+      setError(friendlyError(e));
+    }
+  }
+
   async function turnOnPush() {
     const r = await enablePush();
     setPushNote(
@@ -85,6 +98,11 @@ export default function NotificationSettingsScreen() {
         <Text style={styles.title}>Offers and news from YOUcart</Text>
         <Text style={styles.hint}>Optional. Off unless you turn it on. You can turn it off at any time. You do not need it to use YOUcart.</Text>
         <Line label="Send me offers and news" value={marketing} onChange={changeMarketing} />
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.title}>Chat privacy</Text>
+        <Text style={styles.hint}>Let people you chat with see when you are online and when you were last seen. If you turn this off, you will not see theirs either.</Text>
+        <Line label="Show online and last seen" value={showOnline} onChange={changeShowOnline} />
       </View>
       {CATEGORIES.map((c) => {
         const s = settings.find((x) => x.category === c.key);
