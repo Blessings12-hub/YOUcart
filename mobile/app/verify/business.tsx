@@ -3,6 +3,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { SentCard } from '../../src/components/SentCard';
+import { StepButtons, StepHeader } from '../../src/components/StepNav';
+import { formProgress } from '../../src/domain/progress';
+import { clampStep } from '../../src/domain/steps';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
 import { ContactFields } from '../../src/components/ContactFields';
 import { LegalSections } from '../../src/components/LegalView';
@@ -81,6 +85,10 @@ function CreateBusiness() {
 
 function Application({ businessId }: { businessId: string }) {
   const { userId } = useAuth();
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [justSent, setJustSent] = useState(false);
+  const scroller = useRef<ScrollView>(null);
   const [mine, setMine] = useState<api.MyBusinessApplication | null>(null);
   const [form, setForm] = useState<BizForm>(emptyBizForm());
   const [parties, setParties] = useState<Party[]>([]);
@@ -141,8 +149,8 @@ function Application({ businessId }: { businessId: string }) {
   );
   useFocusEffect(useCallback(() => { void loadOnce(); }, [loadOnce]));
 
-  const run = async (fn: () => Promise<unknown>, done: string) => {
-    if (busyRef.current) return;
+  const run = async (fn: () => Promise<unknown>, done: string): Promise<boolean> => {
+    if (busyRef.current) return false;
     busyRef.current = true;
     setBusy(true);
     setError('');
@@ -151,13 +159,19 @@ function Application({ businessId }: { businessId: string }) {
       await fn();
       setMessage(done);
       await loadOnce();
+      return true;
     } catch (e) {
       console.error('[business] action failed', e);
       setError(friendlyError(e));
+      return false;
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+  const goStep = (n: number, count: number) => {
+    setStep(clampStep(n, count));
+    scroller.current?.scrollTo({ y: 0, animated: false });
   };
   const set = <K extends keyof BizForm>(k: K, v: BizForm[K]) => {
     dirty.current = true;
@@ -209,9 +223,19 @@ function Application({ businessId }: { businessId: string }) {
     ...missingBeforeSend(form, parties, { agreementAccepted: !!app?.agreement_accepted, documentKinds: model.documentKinds, contactVerified: emailOk && (!smsOn || phoneOk) }),
     ...contactProblems,
   ];
+  // What a blank form would still need (plus the four contact and agreement answers), so the bar only moves forward.
+  const progress = formProgress(
+    missingBeforeSend(emptyBizForm(), [], { agreementAccepted: false, documentKinds: [], contactVerified: false }).length + 4,
+    missing.length,
+  );
+  const showDocsStep = !!(app && model.showDocuments);
+  const stepLabels = ['Check your contact', 'The business', 'What you sell and who represents it', 'Owners, branches and permits', 'Declarations', ...(showDocsStep ? ['Documents and send'] : [])];
+  const at = clampStep(step, stepLabels.length);
+  const on = (i: number) => !model.editable || at === i;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView ref={scroller} style={styles.screen} contentContainerStyle={styles.content}>
+      {justSent ? <SentCard what="business application" onDone={() => router.replace('/(tabs)/account')} /> : null}
       {loading ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       {loadFailed ? <Button title="Try again" variant="secondary" onPress={() => void loadOnce()} /> : null}
@@ -239,9 +263,19 @@ function Application({ businessId }: { businessId: string }) {
 
       {model.editable ? (
         <>
-          <EmailVerifyCard onChange={setEmailOk} />
-          {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
+          <StepHeader labels={stepLabels} step={at} />
+          <View style={styles.card} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress.percent }}>
+            <Text style={styles.title}>{progress.done === progress.total ? 'Everything is filled in' : `${progress.done} of ${progress.total} things done`}</Text>
+            <View style={styles.track}><View style={[styles.fill, { width: `${progress.percent}%` }]} /></View>
+          </View>
+          {at === 0 ? (
+            <>
+              <EmailVerifyCard onChange={setEmailOk} />
+              {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
+            </>
+          ) : null}
           <RequiredLegend />
+          {at === 1 ? (<>
           <SectionTitle required>Type of business</SectionTitle>
           <View style={styles.chips}>
             <Chip label="Registered business" selected={!informal} onPress={() => { set('route', 'registered'); set('business_type', ''); }} />
@@ -276,7 +310,9 @@ function Application({ businessId }: { businessId: string }) {
               <Chip key={l.id} label={l.area ? `${l.area}, ${l.town}` : l.town} selected={form.selling_location_id === l.id} onPress={() => set('selling_location_id', l.id)} />
             ))}
           </View>
+          </>) : null}
 
+          {at === 2 ? (<>
           <SectionTitle required>What you will sell</SectionTitle>
           <View style={styles.chips}>
             {(options?.categories ?? []).map((c) => (
@@ -293,7 +329,9 @@ function Application({ businessId }: { businessId: string }) {
           <Field required label="NRC or passport number" value={form.rep_id_number} onChangeText={(v) => set('rep_id_number', v)} />
           <View style={styles.row}><Text style={[styles.text, { flex: 1 }]}>This person is a director or the owner</Text><Switch value={form.rep_is_director} onValueChange={(v) => set('rep_is_director', v)} /></View>
           {!form.rep_is_director ? <Notice>You will need a signed letter from a director giving you authority to act.</Notice> : null}
+          </>) : null}
 
+          {at === 3 ? (<>
           {!informal ? (
             <>
               <SectionTitle required>Directors and beneficial owners</SectionTitle>
@@ -340,7 +378,9 @@ function Application({ businessId }: { businessId: string }) {
             </View>
           ))}
           <Button title="Add a permit" variant="secondary" onPress={() => { dirty.current = true; setPermits((x) => [...x, { permit_type: '', permit_number: '', issuer: '', expires_on: '' }]); }} />
+          </>) : null}
 
+          {at === 4 ? (<>
           <SectionTitle required>Declarations</SectionTitle>
           {BIZ_DECLARATIONS.map((d) => (
             <View key={d.key} style={styles.row}>
@@ -349,10 +389,13 @@ function Application({ businessId }: { businessId: string }) {
             </View>
           ))}
           <Button title="Save draft" variant="secondary" loading={busy} disabled={busy} onPress={() => withValidForm(() => void run(saveAll, 'Draft saved.'))} />
+          {!showDocsStep ? <Notice>Save your draft, then the last step opens so you can add documents and send.</Notice> : null}
+          </>) : null}
+          <StepButtons count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
         </>
       ) : null}
 
-      {app && model.showDocuments ? (
+      {app && model.showDocuments && on(5) ? (
         <>
           <SectionTitle required>Documents</SectionTitle>
           {requiredBusinessDocs(form.route, form.rep_is_director).map((k) => {
@@ -384,7 +427,7 @@ function Application({ businessId }: { businessId: string }) {
           ) : null}
           {missing.length > 0 ? <Notice tone="warning">Still needed: {missing.join('; ')}.</Notice> : null}
           <Button title="Send application" loading={busy} disabled={missing.length > 0 || busy}
-            onPress={() => withValidForm(() => void run(async () => { const id = await saveAll(); const biz = normalizeZambianNumber(form.phone); const rep = normalizeZambianNumber(repPhone); if ('phone' in biz && 'phone' in rep) await api.setContact(id, biz.phone, rep.phone, preferred); await api.submitApplication(app.id); }, 'Sent. We will tell you when it moves.'))} />
+            onPress={() => withValidForm(() => void run(async () => { const id = await saveAll(); const biz = normalizeZambianNumber(form.phone); const rep = normalizeZambianNumber(repPhone); if ('phone' in biz && 'phone' in rep) await api.setContact(id, biz.phone, rep.phone, preferred); await api.submitApplication(app.id); }, 'Sent. We will tell you when it moves.').then((ok) => { if (ok) setJustSent(true); }))} />
           <Button title="Withdraw application" variant="danger" disabled={busy} onPress={() => run(() => api.withdrawApplication(app.id), 'Application withdrawn.')} />
         </>
       ) : null}
@@ -409,4 +452,6 @@ const styles = StyleSheet.create({
   reason: { fontSize: 14, color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: colors.primary },
 });
