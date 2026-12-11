@@ -3,6 +3,9 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { SentCard } from '../../src/components/SentCard';
+import { StepButtons, StepHeader } from '../../src/components/StepNav';
+import { clampStep } from '../../src/domain/steps';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
 import { ContactFields } from '../../src/components/ContactFields';
 import { normalizeZambianNumber } from '../../src/domain/phone';
@@ -46,6 +49,9 @@ export default function SellerApplication() {
   const [phoneOk, setPhoneOk] = useState(true);
   const smsOn = useFlags()['sms.verification.enabled'];
   // Answers typed but not saved yet. A reload (after an upload, say) must not wipe them.
+  const [step, setStep] = useState(0);
+  const [justSent, setJustSent] = useState(false);
+  const scroller = useRef<ScrollView>(null);
   const dirty = useRef(false);
   // A second tap while something is running is ignored.
   const busyRef = useRef(false);
@@ -79,8 +85,8 @@ export default function SellerApplication() {
   );
   useFocusEffect(useCallback(() => { void loadOnce(); }, [loadOnce]));
 
-  const run = async (fn: () => Promise<unknown>, done: string) => {
-    if (busyRef.current) return;
+  const run = async (fn: () => Promise<unknown>, done: string): Promise<boolean> => {
+    if (busyRef.current) return false;
     busyRef.current = true;
     setBusy(true);
     setError('');
@@ -89,13 +95,19 @@ export default function SellerApplication() {
       await fn();
       setMessage(done);
       await loadOnce();
+      return true;
     } catch (e) {
       console.error('[seller] action failed', e);
       setError(friendlyError(e));
+      return false;
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+  const goStep = (n: number, count: number) => {
+    setStep(clampStep(n, count));
+    scroller.current?.scrollTo({ y: 0, animated: false });
   };
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     dirty.current = true;
@@ -184,8 +196,14 @@ export default function SellerApplication() {
     );
   }
 
+  const showDocsStep = !!(app && model.showDocuments);
+  const stepLabels = ['Check your contact', 'About you', 'What you will sell', 'Customers and declarations', ...(showDocsStep ? ['Documents and send'] : [])];
+  const at = clampStep(step, stepLabels.length);
+  const on = (i: number) => !model.editable || at === i;
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView ref={scroller} style={styles.screen} contentContainerStyle={styles.content}>
+      {justSent ? <SentCard what="seller application" onDone={() => router.replace('/(tabs)/account')} /> : null}
       {loading ? <ActivityIndicator color={colors.primary} /> : null}
       {error && !model.close ? <Notice tone="error">{error}</Notice> : null}
       {error && model.close && loadFailed ? <Notice tone="error">{error}</Notice> : null}
@@ -224,13 +242,19 @@ export default function SellerApplication() {
 
       {model.editable ? (
         <>
-          <EmailVerifyCard onChange={setEmailOk} />
-          {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
+          <StepHeader labels={stepLabels} step={at} />
+          {at === 0 ? (
+            <>
+              <EmailVerifyCard onChange={setEmailOk} />
+              {smsOn ? <PhoneVerifyCard onChange={setPhoneOk} /> : null}
+            </>
+          ) : null}
           <View style={styles.card} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress.percent }}>
             <Text style={styles.title}>{progress.done === progress.total ? 'Everything is filled in' : `${progress.done} of ${progress.total} things done`}</Text>
             <View style={styles.track}><View style={[styles.fill, { width: `${progress.percent}%` }]} /></View>
           </View>
           <RequiredLegend />
+          {at === 1 ? (<>
           <SectionTitle>About you</SectionTitle>
           <Field required label="Full legal name" value={form.legal_name} onChangeText={(v) => set('legal_name', v)} />
           <Field required label="Nationality" value={form.nationality} onChangeText={(v) => set('nationality', v)} />
@@ -241,7 +265,9 @@ export default function SellerApplication() {
           </View>
           <Field required label={form.id_type === 'nrc' ? 'NRC number' : 'Passport number'} value={form.id_number} onChangeText={(v) => set('id_number', v)} />
           <Field required label="Residential address" value={form.residential_address} onChangeText={(v) => set('residential_address', v)} multiline />
+          </>) : null}
 
+          {at === 2 ? (<>
           <SectionTitle required>Where you sell from</SectionTitle>
           <View style={styles.chips}>
             {(options?.locations ?? []).slice(0, 60).map((l) => (
@@ -265,7 +291,9 @@ export default function SellerApplication() {
           <SectionTitle required>Experience</SectionTitle>
           <View style={styles.chips}>{EXPERIENCE.map((s) => <Chip key={s.key} label={s.label} selected={form.experience_level === s.key} onPress={() => set('experience_level', s.key)} />)}</View>
           <Field label="Where have you sold before? (optional)" value={form.experience_info} onChangeText={(v) => set('experience_info', v)} multiline />
+          </>) : null}
 
+          {at === 3 ? (<>
           <SectionTitle>Customers</SectionTitle>
           <Field required label="Returns arrangements" value={form.returns_arrangements} onChangeText={(v) => set('returns_arrangements', v)} multiline />
           <Field required label="How you will look after customers" value={form.customer_service_arrangements} onChangeText={(v) => set('customer_service_arrangements', v)} multiline />
@@ -278,10 +306,13 @@ export default function SellerApplication() {
             </View>
           ))}
           <Button title="Save draft" variant="secondary" loading={busy} disabled={busy} onPress={() => withValidForm(() => void run(saveForm, 'Draft saved.'))} />
+          {!showDocsStep ? <Notice>Save your draft, then the last step opens so you can add documents and send.</Notice> : null}
+          </>) : null}
+          <StepButtons count={stepLabels.length} step={at} onStep={(n) => goStep(n, stepLabels.length)} />
         </>
       ) : null}
 
-      {app && model.showDocuments ? (
+      {app && model.showDocuments && on(4) ? (
         <>
           <SectionTitle required>Documents</SectionTitle>
           {requiredDocs(form.id_type).map((k) => {
@@ -305,7 +336,7 @@ export default function SellerApplication() {
           ) : null}
           {missing.length > 0 ? <Notice tone="warning">Still needed: {missing.join('; ')}.</Notice> : null}
           <Button title="Send application" loading={busy} disabled={missing.length > 0 || busy}
-            onPress={() => withValidForm(() => void run(async () => { await saveForm(); const n = normalizeZambianNumber(contactPhone); if ('phone' in n) await api.setContact(n.phone, preferred); await api.submitApplication(); }, 'Sent. We will tell you when it moves.'))} />
+            onPress={() => withValidForm(() => void run(async () => { await saveForm(); const n = normalizeZambianNumber(contactPhone); if ('phone' in n) await api.setContact(n.phone, preferred); await api.submitApplication(); }, 'Sent. We will tell you when it moves.').then((ok) => { if (ok) setJustSent(true); }))} />
           <Button title="Withdraw application" variant="danger" disabled={busy} onPress={() => run(() => api.withdrawApplication(), 'Application withdrawn.')} />
         </>
       ) : null}
