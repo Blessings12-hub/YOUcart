@@ -70,6 +70,7 @@ Deno.serve(async (req) => {
   try {
     const res = await fetch(ONTECH_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(4_000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(ontechBody(apiKey, senderId, phone, SMS_TEXT(otp))),
     });

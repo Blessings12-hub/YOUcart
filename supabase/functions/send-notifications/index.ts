@@ -5,6 +5,7 @@
 // Set these secrets on the Supabase project (never put them in the app):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided by Supabase to Edge Functions), WORKER_SECRET
 // Call it on a schedule with the header  x-worker-secret: <WORKER_SECRET>
+// Deploy it with JWT checking OFF (--no-verify-jwt): the secret is its lock, and a scheduler has no user login to send.
 //
 // Email goes out through Gmail when GMAIL_USER and GMAIL_APP_PASSWORD are set (and APP_URL for the links).
 // It stays off until the platform setting notifications.email_enabled is 1. SMS is not sent here.
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
   const appUrl = Deno.env.get('APP_URL') ?? 'https://youcart-mobile.vercel.app';
   // Port 465 on purpose: Supabase Edge Functions are said to block ports 25 and 587.
   const transport = mail
-    ? nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: mail.user, pass: mail.pass } })
+    ? nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, connectionTimeout: 10_000, socketTimeout: 20_000, auth: { user: mail.user, pass: mail.pass } })
     : null;
   for (const j of jobs.filter((j) => j.channel === 'email')) {
     if (!transport || !mail) {
@@ -83,6 +84,7 @@ Deno.serve(async (req) => {
     try {
       const res = await fetch(EXPO_URL, {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify(
           push.map((j) => ({ to: j.token, title: j.title, body: j.body ?? undefined, data: { link: j.link }, sound: 'default' })),

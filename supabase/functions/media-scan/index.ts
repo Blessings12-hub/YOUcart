@@ -113,7 +113,7 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
 // 'known' = VirusTotal says malware, 'unknown' = never seen / fine, 'unavailable' = could not ask.
 async function lookup(hash: string, key: string): Promise<'known' | 'unknown' | 'unavailable'> {
   try {
-    const r = await fetch(`https://www.virustotal.com/api/v3/files/${hash}`, { headers: { 'x-apikey': key } });
+    const r = await fetch(`https://www.virustotal.com/api/v3/files/${hash}`, { headers: { 'x-apikey': key }, signal: AbortSignal.timeout(15_000) });
     if (r.status === 404) return 'unknown';
     if (!r.ok) return 'unavailable';
     const j = await r.json();
