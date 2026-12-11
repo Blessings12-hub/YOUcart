@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { SentCard } from '../../src/components/SentCard';
+import { ChipPicker } from '../../src/components/ChipPicker';
 import { StepButtons, StepHeader } from '../../src/components/StepNav';
 import { clampStep } from '../../src/domain/steps';
 import { EmailVerifyCard } from '../../src/components/EmailVerifyCard';
@@ -269,19 +270,12 @@ export default function SellerApplication() {
 
           {at === 2 ? (<>
           <SectionTitle required>Where you sell from</SectionTitle>
-          <View style={styles.chips}>
-            {(options?.locations ?? []).slice(0, 60).map((l) => (
-              <Chip key={l.id} label={l.area ? `${l.area}, ${l.town}` : l.town} selected={form.selling_location_id === l.id} onPress={() => set('selling_location_id', l.id)} />
-            ))}
-          </View>
+          <ChipPicker noun="areas" items={(options?.locations ?? []).map((l) => ({ id: l.id, label: l.area ? `${l.area}, ${l.town}` : l.town }))}
+            selected={form.selling_location_id == null ? [] : [form.selling_location_id]} onToggle={(id) => set('selling_location_id', id)} />
 
           <SectionTitle required>What you will sell</SectionTitle>
-          <View style={styles.chips}>
-            {(options?.categories ?? []).map((c) => (
-              <Chip key={c.id} label={c.name} selected={form.category_ids.includes(c.id)}
-                onPress={() => set('category_ids', form.category_ids.includes(c.id) ? form.category_ids.filter((x) => x !== c.id) : [...form.category_ids, c.id])} />
-            ))}
-          </View>
+          <ChipPicker noun="categories" items={(options?.categories ?? []).map((c) => ({ id: c.id, label: c.name }))} selected={form.category_ids}
+            onToggle={(id) => set('category_ids', form.category_ids.includes(id) ? form.category_ids.filter((x) => x !== id) : [...form.category_ids, id])} />
           <Field required label="About how many products will you list?" value={form.expected_catalogue_size} onChangeText={(v) => set('expected_catalogue_size', v.replace(/\D/g, ''))} keyboardType="number-pad" />
 
           <SectionTitle required>Where your products come from</SectionTitle>
