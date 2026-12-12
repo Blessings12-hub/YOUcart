@@ -22,8 +22,10 @@ type Job = { delivery_id: number; channel: string; user_id: string; token: strin
 type Ticket = { status: 'ok' | 'error'; id?: string; message?: string; details?: { error?: string } };
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('WORKER_SECRET');
-  if (!secret || req.headers.get('x-worker-secret') !== secret) {
+  // Two locks are accepted: WORKER_SECRET (any outside scheduler) and NOTIFY_SECRET (the database's own once-a-minute timer).
+  const given = req.headers.get('x-worker-secret');
+  const allowed = [Deno.env.get('WORKER_SECRET'), Deno.env.get('NOTIFY_SECRET')].filter((s): s is string => !!s);
+  if (!given || !allowed.includes(given)) {
     return new Response('Not allowed', { status: 401 });
   }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {

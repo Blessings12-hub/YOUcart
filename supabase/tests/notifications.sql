@@ -237,6 +237,11 @@ select zm_test.act_as(:'C');
 select public.unregister_push_token('ExponentPushToken[zzzzzzzzzzzzzzz]');
 select zm_test.act_as_admin();
 select zm_test.expect_equal((select (disabled_at is null)::text from public.push_tokens where token = 'ExponentPushToken[zzzzzzzzzzzzzzz]'), 'true', 'you cannot switch off someone else''s token');
+-- the once-a-minute sender does nothing (and does not fail) when it is not set up, and ordinary users cannot run it
+select zm_test.act_as_admin();
+select public.send_notifications_tick();
+select zm_test.act_as(:'B');
+select zm_test.expect_error($$select public.send_notifications_tick()$$, 'a user cannot run the notification timer');
 -- a browser (web push) subscription is longer than a phone token and is accepted
 select zm_test.act_as(:'B');
 select public.register_push_token('{"endpoint":"https://web.push.example/' || repeat('a', 500) || '","keys":{"p256dh":"x","auth":"y"}}', 'web');
