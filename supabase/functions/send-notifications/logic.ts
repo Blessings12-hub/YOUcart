@@ -40,3 +40,19 @@ export function smtpErrorIsFinal(message: string): boolean {
   if (/quota|limit exceeded|too many|rate/i.test(message)) return false;
   return /\b(535|550|553|554)\b|invalid (login|recipient)|mailbox (unavailable|not found)/i.test(message);
 }
+
+// Browser (web push) subscriptions are stored as text that starts with "{"; phone tokens are not.
+export function isWebPushToken(token: string): boolean {
+  if (!token.startsWith('{')) return false;
+  try {
+    const s = JSON.parse(token);
+    return typeof s?.endpoint === 'string' && s.endpoint.startsWith('https://') && typeof s?.keys?.p256dh === 'string' && typeof s?.keys?.auth === 'string';
+  } catch {
+    return false;
+  }
+}
+
+// The browser's push service says 404 or 410 when a person has removed the app or turned notifications off.
+export function webPushStatusIsGone(status: number | undefined): boolean {
+  return status === 404 || status === 410;
+}

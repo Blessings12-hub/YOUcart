@@ -12,6 +12,7 @@
       "channel": "preview",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "test",
+        "EXPO_PUBLIC_VAPID_PUBLIC_KEY": "BFOf8gdhL2DXDzby-Eet1dwSPHATXITjhjVfkAMEOlseAJxFGJs10iHAfaRJGYOWpUUOC2iwmjiOoiMSgSCvzqs",
         "EXPO_PUBLIC_SUPABASE_URL": "https://dknmyaemcbrkhxvxcpgb.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRrbm15YWVtY2Jya2h4dnhjcGdiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwOTIzMTksImV4cCI6MjExMTY2ODMxOX0.-KgcwItwnpB09AhwBx5Qe4kO-cjHVzP7TVSi7CPHam0"
       }
@@ -24,6 +25,7 @@
       "channel": "production",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "live",
+        "EXPO_PUBLIC_VAPID_PUBLIC_KEY": "BLIQboStobBJqSwcAfeIrNokYh9dlNrhWCw7V9vf5_I3v4CyTsRmbsxExWnDBRbAtl07f__pm9bSJ_Wlh5JZcjo",
         "EXPO_PUBLIC_SUPABASE_URL": "https://dbjyvwmrlijibsxtzjuz.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRianl2d21ybGlqaWJzeHR6anV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNzc2MzQsImV4cCI6MjExMDc1MzYzNH0.FYPfXo9vVmC4g3tMsAJlP36-PpAI9UGH1H4fOgUxy6c"
       }

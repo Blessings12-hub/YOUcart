@@ -83,7 +83,9 @@ export default function NotificationSettingsScreen() {
         ? 'Push notifications are on for this phone.'
         : r === 'denied'
           ? 'Notifications are blocked for YOUcart. Allow them in your phone settings.'
-          : 'Push is not available in this version of the app yet.',
+          : r === 'needs-home-screen'
+            ? 'On iPhone, first open this site in Safari, tap Share, then "Add to Home Screen". Open YOUcart from the new icon, then try again.'
+            : 'Push is not available in this version of the app yet.',
     );
   }
 

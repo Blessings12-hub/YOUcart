@@ -12,7 +12,8 @@
 // UNTESTED against real Gmail: check docs/EMAIL_SETUP.md before switching it on.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6.9.16';
-import { buildEmail, gmailSettings, smtpErrorIsFinal } from './logic.ts';
+import webpush from 'npm:web-push@3.6.7';
+import { buildEmail, gmailSettings, smtpErrorIsFinal, isWebPushToken, webPushStatusIsGone } from './logic.ts';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
 const BATCH = 100;
@@ -35,7 +36,9 @@ Deno.serve(async (req) => {
 
   let sent = 0;
   let failed = 0;
-  const push = jobs.filter((j) => j.channel === 'push' && j.token);
+  const allPush = jobs.filter((j) => j.channel === 'push' && j.token);
+  const webJobs = allPush.filter((j) => isWebPushToken(j.token!));
+  const push = allPush.filter((j) => !isWebPushToken(j.token!));
 
   // Email: needs the Gmail secrets. Without them the job is reported as failed, never lost.
   const mail = gmailSettings(Deno.env.get('GMAIL_USER'), Deno.env.get('GMAIL_APP_PASSWORD'));
@@ -66,6 +69,42 @@ Deno.serve(async (req) => {
       const msg = e instanceof Error ? e.message : 'Could not send.';
       await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: false, p_error: msg.slice(0, 200), p_retry: !smtpErrorIsFinal(msg), p_disable_token: false });
       failed++;
+    }
+  }
+
+  // Web push (iPhone Home Screen app and browsers). Needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (a mailto: address).
+  if (webJobs.length > 0) {
+    const pub = Deno.env.get('VAPID_PUBLIC_KEY');
+    const priv = Deno.env.get('VAPID_PRIVATE_KEY');
+    const subject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@youcart.app';
+    let ready = false;
+    if (pub && priv) {
+      try {
+        webpush.setVapidDetails(subject, pub, priv);
+        ready = true;
+      } catch {
+        ready = false;
+      }
+    }
+    for (const j of webJobs) {
+      if (!ready) {
+        await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: false, p_error: 'Web push is not set up.', p_retry: false, p_disable_token: false });
+        failed++;
+        continue;
+      }
+      try {
+        await webpush.sendNotification(JSON.parse(j.token!), JSON.stringify({ title: j.title, body: j.body ?? '', link: j.link }), { TTL: 86_400, timeout: 15_000 });
+        await db.rpc('report_notification_delivery', { p_id: j.delivery_id, p_ok: true, p_provider_ref: null });
+        sent++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        const gone = webPushStatusIsGone(status);
+        const msg = e instanceof Error ? e.message : 'Could not send.';
+        await db.rpc('report_notification_delivery', {
+          p_id: j.delivery_id, p_ok: false, p_error: msg.slice(0, 200), p_retry: !gone, p_disable_token: gone,
+        });
+        failed++;
+      }
     }
   }
 

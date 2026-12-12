@@ -59,3 +59,18 @@ Push only works in a built app (steps B to D), never in Expo Go or the web page.
 - The app says "not available in this version": the build is old or has no Expo project id.
 - Check on TEST first with a TEST build and a made-up account.
 - Expo has a push tool at expo.dev/notifications where you can paste a phone's token and send a test (verify it is still there).
+
+## G. iPhone without an Apple account: the web app with push alerts
+Works on iPhones with iOS 16.4 or newer (I am not certain of every detail on every iPhone; test on a real one).
+1. On the iPhone, open the site in **Safari** (TEST: youcart-test.vercel.app, LIVE: youcart-mobile.vercel.app). Other browsers cannot add it to the Home Screen the right way.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Open YOUcart **from the new icon** (not from Safari). Sign in.
+4. Account, Notification settings, **Turn on push for this phone**, allow when asked.
+How it works: the app registers the browser with `public/sw.js` and stores the subscription as a push token with platform `web` (migration 0078). The `send-notifications` function sends web alerts with the VAPID keys. The public key is `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (Vercel and `eas.json`); the private key is the Supabase secret `VAPID_PRIVATE_KEY` (and `VAPID_PUBLIC_KEY` with the same public value). TEST and LIVE use different key pairs. Never put the private key in GitHub.
+Alerts still need the `send-notifications` function to be scheduled (see `docs/SCHEDULED_JOBS.md`).
+
+## H. iPhone TestFlight (needs a paid Apple Developer account)
+1. Join the Apple Developer Program at developer.apple.com (yearly fee, verify the price).
+2. In App Store Connect create the app with bundle id `com.youcart.app`.
+3. Build in Expo's cloud: `eas build --platform ios --profile production` (or ask Claude to start it from the Expo connection). Say yes when EAS offers to create certificates and the **push key**; this is what makes iPhone push work in the real app.
+4. Submit to TestFlight with `eas submit --platform ios`, add testers by email.
