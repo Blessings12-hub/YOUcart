@@ -62,7 +62,7 @@ The Vercel project `youcart-mobile` builds from `main` (`mobile/vercel.json`): `
 
 ## Phone apps and releases
 
-Builds are made with EAS (`mobile/eas.json`). Before the first build you must run `eas init` once (it fills `extra.eas.projectId` in `mobile/app.json`, which is empty today). Steps: `docs/LAUNCH_CHECKLIST.md` and `docs/PUSH_AND_PHONE_SETUP.md`. Versioned releases: `docs/RELEASING.md`.
+Builds are made with EAS (`mobile/eas.json`). The Expo project id is already set in `mobile/app.json`. Steps: `docs/LAUNCH_CHECKLIST.md` and `docs/PUSH_AND_PHONE_SETUP.md`. Versioned releases: `docs/RELEASING.md`.
 
 ## Things only the business can decide
 
