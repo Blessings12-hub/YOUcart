@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState, Platform, StyleSheet } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { tabBarMetrics } from '../../src/domain/tabBar';
 import { showOrdersTab } from '../../src/domain/sellerAccess';
 import { badgeText } from '../../src/domain/unread';
 import { usePresenceHeartbeat, useUnread, useUnreadWatcher } from '../../src/features/chat/unread';
@@ -31,6 +33,8 @@ export default function TabsLayout() {
   useUnreadWatcher(!!userId);
   usePresenceHeartbeat(!!userId);
   const unread = useUnread().total;
+  const insets = useSafeAreaInsets();
+  const bar = tabBarMetrics(insets.bottom);
 
   // Keep the bar in step with the person's real status: on sign-in, and whenever the app comes back to the front
   // (for example after the team approves an application).
@@ -53,7 +57,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarShowLabel: true,
         tabBarLabelStyle: styles.label,
-        tabBarStyle: styles.bar,
+        tabBarStyle: [styles.bar, bar],
         headerStyle: { backgroundColor: colors.surface },
         headerTitleStyle: { color: colors.text },
       }}
@@ -82,7 +86,6 @@ const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.surface,
     borderTopColor: colors.border,
-    height: Platform.OS === 'ios' ? 88 : 64,
     paddingTop: 6,
   },
   label: { fontSize: 11, fontWeight: '600' },

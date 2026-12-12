@@ -1,7 +1,8 @@
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../src/components/ui';
 import { shouldShowWelcome } from '../src/domain/welcome';
@@ -25,6 +26,7 @@ import { colors } from '../src/theme';
 // Signed-out visitors can browse, open listings and seller pages, and see the sign-in screens.
 // Anything that needs an account sends them to sign in. Signed-in users never see the (auth) screens.
 function AuthGate() {
+  const insets = useSafeAreaInsets();
   const { session, userId, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -94,20 +96,27 @@ function AuthGate() {
   }, [session, userId, loading, segments, router, welcomeSeen, welcomeChecked, legalPending]);
 
   if (loading) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
+    // Nothing to draw: the opening screen (logo and name) is already covering this, so a second spinner would only add
+    // another loading step before the app appears.
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.surface } }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+    // On Android the system buttons (back, home, recents) are drawn over the bottom of the app, so every screen without
+    // its own bottom bar gets that much space at the bottom; otherwise the last buttons on a long form sit under them.
+    // The tab screens, the chat and the welcome screen handle the bottom edge themselves.
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.primary,
+        headerStyle: { backgroundColor: colors.surface },
+        contentStyle: { paddingBottom: insets.bottom, backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { paddingBottom: 0 } }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="listing/[id]" options={{ title: 'Listing' }} />
-      <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+      <Stack.Screen name="chat/[id]" options={{ title: 'Chat', contentStyle: { paddingBottom: 0 } }} />
       <Stack.Screen name="report" options={{ title: 'Report', presentation: 'modal' }} />
       <Stack.Screen name="addresses/index" options={{ title: 'Saved addresses' }} />
       <Stack.Screen name="addresses/edit" options={{ title: 'Address' }} />
@@ -217,7 +226,7 @@ function AuthGate() {
       <Stack.Screen name="trust/users" options={{ title: 'Users' }} />
       <Stack.Screen name="trust/user/[id]" options={{ title: 'User profile' }} />
       <Stack.Screen name="trust/audit" options={{ title: 'Audit trail' }} />
-      <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      <Stack.Screen name="welcome" options={{ headerShown: false, contentStyle: { paddingBottom: 0 } }} />
       <Stack.Screen name="invite" options={{ title: 'Invite friends' }} />
       <Stack.Screen name="safety" options={{ title: 'Safety tips' }} />
       <Stack.Screen name="settings/app" options={{ title: 'Data saver' }} />
