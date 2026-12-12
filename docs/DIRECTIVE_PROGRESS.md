@@ -1,3 +1,5 @@
+> **Note (December 2026):** this table was written in November and is no longer current (for example, location management and much of trust and safety now exist). For the current picture read `docs/BLUEPRINT_TRACKER.md` and `docs/LAUNCH_CHECKLIST.md`.
+
 # Progress against the development directive
 
 Status words used here: **Done** means built and tested through the whole user journey. **Built, partly tested** means the code exists and some of it is tested, but not the whole journey. **Not started** means nothing exists. Nothing is marked Done until it has been tested end to end on a real Supabase project and a real device.

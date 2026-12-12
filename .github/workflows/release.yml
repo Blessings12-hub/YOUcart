@@ -1,0 +1,61 @@
+name: Release
+
+# Runs when a version tag such as v0.2.0 is pushed (or created by publishing a release on GitHub).
+# It repeats the checks on exactly that commit and refuses to continue if the tag and the app version disagree.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Check and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag must match the app version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          APP=$(node -p "require('./mobile/app.json').expo.version")
+          echo "tag=$TAG app.json=$APP"
+          if [ "$TAG" != "$APP" ]; then
+            echo "The tag v$TAG does not match version $APP in mobile/app.json. Fix one of them and tag again."
+            exit 1
+          fi
+
+      - name: The changelog must mention this version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          grep -q "## $TAG" CHANGELOG.md || { echo "CHANGELOG.md has no section '## $TAG'. Add one and tag again."; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install, typecheck, test, build the web version
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build:web
+          test -s dist/index.html
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release already exists (made from the GitHub page); leaving its notes as written."
+          else
+            gh release create "$GITHUB_REF_NAME" --generate-notes --title "YOUcart $GITHUB_REF_NAME"
+          fi
