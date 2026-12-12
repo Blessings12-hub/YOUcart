@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { SPLASH_TAGLINE, splashFinished } from '../domain/splash';
@@ -36,7 +36,6 @@ export function SplashOverlay() {
     <Animated.View style={[styles.fill, { opacity: fade }]} pointerEvents="auto" accessibilityLabel="YOUcart. Buy. Sell. Deliver.">
       <View style={styles.center}>
         <Logo size={96} stacked />
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 28 }} />
       </View>
       <View style={styles.bottom}>
         {SPLASH_TAGLINE.map((word, i) => (
