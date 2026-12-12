@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { subscriptionToToken, urlBase64ToBytes, webPushSupport } from '../../domain/webPush';
 import { registerPushToken, unregisterPushToken } from './api';
 
 // Push needs the `expo-notifications` package and a development or production build with a
@@ -17,9 +18,40 @@ function loadModule(): any | null {
 
 let currentToken: string | null = null;
 
-export async function enablePush(projectId?: string): Promise<'on' | 'denied' | 'unavailable'> {
+// Web app (the iPhone route): the browser's own push, with a service worker (public/sw.js) showing the alert.
+async function enableWebPush(): Promise<'on' | 'denied' | 'unavailable' | 'needs-home-screen'> {
+  try {
+    const nav = navigator as Navigator & { standalone?: boolean };
+    const support = webPushSupport({
+      hasServiceWorker: 'serviceWorker' in nav,
+      hasPushManager: typeof window !== 'undefined' && 'PushManager' in window,
+      hasNotification: typeof Notification !== 'undefined',
+      isIos: /iPad|iPhone|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1),
+      standalone: nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true,
+    });
+    if (support !== 'ok') return support === 'needs-home-screen' ? 'needs-home-screen' : 'unavailable';
+    const key = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!key) return 'unavailable';
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (permission !== 'granted') return 'denied';
+    const reg = await nav.serviceWorker.ready;
+    const sub =
+      (await reg.pushManager.getSubscription()) ??
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(key) as BufferSource }));
+    const token = subscriptionToToken(sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } });
+    if (!token) return 'unavailable';
+    currentToken = token;
+    await registerPushToken(token, 'web');
+    return 'on';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export async function enablePush(projectId?: string): Promise<'on' | 'denied' | 'unavailable' | 'needs-home-screen'> {
+  if (Platform.OS === 'web') return enableWebPush();
   const N = loadModule();
-  if (!N || Platform.OS === 'web') return 'unavailable';
+  if (!N) return 'unavailable';
   try {
     let { status } = await N.getPermissionsAsync();
     if (status !== 'granted') status = (await N.requestPermissionsAsync()).status;

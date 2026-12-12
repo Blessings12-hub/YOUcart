@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appLink, buildEmail, gmailSettings, smtpErrorIsFinal } from './logic';
+import { appLink, buildEmail, gmailSettings, isWebPushToken, smtpErrorIsFinal, webPushStatusIsGone } from './logic';
 
 test('only app pages become links, never other sites', () => {
   assert.equal(appLink('https://youcart-mobile.vercel.app/', '/fees'), 'https://youcart-mobile.vercel.app/fees');
@@ -36,4 +36,19 @@ test('wrong login or bad recipient is final, a busy server is retried', () => {
   assert.equal(smtpErrorIsFinal('550 mailbox unavailable'), true);
   assert.equal(smtpErrorIsFinal('Connection timeout'), false);
   assert.equal(smtpErrorIsFinal('550 5.4.5 Daily user sending quota exceeded'), false);
+});
+
+test('browser subscriptions are told apart from phone tokens', () => {
+  const sub = JSON.stringify({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } });
+  assert.equal(isWebPushToken(sub), true);
+  assert.equal(isWebPushToken('ExponentPushToken[abc]'), false);
+  assert.equal(isWebPushToken('{"endpoint":"http://x","keys":{"p256dh":"p","auth":"a"}}'), false);
+  assert.equal(isWebPushToken('{broken'), false);
+});
+
+test('only 404 and 410 mean the browser subscription is gone', () => {
+  assert.equal(webPushStatusIsGone(410), true);
+  assert.equal(webPushStatusIsGone(404), true);
+  assert.equal(webPushStatusIsGone(429), false);
+  assert.equal(webPushStatusIsGone(undefined), false);
 });

@@ -208,6 +208,8 @@ select zm_test.expect_error($$select public.register_push_token('ExponentPushTok
 select zm_test.act_as(:'B');
 select zm_test.expect_error($$select public.register_push_token('short', 'android')$$, 'a token that is too short');
 select zm_test.expect_error($$select public.register_push_token('ExponentPushToken[aaaaaaaaaaaaaaa]', 'toaster')$$, 'unknown platform');
+select zm_test.expect_error($$select public.register_push_token(repeat('x', 301), 'android')$$, 'a phone token that is too long');
+select zm_test.expect_error($$select public.register_push_token(repeat('x', 1201), 'web')$$, 'a web token that is too long');
 select public.register_push_token('ExponentPushToken[aaaaaaaaaaaaaaa]', 'android');
 select public.register_push_token('ExponentPushToken[bbbbbbbbbbbbbbb]', 'ios');
 select public.register_push_token('ExponentPushToken[aaaaaaaaaaaaaaa]', 'android');
@@ -235,6 +237,12 @@ select zm_test.act_as(:'C');
 select public.unregister_push_token('ExponentPushToken[zzzzzzzzzzzzzzz]');
 select zm_test.act_as_admin();
 select zm_test.expect_equal((select (disabled_at is null)::text from public.push_tokens where token = 'ExponentPushToken[zzzzzzzzzzzzzzz]'), 'true', 'you cannot switch off someone else''s token');
+-- a browser (web push) subscription is longer than a phone token and is accepted
+select zm_test.act_as(:'B');
+select public.register_push_token('{"endpoint":"https://web.push.example/' || repeat('a', 500) || '","keys":{"p256dh":"x","auth":"y"}}', 'web');
+select zm_test.act_as_admin();
+select zm_test.expect_equal((select count(*)::text from public.push_tokens where user_id = :'B' and platform = 'web' and disabled_at is null), '1', 'a long web subscription is stored');
+delete from public.push_tokens where platform = 'web' and user_id = :'B';
 select zm_test.act_as(:'B');
 select public.unregister_push_token('ExponentPushToken[zzzzzzzzzzzzzzz]');
 select zm_test.act_as_admin();
