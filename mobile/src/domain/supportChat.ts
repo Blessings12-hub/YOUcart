@@ -78,3 +78,29 @@ export function replyByLabel(replyBy: string | null | undefined, now: Date = new
   if (days === 1) return 'Please reply within 1 day';
   return `Please reply within ${days} days`;
 }
+
+// Staff can send one of the support numbers into a chat. The words around the number are plain text.
+export function supportNumberMessage(label: string, phone: string, hours?: string | null): string {
+  const when = hours && hours.trim() ? ` (${hours.trim()})` : '';
+  return `You can call ${label.trim()} on ${phone.trim()}${when}. Tap the number to call.`;
+}
+
+// Splits a message into plain text and phone numbers, so the app can make the numbers tappable.
+// Only numbers that look like phone numbers (7 to 15 digits, optional plus and spaces) are picked out.
+export type TextPart = { text: string; phone: string | null };
+export function splitPhoneNumbers(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  const re = /\+?\d[\d ]{5,16}\d/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const raw = m[0];
+    const digits = raw.replace(/\D/g, '');
+    const start = m.index ?? 0;
+    if (digits.length < 7 || digits.length > 15) continue;
+    if (start > last) parts.push({ text: text.slice(last, start), phone: null });
+    parts.push({ text: raw, phone: raw });
+    last = start + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), phone: null });
+  return parts.length ? parts : [{ text, phone: null }];
+}

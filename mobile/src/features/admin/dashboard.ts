@@ -13,7 +13,7 @@ const QUEUES: QueueDef[] = [
   { key: 'applications', title: 'Seller applications', href: '/trust/seller-applications', allowed: canReviewApplications, urgentAfterHours: 48 },
   { key: 'businesses', title: 'Business applications', href: '/trust/business-applications', allowed: canReviewApplications, urgentAfterHours: 48 },
   { key: 'disputes', title: 'Disputes', href: '/admin/disputes', allowed: canSupport, urgentAfterHours: 72 },
-  { key: 'verifications', title: 'Earlier verification requests', href: '/admin/verifications', allowed: canSupport, urgentAfterHours: 72 },
+  { key: 'verifications', title: 'Old verification requests', href: '/admin/verifications', allowed: canSupport, urgentAfterHours: 72 },
   { key: 'reports', title: 'Reports', href: '/admin/reports', allowed: canHandleReports, urgentAfterHours: 48 },
   { key: 'listings', title: 'Listings to review', href: '/admin/listings', allowed: canModerate, urgentAfterHours: 24 },
   { key: 'appeals', title: 'Appeals', href: '/admin/appeals', allowed: canModerate, urgentAfterHours: 72 },

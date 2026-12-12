@@ -24,12 +24,17 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     ],
   },
   {
+    title: 'Verification',
+    items: [
+      { key: 'seller_apps', title: 'Seller applications', note: 'A person who wants to sell. Check their ID, calls and documents, then approve or turn them down as a seller', href: '/trust/seller-applications', allowed: canReviewApplications },
+      { key: 'business_apps', title: 'Business applications', note: 'A shop, company or informal trader who wants a Verified Business badge. This is separate from the owner\'s own seller check', href: '/trust/business-applications', allowed: canReviewApplications },
+      { key: 'verifications', title: 'Old verification requests', note: 'Requests sent with the old form, before applications existed. New people use the two lists above, so this is usually empty', href: '/admin/verifications', allowed: canSupport },
+    ],
+  },
+  {
     title: 'People and support',
     items: [
       { key: 'users', title: 'Users and trust', note: 'Look up one person: history, notes and account state (not applications)', href: '/trust', allowed: canSeeTrustAudit },
-      { key: 'seller_apps', title: 'Seller applications', note: 'People applying to sell: documents, calls and checks', href: '/trust/seller-applications', allowed: canReviewApplications },
-      { key: 'business_apps', title: 'Business applications', note: 'Businesses and informal traders applying to be verified', href: '/trust/business-applications', allowed: canReviewApplications },
-      { key: 'verifications', title: 'Earlier verification requests', note: 'Older identity and business checks from before applications', href: '/admin/verifications', allowed: canSupport },
       { key: 'disputes', title: 'Disputes', note: 'Orders where buyer and seller disagree (money questions go to Finance)', href: '/admin/disputes', allowed: canSupport },
       { key: 'cases', title: 'Conversations with users', note: 'Messages we start about a listing, seller, business or order, and complaints from users', href: '/admin/cases', allowed: (r) => canModerate(r) || canWorkTickets(r) },
       { key: 'support_numbers', title: 'Support numbers and AI helper', note: 'Phone numbers shown to users in the help chat, and the AI helper switch', href: '/admin/support-numbers', allowed: canWorkTickets },

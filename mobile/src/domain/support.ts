@@ -83,3 +83,9 @@ export function metricLabel(metric: string): string {
   };
   return names[metric] ?? metric;
 }
+
+// The short title follows what the person picked under "What is it about?", until they type their own title.
+export function nextAutoTitle(currentTitle: string, lastAutoTitle: string, pickedLabel: string): string {
+  const cur = currentTitle.trim();
+  return cur === '' || cur === lastAutoTitle ? pickedLabel : currentTitle;
+}

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { splitPhoneNumbers, telHref } from '../domain/supportChat';
 import { colors, radius, spacing } from '../theme';
 
 export type Bubble = { id: string; mine: boolean; name: string; text: string; at?: string; internal?: boolean; system?: boolean };
@@ -32,7 +33,11 @@ export function ChatThread({
           <View key={b.id} style={[styles.row, b.mine ? styles.rowMine : styles.rowOther]}>
             <View style={[styles.bubble, b.mine ? styles.mine : styles.other, b.internal && styles.internal, b.system && styles.system]}>
               <Text style={styles.name}>{b.internal ? `Internal note · ${b.name}` : b.name}{b.at ? ` · ${b.at.slice(5, 16).replace('T', ' ')}` : ''}</Text>
-              <Text style={styles.text} selectable>{b.text}</Text>
+              <Text style={styles.text} selectable>
+                {splitPhoneNumbers(b.text).map((part, i) => (part.phone ? (
+                  <Text key={i} style={styles.phone} accessibilityRole="link" onPress={() => { void Linking.openURL(telHref(part.phone!)); }}>{part.text}</Text>
+                ) : part.text))}
+              </Text>
             </View>
           </View>
         ))}
@@ -75,6 +80,7 @@ const styles = StyleSheet.create({
   system: { backgroundColor: colors.background, borderStyle: 'dashed' },
   name: { fontSize: 11, color: colors.muted },
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
+  phone: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   input: { flex: 1, maxHeight: 120, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 22, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15, color: colors.text, backgroundColor: colors.background },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },

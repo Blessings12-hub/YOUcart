@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { assistantPayload, assistantProblem, caseNoteProblem, phoneProblem, replyByLabel, secretRequestWarning, senderLabel, telHref } from './supportChat';
+import { assistantPayload, assistantProblem, caseNoteProblem, phoneProblem, replyByLabel, secretRequestWarning, senderLabel, splitPhoneNumbers, supportNumberMessage, telHref } from './supportChat';
 
 test('the helper payload keeps the latest messages and starts with the person', () => {
   const turns = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 === 0 ? 'user' as const : 'assistant' as const, content: `m${i}` }));
@@ -55,4 +55,17 @@ test('reply-by wording', () => {
   assert.equal(replyByLabel('2026-12-12T10:00:00Z', now), 'Please reply within 7 days');
   assert.equal(replyByLabel('2026-12-06T09:00:00Z', now), 'Please reply within 1 day');
   assert.equal(replyByLabel('2026-12-05T09:00:00Z', now), 'Please reply today');
+});
+
+test('a support number message names the line and hours', () => {
+  assert.equal(supportNumberMessage(' Customer support ', '+260 97 1234567', '8am to 5pm'), 'You can call Customer support on +260 97 1234567 (8am to 5pm). Tap the number to call.');
+  assert.equal(supportNumberMessage('Help', '0971234567', null), 'You can call Help on 0971234567. Tap the number to call.');
+});
+
+test('phone numbers inside a message are picked out', () => {
+  const parts = splitPhoneNumbers('Call us on +260 97 1234567 today, order 123 is fine.');
+  assert.deepEqual(parts.map((p) => p.phone), [null, '+260 97 1234567', null]);
+  assert.equal(parts.map((p) => p.text).join(''), 'Call us on +260 97 1234567 today, order 123 is fine.');
+  assert.deepEqual(splitPhoneNumbers('No numbers here'), [{ text: 'No numbers here', phone: null }]);
+  assert.deepEqual(splitPhoneNumbers('Ref 123456 only'), [{ text: 'Ref 123456 only', phone: null }]);
 });
