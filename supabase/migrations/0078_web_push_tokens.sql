@@ -12,13 +12,17 @@ language plpgsql security definer set search_path = ''
 as $$
 declare
   uid uuid := (select auth.uid());
+  max_len integer := 300;
 begin
   if uid is null then
     raise exception 'Not allowed.' using errcode = 'insufficient_privilege';
   end if;
+  if p_platform = 'web' then
+    max_len := 1200;
+  end if;
   if p_platform not in ('android', 'ios', 'web')
      or char_length(coalesce(p_token, '')) < 10
-     or char_length(p_token) > case when p_platform = 'web' then 1200 else 300 end then
+     or char_length(p_token) > max_len then
     raise exception 'That does not look like a push token.' using errcode = 'invalid_parameter_value';
   end if;
 
