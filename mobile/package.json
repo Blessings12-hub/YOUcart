@@ -42,5 +42,10 @@
     "@types/react": "~19.1.10",
     "tsx": "^4.20.0",
     "typescript": "~5.9.2"
+  },
+  "overrides": {
+    "@react-native/virtualized-lists": {
+      "react-native": "$react-native"
+    }
   }
 }
