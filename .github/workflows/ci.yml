@@ -73,3 +73,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
       - name: Check the build produced a page
         run: test -s dist/index.html
+      # The phone builder bundles the app for Android. A broken or duplicated React Native install passes the web build
+      # but fails here, so check it before a phone build wastes time.
+      - name: Check the Android bundle compiles
+        run: npx expo export --platform android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
