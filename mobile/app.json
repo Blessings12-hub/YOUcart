@@ -31,6 +31,15 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF6EA",
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 1,
+          "resizeMode": "contain"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "YOUcart needs your photos so you can add pictures to your listings.",
@@ -46,11 +55,6 @@
       ]
     ],
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFF6EA"
-    },
     "extra": {
       "router": {},
       "eas": {

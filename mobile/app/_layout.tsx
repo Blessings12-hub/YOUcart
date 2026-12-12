@@ -1,4 +1,5 @@
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -22,6 +23,9 @@ import { SplashOverlay } from '../src/components/SplashOverlay';
 import { useAuthLinks } from '../src/features/auth/useAuthLinks';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
+
+// Keep the phone's own opening screen (plain cream) up until our branded screen is drawn, so only one screen is ever seen.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Signed-out visitors can browse, open listings and seller pages, and see the sign-in screens.
 // Anything that needs an account sends them to sign in. Signed-in users never see the (auth) screens.

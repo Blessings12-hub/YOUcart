@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
@@ -31,9 +32,17 @@ export function SplashOverlay() {
     Animated.timing(fade, { toValue: 0, duration: 400, useNativeDriver: true }).start(() => setVisible(false));
   }, [finished, fade]);
 
+  // If the opening screen was already shown (or fails), never leave the phone's cream screen stuck on top.
+  useEffect(() => {
+    if (!visible) SplashScreen.hideAsync().catch(() => {});
+  }, [visible]);
+
   if (!visible) return null;
   return (
-    <Animated.View style={[styles.fill, { opacity: fade }]} pointerEvents="auto" accessibilityLabel="YOUcart. Buy. Sell. Deliver.">
+    <Animated.View
+      style={[styles.fill, { opacity: fade }]}
+      pointerEvents="auto"
+      onLayout={() => { SplashScreen.hideAsync().catch(() => {}); }} accessibilityLabel="YOUcart. Buy. Sell. Deliver.">
       <View style={styles.center}>
         <Logo size={96} stacked />
       </View>
