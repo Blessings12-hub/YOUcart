@@ -6,7 +6,7 @@ You need a laptop or desktop for the one-time build commands (a phone cannot run
 
 ## What is already in the project
 - Android and iPhone app id: `com.youcart.app` (`mobile/app.json`).
-- Expo project id is set (`extra.eas.projectId`).
+- The Expo project id (`extra.eas.projectId` in `mobile/app.json`) is still EMPTY. Run `npx eas-cli init` in `mobile/` once to fill it in; builds and push tokens do not work until then.
 - `mobile/google-services.json` is for `com.youcart.app` and `app.json` now points to it (it used to be named `google-services (1).json` and was not connected).
 - `eas build --profile preview` makes the **TEST** app (practice data). `eas build --profile production` makes the **LIVE** app. Both profiles now carry their own Supabase address (production did not before, so a live build would not have found the database).
 

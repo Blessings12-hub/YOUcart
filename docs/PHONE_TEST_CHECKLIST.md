@@ -41,3 +41,14 @@ Use the TEST site first: https://youcart-test.vercel.app (it shows a TEST badge 
 
 ## Report back
 For each failed box, send: which box, a screenshot, the phone model, the browser (Chrome, Safari), and the time.
+
+## Chat features (two phones)
+- [ ] The other person's name shows "Online", or "Last seen today at 14:05" when they are away.
+- [ ] While they type, "typing…" shows under their name.
+- [ ] Your message shows one tick, then two when their app is open, then blue when they read it. Press and hold your message, tap Message info: Sent, Delivered and Seen times are right.
+- [ ] Press and hold a message: pick an emoji. It shows under the message for both people. Tap it again to remove it.
+- [ ] Reply to a message: the quote shows above your text.
+- [ ] Delete for me hides it only for you. Delete for everyone turns it into "This message was deleted" for both.
+- [ ] Notification settings, Privacy and offers: turn off "Show online and last seen". The other person no longer sees yours, and you no longer see theirs.
+- [ ] The Messages list shows the last message, its time, and a green dot when the other person is online.
+

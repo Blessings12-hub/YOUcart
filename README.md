@@ -8,38 +8,42 @@ This repo is the working build of the plan in `ZedMarket_Business_Blueprint.pdf`
 
 ## Honest status
 
-Release 1 (the marketplace) is written. Release 2 and 3 exist only as database tables with security rules.
+The marketplace, orders, chat, business hub, trust and verification, notifications, support and analytics are built, and the web version is deployed. Money and delivery features are built but switched off (`docs/MONEY_AND_DELIVERY_SWITCHES.md`).
 
-**Tested so far:** the migrations apply cleanly and both security test files pass on a local PostgreSQL 16 server, the whole app typechecks, and the logic tests pass. **Not tested yet:** a real Supabase project, the app on a phone, sign-up emails, and any end-to-end user journey. Do the first real run in a staging project, not with real users. See `docs/TESTING.md`.
+**Tested so far:** every database migration and every security test file runs in GitHub Actions on each change; the whole app typechecks and the logic tests pass; the web version builds. **Not tested yet:** the app on real phones, on Airtel and MTN connections, and the full journeys listed in `docs/LAUNCH_CHECKLIST.md`. Nothing here is a release until that checklist is done.
+
+Two databases exist: LIVE (real people) and TEST (practice data). Test only on TEST. See `docs/ENVIRONMENTS.md`.
 
 ## Layout
 
 ```
 supabase/
-  migrations/   run in order, 0001 to 0049
-  tests/        rls_policies.sql, trust_flows.sql, marketplace.sql, orders.sql, user_trust.sql, business_hub.sql, notifications.sql, payments.sql, support.sql, staff_voting.sql, analytics.sql, account_hub.sql, locations.sql, province_towns.sql: tests that roll themselves back
+  migrations/   run in order, 0001 upward (every file in the folder, in number order)
+  functions/    Edge Functions: media-scan, retention-worker, send-notifications, send-sms,
+                support-assistant, verification-document-url
+  tests/        one .sql file per area; each rolls itself back. tests/local/run.sh runs them all
 mobile/
   app/          screens (Expo Router)
-  src/          domain logic, Supabase calls, shared components
-docs/
-  BLUEPRINT_TRACKER.md
+  src/          domain logic (plain, tested), Supabase calls, shared components
+  eas.json      phone build profiles: preview = TEST app, production = LIVE app
+docs/           setup guides, checklists and notes (start with docs/LAUNCH_CHECKLIST.md)
+.github/workflows/  CI, test-database update, SMS function deploy, retention jobs, release
 ```
 
-## Setup
+## Setup (a new Supabase project)
 
-1. Create a project at supabase.com (a free project is fine for testing).
-2. In the SQL editor, run each file in `supabase/migrations/` in order: 0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009 and on, through 0041 (every file in the folder, in number order). If one fails, stop and fix it before running the next.
-3. Run the fourteen files in `supabase/tests/` (`rls_policies.sql`, `trust_flows.sql`, `marketplace.sql`, `orders.sql`, `user_trust.sql`, `business_hub.sql`, `notifications.sql`, `payments.sql`, `support.sql`, `staff_voting.sql`, `analytics.sql`, `account_hub.sql`, `locations.sql`, `province_towns.sql`) the same way. Each should finish without errors and undo itself. If one errors, a security rule is wrong; do not ship until all pass. `docs/TESTING.md` explains how to run them on your own computer or in GitHub Actions.
-4. In Authentication settings, keep email sign-in on and turn on leaked-password protection and rate limits if your plan offers them.
-5. In `mobile/`, copy `.env.example` to `.env` and fill in the project URL and the anon (public) key. Optionally set `EXPO_PUBLIC_WEB_URL` to where the web version is hosted; shared listing and seller links use it, and shares are text only without it. Never put the service-role key in this file.
-6. From `mobile/`:
+1. Create a project at supabase.com.
+2. Load the database structure. Easiest: let GitHub do it (`docs/ENVIRONMENTS.md`, "Update the TEST database"). By hand: in the SQL editor run every file in `supabase/migrations/` in number order and stop at the first error.
+3. Check the security tests. They run in GitHub Actions on every pull request ("Migrations and security tests"). To run them yourself: `DATABASE_URL=postgres://postgres@localhost:5432/postgres supabase/tests/local/run.sh` on a throwaway PostgreSQL 15 or 16 server. `docs/TESTING.md` explains more. If a test fails, a security rule is wrong; do not ship.
+4. In Authentication: keep email sign-in on, turn on leaked-password protection and rate limits, set Site URL and redirect URLs to your web address (`docs/SECURITY_SETTINGS.md`).
+5. Deploy the Edge Functions you use (`docs/SMS_SETUP.md`, `docs/EMAIL_SETUP.md`, `docs/SCHEDULED_JOBS.md`). `send-notifications` is deployed with JWT checking off because a scheduler calls it with a secret; the others keep it on.
+6. In `mobile/`, copy `.env.example` to `.env` and fill in the project URL and the anon (public) key. Never put the service-role key in this file.
+7. From `mobile/`:
    ```
    npm install
-   npx expo install --fix
    npx expo start
    ```
-   `expo install --fix` is needed because the package versions in `package.json` were not checked against the current Expo release.
-7. Unit tests for the plain logic: `npm test` in `mobile/`.
+   Checks before any change is merged: `npm run typecheck`, `npm test`, `npx expo export --platform web`.
 
 ## First admin
 
@@ -52,18 +56,17 @@ values ('<the user id from Authentication > Users>', 'tech_admin');
 
 This is the only time you write to that table by hand. After that, roles are granted through the audited functions.
 
-## Putting the web version on Vercel
+## Web version (Vercel)
 
-```
-cd mobile
-npx expo export --platform web
-```
+The Vercel project `youcart-mobile` builds from `main` (`mobile/vercel.json`): `npx expo export --platform web && node scripts/pwa-inject.mjs`. Production (`main`) uses the LIVE database; every preview link uses TEST. Variables are listed in `mobile/.env.example`.
 
-Deploy the `dist` folder as a static site and add the two `EXPO_PUBLIC_` variables in the Vercel project settings. The phone app is the main target; the web build is a convenience and has had less attention.
+## Phone apps and releases
+
+Builds are made with EAS (`mobile/eas.json`). Before the first build you must run `eas init` once (it fills `extra.eas.projectId` in `mobile/app.json`, which is empty today). Steps: `docs/LAUNCH_CHECKLIST.md` and `docs/PUSH_AND_PHONE_SETUP.md`. Versioned releases: `docs/RELEASING.md`.
 
 ## Things only the business can decide
 
-Listed in full in the tracker. The main ones: the real prohibited-goods list, the numbers in `platform_settings` (price threshold for review, rate limits, how long data is kept), the legal documents, an SMS provider for phone checks, and approval from Yango before any delivery integration. The starter values in `0006_reference_data.sql` are placeholders.
+The real prohibited-goods list, the numbers in `platform_settings`, the legal documents, the SMS provider, and approval from Yango before any delivery integration. Full list in `docs/BLUEPRINT_TRACKER.md`.
 
 ## Rules this code follows
 
@@ -71,6 +74,3 @@ Listed in full in the tracker. The main ones: the real prohibited-goods list, th
 - Drivers' details and live location come only from a provider, are shown only while a delivery is active, and are deleted on a schedule.
 - No ETA is shown unless a source supplied it, and it is labelled an estimate.
 - Secrets stay on the server. The app only has the public anon key.
-
-
-Money and delivery features are built but switched off: see docs/MONEY_AND_DELIVERY_SWITCHES.md.
