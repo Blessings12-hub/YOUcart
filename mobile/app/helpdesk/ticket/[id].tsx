@@ -5,8 +5,10 @@ import { Image, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } fro
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
 import { RESOLUTION_CODES, escalateProblem, messageProblem, resolveProblem, staffStatusLabel } from '../../../src/domain/support';
+import { supportNumberMessage } from '../../../src/domain/supportChat';
 import {
-  claimTicket, escalateTicket, evidenceLink, fetchStaffTicket, resolveTicket, setTicketStatus, staffReply,
+  claimTicket, escalateTicket, evidenceLink, fetchStaffTicket, fetchSupportContacts, resolveTicket, setTicketStatus, staffReply,
+  type SupportContact,
 } from '../../../src/features/support/api';
 import { friendlyError } from '../../../src/lib/errors';
 import { colors, radius, spacing } from '../../../src/theme';
@@ -16,6 +18,7 @@ export default function StaffTicketScreen() {
   const { userId } = useAuth();
   const [d, setD] = useState<any>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
+  const [numbers, setNumbers] = useState<SupportContact[]>([]);
   const [text, setText] = useState('');
   const [internal, setInternal] = useState(false);
   const [reason, setReason] = useState('');
@@ -37,7 +40,7 @@ export default function StaffTicketScreen() {
       setError(friendlyError(e));
     }
   }, [id]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => { void load(); fetchSupportContacts().then(setNumbers).catch(() => setNumbers([])); }, [load]));
 
   async function run(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true);
@@ -86,14 +89,26 @@ export default function StaffTicketScreen() {
         {(d.attachments as any[]).map((a) => (links[a.id] ? <Image key={a.id} source={{ uri: links[a.id] }} style={styles.thumb} /> : null))}
       </View>
 
+      {!finished && t.requester_id && t.requester_id === userId ? <Notice>This is your own ticket, so you cannot reply as staff. Another staff member needs to answer it.</Notice> : null}
       {!finished && !t.assigned_to && !(t.status === 'escalated' && youEscalated) ? (
         <Button title="Take this ticket" loading={busy} onPress={() => run(() => claimTicket(t.id))} />
       ) : null}
       {t.status === 'escalated' && youEscalated ? <Notice>You escalated this one. A different person needs to take it and resolve it.</Notice> : null}
 
-      {!finished && mine ? (
+      {!finished && (mine || (!t.assigned_to && !(t.status === 'escalated' && youEscalated))) && t.requester_id !== userId ? (
         <>
-          <SectionTitle>Reply</SectionTitle>
+          <SectionTitle>Chat with the customer</SectionTitle>
+          {!mine && !t.assigned_to ? <Text style={styles.meta}>Nobody has taken this yet. Sending a message takes it for you.</Text> : null}
+          {numbers.length > 0 ? (
+            <>
+              <Text style={styles.meta}>Tap a support number to add it to your message. The customer can tap it to call.</Text>
+              <View style={styles.row}>
+                {numbers.map((n) => (
+                  <Chip key={n.id} label={`${n.label}: ${n.phone}`} selected={false} onPress={() => setText((cur) => (cur.trim() ? `${cur.trim()}\n` : '') + supportNumberMessage(n.label, n.phone, n.hours))} />
+                ))}
+              </View>
+            </>
+          ) : null}
           <Field label="Message" value={text} onChangeText={setText} multiline style={{ minHeight: 90, textAlignVertical: 'top' }} />
           <View style={styles.rowCenter}>
             <Switch value={internal} onValueChange={setInternal} />
@@ -101,7 +116,11 @@ export default function StaffTicketScreen() {
           </View>
           <Button title={internal ? 'Save note' : 'Send to customer'} loading={busy} onPress={() => check(messageProblem(text), () => staffReply(t.id, text, internal), () => setText(''))} />
           {t.status === 'waiting_on_customer' ? <Button title="Customer replied: back to in progress" variant="secondary" onPress={() => run(() => setTicketStatus(t.id, 'in_progress'))} /> : null}
+        </>
+      ) : null}
 
+      {!finished && mine ? (
+        <>
           <SectionTitle>Resolve</SectionTitle>
           <View style={styles.row}>
             {RESOLUTION_CODES.map((r) => <Chip key={r.key} label={r.label} selected={code === r.key} onPress={() => setCode(r.key)} />)}

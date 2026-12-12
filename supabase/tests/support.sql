@@ -188,8 +188,10 @@ select zm_test.expect_error($$select * from public.support_queue()$$, 'support n
 select zm_test.act_as(:'SUP', 'aal2');
 select zm_test.expect_equal((select count(*)::text from public.support_queue()), '4', 'support sees all open tickets');
 select zm_test.expect_equal(((select ref from public.support_queue() limit 1) like 'SUP-%')::text, 'true', 'refs look right');
-select zm_test.expect_error($$select public.support_reply((select id from zm_ids where name = 't1'), 'I will look at this', false)$$, 'must take the ticket before replying');
-select public.support_claim((select id from zm_ids where name = 't1'));
+select public.support_reply((select id from zm_ids where name = 't1'), 'Internal: picking this one up', true);
+select zm_test.act_as_admin();
+select zm_test.expect_equal((select (assigned_to = :'SUP')::text from public.support_tickets where id = (select id from zm_ids where name = 't1')), 'true', 'replying takes a ticket nobody had');
+select zm_test.act_as(:'SUP', 'aal2');
 select zm_test.expect_error($$select public.support_claim((select id from zm_ids where name = 't1'))$$, 'cannot take an already taken ticket');
 select zm_test.act_as(:'F1', 'aal2');
 select zm_test.expect_error($$select public.support_claim((select id from zm_ids where name = 't1'))$$, 'another agent cannot take it');
@@ -224,11 +226,11 @@ select zm_test.expect_error($$select public.support_set_status((select id from z
 select public.support_set_status((select id from zm_ids where name = 't1'), 'waiting_on_customer');
 select zm_test.act_as_admin();
 select zm_test.expect_equal(zm_test.tstatus((select id from zm_ids where name = 't1')), 'waiting_on_customer', 'status set by hand');
-select zm_test.expect_equal((select count(*)::text from public.support_events where ticket_id = (select id from zm_ids where name = 't1') and event = 'internal_note'), '1', 'note logged as an event');
+select zm_test.expect_equal((select count(*)::text from public.support_events where ticket_id = (select id from zm_ids where name = 't1') and event = 'internal_note'), '2', 'notes are logged as events');
 
 -- 4. Detail shows internal notes to staff only
 select zm_test.act_as(:'SUP', 'aal2');
-select zm_test.expect_equal((select jsonb_array_length(public.support_ticket_detail((select id from zm_ids where name = 't1')) -> 'messages'))::text, '4', 'staff see all messages including the internal note');
+select zm_test.expect_equal((select jsonb_array_length(public.support_ticket_detail((select id from zm_ids where name = 't1')) -> 'messages'))::text, '5', 'staff see all messages including the internal note');
 select zm_test.expect_equal((public.support_ticket_detail((select id from zm_ids where name = 't1')) -> 'requester' ->> 'other_open_tickets'), '2', 'detail shows the requester''s other open tickets');
 
 -- 5. Evidence files
