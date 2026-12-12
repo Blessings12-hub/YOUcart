@@ -8,7 +8,7 @@ Status words: **Ready** = nothing to change, just test. **Blocked** = something 
 
 | # | Item | Code status | Blocked by |
 |---|---|---|---|
-| 1 | Initialise EAS, set the project ID | **Gap**: `extra.eas.projectId` in `mobile/app.json` is empty | You (Expo account) |
+| 1 | Initialise EAS, set the project ID | Done in code: project ID set in `mobile/app.json` (12 Dec). Still confirm the owner matches your Expo username | You |
 | 2 | Android preview APK | Ready: `preview` profile builds an `.apk`, package `com.youcart.app` matches `google-services.json` | Item 1 |
 | 3 | iPhone preview app | Ready in config (`com.youcart.app`) | Item 1 and a paid Apple Developer account (verify the current fee) |
 | 4 | Register, sign in, password recovery | Verified in code. Reset link fixed in PR #89 | Supabase redirect URLs (see 4) |
