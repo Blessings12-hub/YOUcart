@@ -365,11 +365,11 @@ select zm_test.expect_equal((select (position('secret' in title || coalesce(body
 select zm_test.expect_equal((select link from public.notifications where user_id = :'S' and type = 'message.new'), '/chat/50000000-0000-0000-0000-000000000001', 'deep link to the chat');
 insert into public.messages (conversation_id, sender_id, body) values ('50000000-0000-0000-0000-000000000001', :'B', 'hello again');
 select zm_test.expect_equal(zm_test.count_for(:'S', 'message.new'), '2', 'both messages are in the inbox');
-select zm_test.expect_equal((select count(*)::text from public.notification_deliveries d join public.notifications n on n.id = d.notification_id where n.user_id = :'S' and n.type = 'message.new'), '1', 'but only one push goes out while the first is unread');
+select zm_test.expect_equal((select count(*)::text from public.notification_deliveries d join public.notifications n on n.id = d.notification_id where n.user_id = :'S' and n.type = 'message.new'), '2', 'every message gets its own push, even in a quick burst');
 -- a follow-up sent after the short gap gets its own push (it used to be held back for 5 minutes)
 update public.notifications set created_at = created_at - interval '2 minutes' where user_id = :'S' and type = 'message.new';
 insert into public.messages (conversation_id, sender_id, body) values ('50000000-0000-0000-0000-000000000001', :'B', 'still waiting');
-select zm_test.expect_equal((select count(*)::text from public.notification_deliveries d join public.notifications n on n.id = d.notification_id where n.user_id = :'S' and n.type = 'message.new'), '2', 'a follow-up after the gap gets its own push');
+select zm_test.expect_equal((select count(*)::text from public.notification_deliveries d join public.notifications n on n.id = d.notification_id where n.user_id = :'S' and n.type = 'message.new'), '3', 'a later follow-up gets its own push too');
 insert into public.messages (conversation_id, sender_id, body) values ('50000000-0000-0000-0000-000000000001', :'S', 'reply');
 select zm_test.expect_equal(zm_test.count_for(:'B', 'message.new'), '1', 'the buyer hears about the reply');
 insert into public.blocks (blocker_id, blocked_id) values (:'S', :'B');

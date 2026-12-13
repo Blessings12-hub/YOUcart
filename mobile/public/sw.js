@@ -20,9 +20,7 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     data: { link: typeof data.link === 'string' ? data.link : null },
-    // Messages from the same chat replace each other on the lock screen instead of piling up, and still buzz.
-    tag: typeof data.link === 'string' ? data.link : undefined,
-    renotify: typeof data.link === 'string',
+    // No tag: every alert stays on its own, so none replaces an earlier one from the same chat.
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
