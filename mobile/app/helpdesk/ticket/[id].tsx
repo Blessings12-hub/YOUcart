@@ -1,8 +1,9 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Image, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
 import { RESOLUTION_CODES, escalateProblem, messageProblem, resolveProblem, staffStatusLabel } from '../../../src/domain/support';
 import { supportNumberMessage } from '../../../src/domain/supportChat';
@@ -28,19 +29,23 @@ export default function StaffTicketScreen() {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  const signed = useRef<Record<string, string>>({});
   const load = useCallback(async () => {
     if (!id) return;
     try {
       const r = await fetchStaffTicket(id);
       setD(r);
-      const entries = await Promise.all((r.attachments as any[]).map(async (a) => [a.id, await evidenceLink(a.path).catch(() => '')] as const));
-      setLinks(Object.fromEntries(entries));
+      const fresh = (r.attachments as any[]).filter((a) => !signed.current[a.id]);
+      const entries = await Promise.all(fresh.map(async (a) => [a.id, await evidenceLink(a.path).catch(() => '')] as const));
+      for (const [k, v] of entries) if (v) signed.current[k] = v;
+      setLinks({ ...signed.current });
       setError('');
     } catch (e) {
       setError(friendlyError(e));
     }
   }, [id]);
   useFocusEffect(useCallback(() => { void load(); fetchSupportContacts().then(setNumbers).catch(() => setNumbers([])); }, [load]));
+  useLiveRefresh(load);
 
   async function run(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true);

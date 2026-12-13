@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { MyMemberIds } from '../../src/components/MemberIds';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -27,6 +28,7 @@ export default function SupportHome() {
       .finally(() => setLoaded(true))
   ), []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLiveRefresh(load, 8000);
 
   const fromTeam = items.filter((t) => t.fromStaff);
   const mine = items.filter((t) => !t.fromStaff);
