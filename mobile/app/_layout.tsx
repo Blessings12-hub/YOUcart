@@ -1,7 +1,7 @@
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,13 +41,28 @@ function AuthGate() {
   const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null);
   const [welcomeChecked, setWelcomeChecked] = useState(false);
 
+  const pendingRoute = useRef<string | null>(null);
+  const readyRef = useRef(false);
+  readyRef.current = !loading && !!userId;
+  const openPending = () => {
+    if (!pendingRoute.current || !readyRef.current) return;
+    const route = pendingRoute.current;
+    pendingRoute.current = null;
+    setTimeout(() => router.push(route as never), 250);
+  };
+
   useEffect(() => {
     showPushWhileOpen();
+    // The tap can arrive before the app has finished starting (or before sign-in), so it waits here until it can open.
     return onNotificationTapped((link) => {
       const route = routeForNotification(link);
-      if (route) router.push(route as never);
+      if (route) pendingRoute.current = route;
+      openPending();
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+  useEffect(() => { openPending(); }, [loading, userId]);
 
   useEffect(() => {
     setCurrentRoute(`/${segments.join('/')}`);
