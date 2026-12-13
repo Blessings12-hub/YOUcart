@@ -1,10 +1,9 @@
 {
   "buildCommand": "npx expo export --platform web && node scripts/pwa-inject.mjs",
   "outputDirectory": "dist",
-  "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/((?!_expo/|assets/|icons/|favicon|manifest\\.webmanifest|sw\\.js).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
