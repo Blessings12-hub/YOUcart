@@ -2,7 +2,7 @@ import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-rou
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../src/components/ui';
@@ -28,6 +28,21 @@ import { colors } from '../src/theme';
 // Keep the phone's own opening screen (plain cream) up until our branded screen is drawn, so only one screen is ever seen.
 speedMark('App code started');
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// If something in the app breaks, show what it was instead of silently closing, and note it in the Speed report
+// (Account > Safety tips > Speed report) so the team can fix it. The app keeps running afterwards.
+let shownError = false;
+const errorUtils = (globalThis as { ErrorUtils?: { setGlobalHandler?: (h: (e: unknown, fatal?: boolean) => void) => void } }).ErrorUtils;
+errorUtils?.setGlobalHandler?.((error: unknown, fatal?: boolean) => {
+  const e = error as { message?: string; stack?: string } | undefined;
+  const message = String(e?.message ?? error ?? 'Unknown error').slice(0, 300);
+  const where = String(e?.stack ?? '').split('\n').slice(0, 4).join(' / ').slice(0, 500);
+  speedMark(fatal ? 'FATAL ERROR' : 'ERROR', null, `${message} | ${where}`);
+  if (!shownError) {
+    shownError = true;
+    try { Alert.alert('Something went wrong', `${message}\n\n${where}`); } catch { /* nothing more to do */ }
+  }
+});
 
 // Signed-out visitors can browse, open listings and seller pages, and see the sign-in screens.
 // Anything that needs an account sends them to sign in. Signed-in users never see the (auth) screens.
