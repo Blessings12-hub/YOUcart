@@ -48,11 +48,11 @@ export default function MessagesScreen() {
     }
   }, [userId]);
 
-  // Reload when the tab opens, then every 30 seconds while it is on screen so "online" and the last message stay fresh.
+  // Reload when the tab opens, then every 5 seconds while it is on screen so "online" and the last message stay fresh.
   useFocusEffect(
     useCallback(() => {
       void load();
-      const timer = setInterval(() => void load(), 30_000);
+      const timer = setInterval(() => void load(), 5_000);
       return () => clearInterval(timer);
     }, [load]),
   );

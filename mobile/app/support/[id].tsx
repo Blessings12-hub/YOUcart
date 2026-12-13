@@ -1,8 +1,9 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { Bubble, ChatThread } from '../../src/components/ChatThread';
 import { SupportNumbers } from '../../src/components/SupportNumbers';
 import { Button, Chip, Field, Notice } from '../../src/components/ui';
@@ -32,6 +33,7 @@ export default function TicketScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const signed = useRef<Record<string, string>>({});
   const load = useCallback(async () => {
     if (!id) return;
     try {
@@ -39,14 +41,17 @@ export default function TicketScreen() {
       setTicket(r.ticket);
       setMessages(r.messages);
       setFiles(r.files);
-      const entries = await Promise.all(r.files.map(async (f) => [f.id, await evidenceLink(f.path).catch(() => '')] as const));
-      setLinks(Object.fromEntries(entries));
+      const fresh = r.files.filter((f) => !signed.current[f.id]);
+      const entries = await Promise.all(fresh.map(async (f) => [f.id, await evidenceLink(f.path).catch(() => '')] as const));
+      for (const [k, v] of entries) if (v) signed.current[k] = v;
+      setLinks({ ...signed.current });
       setError('');
     } catch (e) {
       setError(friendlyError(e));
     }
   }, [id]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useLiveRefresh(load);
 
   async function run(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true);

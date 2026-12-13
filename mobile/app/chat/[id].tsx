@@ -116,8 +116,8 @@ export default function ChatScreen() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, reload)
       .subscribe();
 
-    // A slow check as a safety net (realtime can drop on a weak connection) and to keep "online" fresh.
-    const timer = setInterval(() => { void refresh(); void refreshPresence(); }, 20_000);
+    // A quick check every few seconds as a safety net (realtime can drop on a weak connection) and to keep "online" fresh.
+    const timer = setInterval(() => { void refresh(); void refreshPresence(); }, 4_000);
 
     return () => {
       active = false;
