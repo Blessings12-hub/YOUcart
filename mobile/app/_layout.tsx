@@ -19,12 +19,14 @@ import { routeForNotification } from '../src/domain/notifications';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { HeaderBack } from '../src/components/HeaderBack';
+import { speedMark } from '../src/lib/speedLog';
 import { SplashOverlay } from '../src/components/SplashOverlay';
 import { useAuthLinks } from '../src/features/auth/useAuthLinks';
 import { supabaseConfigured } from '../src/lib/supabase';
 import { colors } from '../src/theme';
 
 // Keep the phone's own opening screen (plain cream) up until our branded screen is drawn, so only one screen is ever seen.
+speedMark('App code started');
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Signed-out visitors can browse, open listings and seller pages, and see the sign-in screens.
@@ -233,6 +235,7 @@ function AuthGate() {
       <Stack.Screen name="welcome" options={{ headerShown: false, contentStyle: { paddingBottom: 0 } }} />
       <Stack.Screen name="invite" options={{ title: 'Invite friends' }} />
       <Stack.Screen name="safety" options={{ title: 'Safety tips' }} />
+      <Stack.Screen name="speed" options={{ title: 'Speed report' }} />
       <Stack.Screen name="settings/app" options={{ title: 'Data saver' }} />
       <Stack.Screen name="legal/index" options={{ title: 'Legal and policies' }} />
       <Stack.Screen name="legal/[type]" options={{ title: 'Legal' }} />

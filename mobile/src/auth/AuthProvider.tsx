@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { speedMark } from '../lib/speedLog';
 import { clearSnapshots } from '../lib/snapshot';
 import { supabase } from '../lib/supabase';
 import { clearSellingAccess } from '../features/seller/status';
@@ -41,7 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Initialize the existing authentication session.
     async function initializeAuth() {
       try {
+        const checkStart = Date.now();
         const { data, error } = await supabase.auth.getSession();
+        speedMark('Sign-in check', Date.now() - checkStart, data.session ? 'signed in' : 'signed out');
 
         if (error) {
           throw error;

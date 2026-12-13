@@ -7,6 +7,8 @@
 //    Requests that change data (creating an order, sending a message) are NOT repeated automatically, because
 //    the first attempt may have worked and a repeat could create it twice. Those show a clear error instead.
 
+import { speedMark, speedPathOf } from './speedLog';
+
 export type ResilientOptions = {
   timeoutMs?: number;
   retries?: number;
@@ -55,6 +57,8 @@ export function createResilientFetch(options: ResilientOptions = {}, baseFetch: 
     const repeatable = isSafeToRepeat(method, url);
     const attempts = repeatable ? cfg.retries + 1 : 1;
     let lastError: unknown;
+    const began = Date.now();
+    const logTo = (note: string) => speedMark(`${method.toUpperCase()} ${speedPathOf(url)}`, Date.now() - began, note);
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const controller = new AbortController();
@@ -73,6 +77,7 @@ export function createResilientFetch(options: ResilientOptions = {}, baseFetch: 
         if (repeatable && RETRY_STATUS.has(res.status) && attempt < attempts - 1) {
           lastError = new Error(`HTTP ${res.status}`);
         } else {
+          logTo(`HTTP ${res.status}${attempt > 0 ? `, try ${attempt + 1}` : ''}`);
           return res;
         }
       } catch (error) {
@@ -88,6 +93,7 @@ export function createResilientFetch(options: ResilientOptions = {}, baseFetch: 
       await sleep(backoffDelay(attempt, cfg.baseDelayMs));
     }
 
+    logTo(`FAILED after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
     throw lastError instanceof Error ? lastError : new Error('Network request failed');
   };
 }
