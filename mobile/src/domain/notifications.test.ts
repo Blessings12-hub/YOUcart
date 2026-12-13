@@ -81,3 +81,11 @@ test('every kind of link the database sends opens the screen it is about', () =>
   assert.equal(routeForNotification('/admin/team'), null);
   assert.equal(routeForNotification('/selling/listing/x/../../admin'), null);
 });
+
+test('staff alerts open the exact ticket, report, dispute or application', () => {
+  const id = '3f2a9c1e-1111-4222-8333-444455556666';
+  for (const link of [`/helpdesk/ticket/${id}`, `/admin/report/${id}`, `/admin/dispute/${id}`, `/trust/seller-application/${id}`, `/trust/business-application/${id}`, '/admin/appeals', '/admin/listings']) {
+    assert.equal(routeForNotification(link), link);
+  }
+  assert.equal(routeForNotification('/helpdesk/ticket/../../admin'), null);
+});

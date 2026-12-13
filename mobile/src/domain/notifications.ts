@@ -7,7 +7,7 @@ export const CATEGORIES: { key: NotificationCategory; label: string; hint: strin
   { key: 'listings', label: 'Your listings', hint: 'Review results and low stock' },
   { key: 'business', label: 'Business', hint: 'Team invitations and shop updates' },
   { key: 'account', label: 'Account and safety', hint: 'Verification and account changes. Always on.' },
-  { key: 'staff', label: 'Staff', hint: 'Staff birthdays and wishes. Shown only to staff.' },
+  { key: 'staff', label: 'Staff', hint: 'New tickets, customer replies, reports, disputes, appeals, applications and birthdays. Shown only to staff.' },
 ];
 
 export function categoryLabel(key: string): string {
@@ -41,6 +41,11 @@ const OPENABLE: RegExp[] = [
   /^\/media\/requests$/,
   /^\/trust\/applications$/,
   new RegExp(`^/admin/case/${STAFF_ID}$`),
+  // Staff alerts: each opens the exact ticket, report, dispute or application it is about.
+  new RegExp(`^/helpdesk/ticket/${STAFF_ID}$`),
+  new RegExp(`^/admin/(report|dispute)/${STAFF_ID}$`),
+  /^\/admin\/(appeals|listings|reports|disputes)$/,
+  new RegExp(`^/trust/(seller|business)-application/${STAFF_ID}$`),
 ];
 
 // Links saved by older versions that pointed at a screen that does not exist.

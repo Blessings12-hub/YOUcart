@@ -80,10 +80,15 @@ export async function disablePushForThisPhone(): Promise<void> {
 export function onNotificationTapped(open: (link: string | null) => void): () => void {
   const N = loadModule();
   if (!N) return () => undefined;
-  const sub = N.addNotificationResponseReceivedListener((r: any) => {
+  const linkOf = (r: any) => {
     const link = r?.notification?.request?.content?.data?.link;
-    open(typeof link === 'string' ? link : null);
-  });
+    return typeof link === 'string' ? link : null;
+  };
+  const sub = N.addNotificationResponseReceivedListener((r: any) => open(linkOf(r)));
+  // The app was closed when the alert was tapped: that tap happened before the listener above existed, so ask for it.
+  void Promise.resolve(N.getLastNotificationResponseAsync?.())
+    .then((r: any) => { if (r) open(linkOf(r)); })
+    .catch(() => undefined);
   return () => sub.remove();
 }
 
