@@ -9,7 +9,9 @@ if (html.includes('rel="manifest"')) {
   process.exit(0);
 }
 
-const site = (process.env.EXPO_PUBLIC_WEB_URL ?? '').trim().replace(/\/+$/, '');
+// The web address: the one set by hand, else the address Vercel gives this build (so the share picture is always added).
+const vercelHost = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+const site = ((process.env.EXPO_PUBLIC_WEB_URL ?? '').trim() || (vercelHost ? `https://${vercelHost}` : '')).replace(/\/+$/, '');
 const og = [
   '<meta property="og:site_name" content="YOUcart" />',
   '<meta property="og:title" content="YOUcart" />',
@@ -17,9 +19,26 @@ const og = [
   '<meta property="og:type" content="website" />',
 ];
 // A share picture needs a full web address, so it is only added when the web address is configured.
-if (/^https?:\/\//i.test(site)) og.push(`<meta property="og:image" content="${site}/icons/icon-512.png" />`);
+if (/^https?:\/\//i.test(site)) {
+  og.push(
+    `<meta property="og:url" content="${site}/" />`,
+    `<meta property="og:image" content="${site}/icons/og-image.png" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="YOUcart logo" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:image" content="${site}/icons/og-image.png" />`,
+  );
+}
+
+const css = `<style id="youcart-polish">
+      html, body { height: 100%; height: 100svh; overflow-x: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+      #root { height: 100%; height: 100svh; max-width: 100vw; }
+      :focus-visible { outline: 3px solid #B8500A; outline-offset: 2px; border-radius: 4px; }
+    </style>`;
 
 const tags = [
+  css,
   '<link rel="manifest" href="/manifest.webmanifest" />',
   '<meta name="theme-color" content="#FFF6EA" />',
   '<meta name="description" content="Buy, sell and get things delivered in Zambia." />',

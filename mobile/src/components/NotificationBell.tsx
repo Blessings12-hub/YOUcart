@@ -45,5 +45,5 @@ export function NotificationBell() {
 const styles = StyleSheet.create({
   wrap: { marginRight: 14, padding: 2 },
   badge: { position: 'absolute', top: -3, right: -5, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '800' },
+  badgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
 });

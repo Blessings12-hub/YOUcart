@@ -24,7 +24,7 @@ export function DeliveryBar({ line, onPress }: { line: string | null; onPress: (
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52, marginHorizontal: spacing.lg, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.primarySoft },
-  small: { fontSize: 11, color: colors.muted },
+  small: { fontSize: 12, color: colors.muted },
   line: { fontSize: 15, fontWeight: '700', color: colors.primaryDark },
 });
 
@@ -53,7 +53,7 @@ export function LocationPill({ line, onPress }: { line: string | null; onPress: 
 
 const pill = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 220, paddingLeft: spacing.md, marginLeft: spacing.md, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-  label: { fontSize: 11, lineHeight: 13, color: colors.muted },
+  label: { fontSize: 12, lineHeight: 15, color: colors.muted },
   row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   text: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: colors.text },
 });
