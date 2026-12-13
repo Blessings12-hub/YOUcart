@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
   text: { fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 },
   // Sits at the very top edge, centred, so it never covers a button, a tab or the text being read.
   pill: { position: 'absolute', alignSelf: 'center', opacity: 0.9, backgroundColor: '#B3261E', paddingHorizontal: 10, paddingVertical: 0, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
-  pillText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  pillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
 });

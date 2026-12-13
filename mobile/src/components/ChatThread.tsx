@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   other: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
   internal: { backgroundColor: '#FFF6D6', borderColor: '#E6CF7A' },
   system: { backgroundColor: colors.background, borderStyle: 'dashed' },
-  name: { fontSize: 11, color: colors.muted },
+  name: { fontSize: 12, color: colors.muted },
   text: { fontSize: 15, color: colors.text, lineHeight: 21 },
   phone: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },

@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 6,
   },
-  label: { fontSize: 11, fontWeight: '600' },
+  label: { fontSize: 12, fontWeight: '600' },
 });

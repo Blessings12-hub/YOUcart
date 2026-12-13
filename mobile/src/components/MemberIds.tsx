@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
   label: { fontSize: 12, color: colors.muted, flexShrink: 1 },
   code: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text, letterSpacing: 0.3, textAlign: 'right' },
-  note: { fontSize: 11, color: colors.muted },
+  note: { fontSize: 12, color: colors.muted },
   buttonText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
   publicLine: { fontSize: 12, color: colors.muted },
 });
