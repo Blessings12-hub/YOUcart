@@ -12,6 +12,12 @@ const anyStaff = (roles: AdminRole[]) => roles.length > 0;
 
 const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
   {
+    title: 'Your alerts',
+    items: [
+      { key: 'staff_alerts', title: 'Staff alerts', note: 'New tickets, reports, disputes and applications for your role. Customer notices never show here', href: '/notifications?audience=staff', allowed: anyStaff },
+    ],
+  },
+  {
     title: 'Moderation',
     items: [
       { key: 'listings', title: 'Listings to review', note: 'Approve or reject products waiting for a check', href: '/admin/listings', allowed: canModerate },
