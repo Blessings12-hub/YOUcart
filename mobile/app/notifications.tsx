@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import {
   markRead,
   watchNotifications,
   type AppNotification,
+  type Audience,
 } from '../src/features/notifications/api';
 import { friendlyError } from '../src/lib/errors';
 import { colors, radius, spacing } from '../src/theme';
@@ -18,6 +19,8 @@ import { colors, radius, spacing } from '../src/theme';
 export default function NotificationsScreen() {
   const router = useRouter();
   const { userId } = useAuth();
+  const params = useLocalSearchParams<{ audience?: string }>();
+  const audience: Audience = params.audience === 'staff' ? 'staff' : 'customer';
   const [category, setCategory] = useState<string | null>(null);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [error, setError] = useState('');
@@ -25,14 +28,14 @@ export default function NotificationsScreen() {
 
   const load = useCallback(async () => {
     try {
-      setItems(await fetchNotifications(category));
+      setItems(await fetchNotifications(audience === 'staff' ? 'staff' : category, 50, audience));
       setError('');
     } catch (e) {
       setError(friendlyError(e));
     } finally {
       setLoaded(true);
     }
-  }, [category]);
+  }, [category, audience]);
 
   useFocusEffect(
     useCallback(() => {
@@ -53,7 +56,7 @@ export default function NotificationsScreen() {
 
   async function readAll() {
     try {
-      await markAllRead(category);
+      await markAllRead(audience === 'staff' ? 'staff' : category);
       await load();
     } catch (e) {
       setError(friendlyError(e));
@@ -65,17 +68,19 @@ export default function NotificationsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <Notice tone="error">{error}</Notice> : null}
+      {audience === 'customer' ? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => c.key !== 'staff').map((c) => (
           <Chip key={c.key} label={c.label} selected={category === c.key} onPress={() => setCategory(c.key)} />
         ))}
       </ScrollView>
+      ) : null}
       <View style={styles.row}>
         {unread > 0 ? <Button title={`Mark ${unread} as read`} variant="secondary" onPress={readAll} /> : null}
         <Button title="Settings" variant="secondary" onPress={() => router.push('/notification-settings')} />
       </View>
-      {loaded && items.length === 0 ? <Text style={styles.empty}>You are all caught up. Updates about your orders, messages and saved searches will show up here.</Text> : null}
+      {loaded && items.length === 0 ? <Text style={styles.empty}>{audience === 'staff' ? 'No staff alerts right now. New tickets, reports, disputes and applications for your role will show up here.' : 'You are all caught up. Updates about your orders, messages and saved searches will show up here.'}</Text> : null}
       {items.map((n) => (
         <Pressable key={n.id} onPress={() => open(n)} style={[styles.card, !n.read && styles.unread]} accessibilityRole="button">
           <Text style={styles.meta}>

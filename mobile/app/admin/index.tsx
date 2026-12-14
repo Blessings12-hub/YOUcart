@@ -8,6 +8,7 @@ import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { ROLE_LABELS, cleanTotpCode, staffAccessStep, type AdminRole, type StaffStep } from '../../src/domain/admin';
 import { staffMenu } from '../../src/domain/staffMenu';
 import { confirmCode, fetchAssurance, fetchMyRoles, fetchStaffCounts, startEnrolment, verifiedFactorId } from '../../src/features/admin/api';
+import { countUnreadNotifications } from '../../src/features/notifications/api';
 import { fetchPermissions } from '../../src/features/media/api';
 import { StaffBoardView } from '../../src/features/admin/boardView';
 import { staffBoard, type QueueKey, type StaffCounts } from '../../src/features/admin/dashboard';
@@ -29,6 +30,7 @@ export default function AdminHome() {
   const [failed, setFailed] = useState<QueueKey[]>([]);
   const [perms, setPerms] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [staffUnread, setStaffUnread] = useState(0);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -44,6 +46,7 @@ export default function AdminHome() {
         setCounts(board.counts);
         setFailed(board.failed);
         // Permissions decide the Media rows. If they cannot load, the other tools still show.
+        countUnreadNotifications('staff').then(setStaffUnread).catch(() => setStaffUnread(0));
         fetchPermissions().then(setPerms).catch(() => setPerms([]));
       }
       if (level.nextLevel === 'aal2') setFactorId(await verifiedFactorId());
@@ -182,7 +185,7 @@ export default function AdminHome() {
                 style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && { backgroundColor: colors.primarySoft }]}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>{item.title}</Text>
+                  <Text style={styles.rowTitle}>{item.key === 'staff_alerts' && staffUnread > 0 ? `${item.title} (${staffUnread} new)` : item.title}</Text>
                   <Text style={styles.rowNote}>{item.note}</Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>

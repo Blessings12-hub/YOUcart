@@ -20,13 +20,17 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   return data as T;
 }
 
-export async function fetchNotifications(category: string | null, limit = 50): Promise<AppNotification[]> {
+export type Audience = 'customer' | 'staff';
+
+// Customer notices and staff alerts are separate inboxes: the customer one never includes staff alerts, the staff one only them.
+export async function fetchNotifications(category: string | null, limit = 50, audience: Audience = 'customer'): Promise<AppNotification[]> {
   let q = supabase
     .from('notifications')
     .select('id, category, type, title, body, link, created_at, read_at')
     .order('created_at', { ascending: false })
     .limit(limit);
-  if (category) q = q.eq('category', category);
+  q = audience === 'staff' ? q.eq('category', 'staff') : q.neq('category', 'staff');
+  if (category && category !== 'staff') q = q.eq('category', category);
   const { data, error } = await q;
   if (error) throw error;
   return (data ?? []).map((r: any) => ({
@@ -35,8 +39,8 @@ export async function fetchNotifications(category: string | null, limit = 50): P
   }));
 }
 
-export async function countUnreadNotifications(): Promise<number> {
-  return (await rpc<number>('unread_notification_count')) ?? 0;
+export async function countUnreadNotifications(audience: Audience = 'customer'): Promise<number> {
+  return (await rpc<number>('unread_notification_count', { p_audience: audience })) ?? 0;
 }
 
 export async function markRead(ids: string[]): Promise<void> {
