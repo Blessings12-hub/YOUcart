@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, ScrollView, Share, StyleSheet, Text } from 
 
 import { Button, Notice, SectionTitle } from '../src/components/ui';
 import { inviteMessage } from '../src/domain/invite';
-import { webBase, whatsappShareUrl } from '../src/domain/share';
+import { siteBase, whatsappShareUrl } from '../src/domain/share';
 import { fetchInviteCount, fetchMyInviteCode } from '../src/features/launch/api';
 import { friendlyError } from '../src/lib/errors';
 import { colors, radius, spacing } from '../src/theme';
@@ -27,7 +27,7 @@ export default function Invite() {
     })();
   }, []);
 
-  const message = code ? inviteMessage(code, webBase(process.env.EXPO_PUBLIC_WEB_URL)) : '';
+  const message = code ? inviteMessage(code, siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null)) : '';
 
   async function shareWhatsApp() {
     try {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { listingLink, listingShareMessage, sellerLink, sellerShareMessage, webBase } from './share';
+import { listingLink, listingShareMessage, sellerLink, sellerShareMessage, siteBase, DEFAULT_WEB_URL, webBase } from './share';
 
 const ID = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b';
 
@@ -40,4 +40,10 @@ test('the WhatsApp link carries the whole message, safely encoded', () => {
   assert.equal(decodeURIComponent(url.slice('https://wa.me/?text='.length)), 'Chair for K100 on YOUcart\nhttps://zed.example/listing/1?a=b&c=d');
   assert.equal(url.includes(' '), false);
   assert.equal(url.includes('\n'), false);
+});
+
+test('a share always has a link: configured address, then the current site, then the live site', () => {
+  assert.equal(siteBase('https://a.example/', 'https://b.example'), 'https://a.example');
+  assert.equal(siteBase('', 'https://b.example'), 'https://b.example');
+  assert.equal(siteBase(undefined, null), DEFAULT_WEB_URL);
 });

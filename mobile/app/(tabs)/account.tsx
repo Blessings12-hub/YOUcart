@@ -6,7 +6,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Notice } from '../../src/components/ui';
 import { SELLER_CLOSE } from '../../src/domain/closeAccount';
 import { canShareSellerProfile } from '../../src/domain/sellerAccess';
-import { sellerLink, sellerShareMessage, webBase } from '../../src/domain/share';
+import { sellerLink, sellerShareMessage, siteBase } from '../../src/domain/share';
 import { fetchHub, type HubProfile } from '../../src/features/account-hub/api';
 import {
   AccountSection,
@@ -80,7 +80,7 @@ export default function AccountHub() {
 
   async function shareProfile() {
     if (!userId || !profile) return;
-    const link = sellerLink(webBase(process.env.EXPO_PUBLIC_WEB_URL), userId);
+    const link = sellerLink(siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null), userId);
     try {
       await Share.share({ message: sellerShareMessage({ name: profile.displayName, link }) });
     } catch {
