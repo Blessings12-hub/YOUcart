@@ -7,7 +7,7 @@ import { useGrid } from '../../src/lib/useGrid';
 import { ListingCard } from '../../src/components/ListingCard';
 import { Button, Notice, SectionTitle, VerifiedBadge } from '../../src/components/ui';
 import { replySpeedLabel, type ReplySpeed } from '../../src/domain/replySpeed';
-import { sellerLink, sellerShareMessage, webBase, whatsappShareUrl } from '../../src/domain/share';
+import { sellerLink, sellerShareMessage, siteBase, whatsappShareUrl } from '../../src/domain/share';
 import { PublicIdLine } from '../../src/components/MemberIds';
 import { fetchReplySpeed } from '../../src/features/launch/api';
 import { fetchListings, fetchSellerPage, PAGE_SIZE } from '../../src/features/listings/api';
@@ -67,7 +67,7 @@ export default function SellerStorefront() {
 
   async function shareWhatsApp() {
     if (!seller) return;
-    const link = sellerLink(webBase(process.env.EXPO_PUBLIC_WEB_URL), seller.sellerId);
+    const link = sellerLink(siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null), seller.sellerId);
     try {
       await Linking.openURL(whatsappShareUrl(sellerShareMessage({ name: seller.displayName, link })));
     } catch {
@@ -89,7 +89,7 @@ export default function SellerStorefront() {
 
   async function shareStorefront() {
     if (!seller) return;
-    const link = sellerLink(webBase(process.env.EXPO_PUBLIC_WEB_URL), seller.sellerId);
+    const link = sellerLink(siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null), seller.sellerId);
     try {
       await Share.share({ message: sellerShareMessage({ name: seller.displayName, link }) });
     } catch {

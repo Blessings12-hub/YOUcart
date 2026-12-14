@@ -33,6 +33,7 @@ if (/^https?:\/\//i.test(site)) {
 
 const css = `<style id="youcart-polish">
       html, body { height: 100%; height: 100svh; overflow-x: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+      html, body, #root { touch-action: pan-x pan-y; }
       #root { height: 100%; height: 100svh; max-width: 100vw; }
       :focus-visible { outline: 3px solid #B8500A; outline-offset: 2px; border-radius: 4px; }
     </style>`;
@@ -53,6 +54,8 @@ const tags = [
 ].join('\n    ');
 
 if (!html.includes('</head>')) throw new Error('pwa-inject: no </head> in dist/index.html');
+// No pinch-zoom or stretching: the app is built for the phone screen as it is.
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />');
 html = html.replace('</head>', `    ${tags}\n  </head>`);
 writeFileSync(file, html);
 console.log('pwa-inject: added install tags');

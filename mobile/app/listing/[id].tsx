@@ -30,7 +30,7 @@ import type { ListingDetail, ListingSummary, SellerStats } from '../../src/featu
 import { isListingReserved } from '../../src/features/orders/api';
 import { conditionLabel } from '../../src/domain/listing';
 import { formatKwacha } from '../../src/domain/money';
-import { listingLink, listingShareMessage, webBase, whatsappShareUrl } from '../../src/domain/share';
+import { listingLink, listingShareMessage, siteBase, whatsappShareUrl } from '../../src/domain/share';
 import { useDataSaver } from '../../src/lib/dataSaver';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
@@ -114,7 +114,7 @@ export default function ListingScreen() {
   }
 
   async function shareWhatsApp() {
-    const link = listingLink(webBase(process.env.EXPO_PUBLIC_WEB_URL), listing!.id);
+    const link = listingLink(siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null), listing!.id);
     try {
       await Linking.openURL(whatsappShareUrl(listingShareMessage({ title: listing!.title, price: listing!.price, link })));
     } catch {
@@ -123,7 +123,7 @@ export default function ListingScreen() {
   }
 
   async function shareListing() {
-    const link = listingLink(webBase(process.env.EXPO_PUBLIC_WEB_URL), listing!.id);
+    const link = listingLink(siteBase(process.env.EXPO_PUBLIC_WEB_URL, typeof window !== 'undefined' ? window.location?.origin : null), listing!.id);
     try {
       await Share.share({ message: listingShareMessage({ title: listing!.title, price: listing!.price, link }) });
     } catch {

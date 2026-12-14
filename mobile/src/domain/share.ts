@@ -11,6 +11,13 @@ export function webBase(raw: string | undefined | null): string | null {
   return value.replace(/\/+$/, '');
 }
 
+// The address shares point at. Uses EXPO_PUBLIC_WEB_URL when set; on the website it is the site the person is on;
+// otherwise the live site, so a shared message always carries a link that opens.
+export const DEFAULT_WEB_URL = 'https://youcart-mobile.vercel.app';
+export function siteBase(raw: string | undefined | null, origin?: string | null): string {
+  return webBase(raw) ?? webBase(origin) ?? DEFAULT_WEB_URL;
+}
+
 export function listingLink(base: string | null, listingId: string): string | null {
   return base && UUID.test(listingId) ? `${base}/listing/${listingId.toLowerCase()}` : null;
 }
