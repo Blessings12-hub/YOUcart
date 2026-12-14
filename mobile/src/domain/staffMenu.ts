@@ -54,6 +54,7 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
       { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },
       { key: 'review_rules', title: 'Review rules', note: 'How much checking listings get: trusted sellers, high-value limit, proof time, promotion hold', href: '/admin/review-rules', allowed: canManageTeam },
       { key: 'health', title: 'App health', note: 'What is broken or stuck right now: crashes, late tickets, stuck queues', href: '/admin/health', allowed: canManageTeam },
+      { key: 'operations', title: 'Daily summary and reports', note: 'Today at a glance, unusual sign-ins, what staff did, sellers with problems (you see the parts your role allows)', href: '/admin/operations', allowed: anyStaff },
       { key: 'stats', title: 'Statistics', note: 'Totals and trends (see App health for problems)', href: '/admin/stats', allowed: (r) => canSeeFinance(r) || canReadTrust(r) || canManageTeam(r) },
       { key: 'team', title: 'Staff team', note: 'Who has which staff role', href: '/admin/team', allowed: canManageTeam },
       { key: 'access', title: 'Pause or restore access', note: 'Switch a department off or on for one person', href: '/admin/access', allowed: canManageTeam },

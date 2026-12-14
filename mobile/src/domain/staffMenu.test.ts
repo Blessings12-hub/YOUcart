@@ -8,8 +8,8 @@ const keys = (roles: Parameters<typeof staffMenu>[0]) => staffMenu(roles).flatMa
 test('no role, no menu', () => assert.deepEqual(staffMenu([]), []));
 
 test('each role sees only its own tools, plus the shared team tools', () => {
-  assert.deepEqual(keys(['finance']), ['finance', 'money', 'stats', 'media_ask', 'jobs', 'votes', 'birthdays']);
-  assert.deepEqual(keys(['moderator']), ['listings', 'second_review', 'audit_sample', 'appeals', 'promotions', 'flags', 'reports', 'users', 'cases', 'money', 'stats', 'media_ask', 'jobs', 'votes', 'birthdays']);
+  assert.deepEqual(keys(['finance']), ['finance', 'money', 'operations', 'stats', 'media_ask', 'jobs', 'votes', 'birthdays']);
+  assert.deepEqual(keys(['moderator']), ['listings', 'second_review', 'audit_sample', 'appeals', 'promotions', 'flags', 'reports', 'users', 'cases', 'money', 'operations', 'stats', 'media_ask', 'jobs', 'votes', 'birthdays']);
   assert.ok(keys(['support']).includes('cases') && keys(['support']).includes('support_numbers'));
   assert.ok(keys(['moderator']).includes('cases') && !keys(['moderator']).includes('support_numbers'));
   assert.ok(keys(['support']).includes('helpdesk') && keys(['support']).includes('verifications'));

@@ -26,6 +26,15 @@ create table auth.users (
   created_at timestamptz not null default now()
 );
 
+-- The login system's session list (only the columns the staff reports read).
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  ip inet,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(
     nullif(current_setting('request.jwt.claim.sub', true), ''),
