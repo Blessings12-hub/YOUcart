@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -56,6 +57,7 @@ export default function MessagesScreen() {
       return () => clearInterval(timer);
     }, [load]),
   );
+  useLiveRefresh(load, 15000);
 
   return (
     <View style={styles.screen}>

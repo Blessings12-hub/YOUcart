@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,8 +16,8 @@ export default function BusinessApplications() {
   const [rows, setRows] = useState<api.BizQueueRow[] | null>(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (q: QueueKey) => {
-    setRows(null);
+  const load = useCallback(async (q: QueueKey, quiet = false) => {
+    if (!quiet) setRows(null);
     try {
       const r = await api.fetchQueue(q);
       setRows(Array.isArray(r) ? r : []);
@@ -24,10 +25,11 @@ export default function BusinessApplications() {
     } catch (e) {
       console.error('[trust] business queue failed', e);
       setError(friendlyError(e));
-      setRows([]);
+      if (!quiet) setRows([]);
     }
   }, []);
   useFocusEffect(useCallback(() => { void load(queue); }, [load, queue]));
+  useLiveRefresh(() => load(queue, true), 15000);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

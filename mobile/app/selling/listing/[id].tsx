@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -50,6 +51,7 @@ function SellerListing() {
     } catch (e) { setError(friendlyError(e)); }
   }, [id, biz]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLiveRefresh(load, 15000);
 
   async function copy() {
     setBusy(true); setError(''); setNote('');

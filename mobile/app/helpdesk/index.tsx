@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -70,6 +71,7 @@ export default function Helpdesk() {
   const queueRef = useRef(loadQueue);
   queueRef.current = loadQueue;
   useFocusEffect(useCallback(() => { void loadAccess().then(() => queueRef.current()); }, [loadAccess]));
+  useLiveRefresh(() => loadQueue(), 15000);
   useEffect(() => { void loadQueue(); }, [loadQueue]);
 
   if (!roles && !error) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;

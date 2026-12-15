@@ -90,5 +90,9 @@ select zm_test.act_as('00000000-0000-0000-0000-0000000000b1', 'aal2');
 select zm_test.expect_equal((select count(*)::text from public.notifications), '0', 'a customer cannot read a staff alert even if one exists');
 select zm_test.expect_equal(public.unread_notification_count()::text, '0', 'and it is not counted');
 
+-- No function still files a staff-only notice under the customer "Account" category, or links to the general list.
+select zm_test.expect_equal((select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and (p.prosrc ~ $re$'account',\s*'(staff_vote\.|verification_assigned|media\.)$re$ or p.prosrc like '%''/trust/applications''%')), '0', 'staff-only notices are filed under staff');
+
 select 'Staff and customer notification checks passed' as result;
 rollback;

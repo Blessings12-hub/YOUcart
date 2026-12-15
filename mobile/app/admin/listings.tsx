@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -31,6 +32,8 @@ export default function ListingQueue() {
   }, []);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  useLiveRefresh(load, 15000);
 
   return (
     <View style={styles.screen}>

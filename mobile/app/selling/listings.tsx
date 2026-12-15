@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -44,6 +45,7 @@ function SellerListings() {
     } catch (e) { setError(friendlyError(e)); }
   }, [biz, filter, search]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLiveRefresh(load, 15000);
 
   const chosen = items.filter((i) => picked.includes(i.id));
   const num = parseNumber(value);

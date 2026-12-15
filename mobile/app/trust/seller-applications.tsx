@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,17 +16,18 @@ export default function SellerApplications() {
   const [rows, setRows] = useState<api.QueueRow[] | null>(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (q: QueueKey) => {
-    setRows(null);
+  const load = useCallback(async (q: QueueKey, quiet = false) => {
+    if (!quiet) setRows(null);
     try {
       setRows(await api.fetchQueue(q));
       setError('');
     } catch (e) {
       setError(friendlyError(e));
-      setRows([]);
+      if (!quiet) setRows([]);
     }
   }, []);
   useFocusEffect(useCallback(() => { load(queue); }, [load, queue]));
+  useLiveRefresh(() => load(queue, true), 15000);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
