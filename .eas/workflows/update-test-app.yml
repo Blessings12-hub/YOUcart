@@ -1,0 +1,10 @@
+# Sends the current code to the TEST Android app without a new install (over-the-air update).
+# Only works for builds made after expo-updates was added, and only for changes that do not need new native code.
+name: Send an update to the TEST Android app
+jobs:
+  update:
+    type: update
+    params:
+      channel: preview
+      platform: android
+      message: Update for the TEST app
