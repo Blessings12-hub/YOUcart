@@ -159,3 +159,23 @@ export async function fetchLedgerSummary(): Promise<{ kind: string; status: stri
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ kind: String(r.kind), status: String(r.status), count: Number(r.count), total: Number(r.total_zmw) }));
 }
+
+export type CategoryRate = { categoryId: number; category: string; percent: number };
+
+export async function fetchCategoryRates(): Promise<CategoryRate[]> {
+  const { data, error } = await supabase.rpc('commission_rates_list');
+  if (error) throw error;
+  return ((data ?? []) as { category_id: number; category: string; percent: number | string }[]).map((r) => ({ categoryId: r.category_id, category: r.category, percent: Number(r.percent) }));
+}
+
+// percent null removes the category's own rate, so it pays the flat percent again.
+export async function setCategoryRate(categoryId: number, percent: number | null, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('commission_rate_set', { p_category: categoryId, p_percent: percent, p_reason: reason.trim() });
+  if (error) throw error;
+}
+
+export async function fetchCategoryChoices(): Promise<{ id: number; name: string }[]> {
+  const { data, error } = await supabase.from('categories').select('id, name').is('parent_id', null).order('name');
+  if (error) throw error;
+  return (data ?? []) as { id: number; name: string }[];
+}

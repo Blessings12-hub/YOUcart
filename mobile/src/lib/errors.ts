@@ -39,3 +39,16 @@ export function friendlyError(error: unknown): string {
   }
   return message;
 }
+
+// Says which step failed, so a person is not told "check your internet" when the problem was somewhere else.
+// A message written by our own database functions is already specific and passes through unchanged. A vague one
+// (network, busy, unknown) gets the step in front of it: "Photo 2 of 3 did not upload. Check your internet connection and try again."
+export function stepError(step: string, error: unknown): Error {
+  const friendly = friendlyError(error);
+  const vague = friendly === 'Something went wrong. Please try again.'
+    || friendly.startsWith('Check your internet')
+    || friendly.startsWith('The connection is slow')
+    || friendly.startsWith('YOUcart is busy')
+    || friendly.startsWith('One of your answers');
+  return new Error(vague ? `${step} ${friendly}` : friendly);
+}

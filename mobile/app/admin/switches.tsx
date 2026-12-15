@@ -2,9 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
+import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { FEE_SETTING_LIMITS, parseFeeValue, reasonError, type SwitchRow } from '../../src/domain/switches';
-import { fetchFeeSettings, fetchPayInstructions, fetchSwitchRows, setFeeSetting, setPayInstructions, setSwitch } from '../../src/features/switches/api';
+import { fetchCategoryChoices, fetchCategoryRates, setCategoryRate, type CategoryRate, fetchFeeSettings, fetchPayInstructions, fetchSwitchRows, setFeeSetting, setPayInstructions, setSwitch } from '../../src/features/switches/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
@@ -15,6 +15,10 @@ export default function Switches() {
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [pay, setPay] = useState('');
+  const [rates, setRates] = useState<CategoryRate[]>([]);
+  const [cats, setCats] = useState<{ id: number; name: string }[]>([]);
+  const [rateCat, setRateCat] = useState<number | null>(null);
+  const [rateValue, setRateValue] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,6 +27,9 @@ export default function Switches() {
   const load = useCallback(async () => {
     try {
       const [r, f, p] = await Promise.all([fetchSwitchRows(), fetchFeeSettings(), fetchPayInstructions()]);
+      // Category rates are a bonus: if they cannot load, the rest of the screen still works.
+      fetchCategoryRates().then(setRates).catch(() => setRates([]));
+      fetchCategoryChoices().then(setCats).catch(() => undefined);
       setRows(r);
       setFees(f);
       setPay((cur) => cur || p);
@@ -93,6 +100,34 @@ export default function Switches() {
           />
         </View>
       ))}
+
+      <SectionTitle>Commission by category</SectionTitle>
+      <Notice>A category with its own rate pays that percent instead of the flat one above. Categories without one use the flat percent. A change applies to future sales only; an order already quoted keeps its rate.</Notice>
+      {rates.length === 0 ? <Text style={styles.meta}>No category has its own rate yet.</Text> : null}
+      {rates.map((r) => (
+        <View key={r.categoryId} style={styles.card}>
+          <Text style={styles.title}>{r.category}: {r.percent}%</Text>
+          <Button title="Use the flat percent again" variant="secondary" disabled={busy} onPress={() => void run(() => setCategoryRate(r.categoryId, null, reason), `${r.category} now uses the flat percent.`)} />
+        </View>
+      ))}
+      <View style={styles.card}>
+        <Text style={styles.title}>Set a category rate</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {cats.map((c) => <Chip key={c.id} label={c.name} selected={rateCat === c.id} onPress={() => setRateCat(c.id)} />)}
+        </View>
+        <Field label="Percent of the item price (0 to 10)" value={rateValue} onChangeText={setRateValue} keyboardType="decimal-pad" />
+        <Button
+          title="Save category rate"
+          variant="secondary"
+          disabled={busy || rateCat === null}
+          onPress={() => {
+            const n = Number(rateValue.replace(',', '.'));
+            if (rateCat === null || rateValue.trim() === '' || !Number.isFinite(n) || n < 0 || n > 10) { setError('Choose a category and enter a percent from 0 to 10.'); return; }
+            const name = cats.find((c) => c.id === rateCat)?.name ?? 'Category';
+            void run(() => setCategoryRate(rateCat, n, reason), `${name} rate saved.`);
+          }}
+        />
+      </View>
 
       <SectionTitle>How sellers pay you</SectionTitle>
       <Notice>Shown to sellers on their My fees screen. Say which number or account to pay and what to quote, for example their USR number.</Notice>

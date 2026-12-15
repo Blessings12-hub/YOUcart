@@ -6,6 +6,7 @@ import { THUMB_MAX_EDGE, photoResizeFor, thumbPathFor } from '../../domain/photo
 import { parsePrice } from '../../domain/money';
 import { cleanSearchTerm } from '../../domain/search';
 import { supabase } from '../../lib/supabase';
+import { stepError } from '../../lib/errors';
 import { readPhoto, uploadObject } from '../../lib/storage';
 import { DAY, readSnapshot, writeSnapshot } from '../../lib/snapshot';
 import { isMissingFunction } from './area';
@@ -525,7 +526,7 @@ export async function publishListing(input: NewListing): Promise<PublishResult> 
     })
     .select('id')
     .single();
-  if (created.error) throw created.error;
+  if (created.error) throw stepError('Your listing could not be saved.', created.error);
 
   const listingId = created.data.id as string;
   const uploaded: string[] = [];
@@ -535,10 +536,20 @@ export async function publishListing(input: NewListing): Promise<PublishResult> 
       const photo = input.photos[i];
       if (!photo) continue;
 
-      const body = await readPhoto(photo.uri);
+      const which = `Photo ${i + 1} of ${input.photos.length}`;
+      let body: Awaited<ReturnType<typeof readPhoto>>;
+      try {
+        body = await readPhoto(photo.uri);
+      } catch {
+        throw new Error(`${which} could not be read. Remove it and pick it again.`);
+      }
       const path = `${input.userId}/${listingId}/${i}.jpg`;
 
-      await uploadObject('listing-images', path, body);
+      try {
+        await uploadObject('listing-images', path, body);
+      } catch (e) {
+        throw stepError(`${which} did not upload.`, e);
+      }
       uploaded.push(path);
       if (photo.thumbUri) {
         try {
@@ -550,7 +561,7 @@ export async function publishListing(input: NewListing): Promise<PublishResult> 
       }
 
       const row = await supabase.from('listing_images').insert({ listing_id: listingId, storage_path: path, position: i });
-      if (row.error) throw row.error;
+      if (row.error) throw stepError(`${which} was uploaded but could not be attached to your listing.`, row.error);
     }
 
     const published = await supabase
@@ -559,7 +570,7 @@ export async function publishListing(input: NewListing): Promise<PublishResult> 
       .eq('id', listingId)
       .select('id, status, moderation_status')
       .single();
-    if (published.error) throw published.error;
+    if (published.error) throw stepError('Your photos uploaded, but the listing could not be published.', published.error);
 
     // Stock is saved after the listing is live. If this step fails the listing still stands,
     // and the person is told to add the count from Business tools.
