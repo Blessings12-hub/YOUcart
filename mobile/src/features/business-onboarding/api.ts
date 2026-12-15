@@ -1,4 +1,6 @@
 import { supabase } from '../../lib/supabase';
+import { onlyOpen } from '../../domain/locations';
+import { loadOpenProvinces } from '../locations/api';
 import { readPhoto, uploadObject } from '../../lib/storage';
 import type { Party, BizForm } from './domain';
 import { loadMine, type MyBusinessApplication } from './mine';
@@ -21,11 +23,11 @@ export const fetchMine = (businessId: string): Promise<MyBusinessApplication> =>
 export const fetchOptions = async () => {
   const [c, l] = await Promise.all([
     supabase.from('categories').select('id, name').eq('is_active', true).order('name'),
-    supabase.from('locations').select('id, town, area').order('town'),
+    supabase.from('locations').select('id, town, area, province').order('town'),
   ]);
   if (c.error) throw c.error;
   if (l.error) throw l.error;
-  return { categories: (c.data ?? []) as { id: number; name: string }[], locations: (l.data ?? []) as { id: number; town: string; area: string | null }[] };
+  return { categories: (c.data ?? []) as { id: number; name: string }[], locations: onlyOpen((l.data ?? []) as { id: number; town: string; area: string | null; province: string }[], await loadOpenProvinces()) };
 };
 export const fetchAgreement = async (): Promise<{ version: number; title: string; body: string } | null> => {
   const rows = await rpc<{ version: number; title: string; body: string }[] | null>('seller_agreement_current');

@@ -81,3 +81,14 @@ Most early sales will be agreed in chat and paid directly, outside a YOUcart ord
 - Needs **Seller commission** ON, and "Days a fee may stay unpaid" set to 3 (same screen). With days at 0 the message says "Open My fees to see how to pay" and nobody is blocked.
 - One charge per listing, ever. No chat from a buyer, no charge. Sales made through a YOUcart order are skipped here (their commission is recorded by the order).
 - Known gap: only the seller knows a sale happened. A seller who pauses or removes the listing instead of marking it sold is not charged. Rules that keep sellers honest (for example, reviews or "sold" badges that buyers value) are worth a thought.
+
+## Provinces: opening YOUcart region by region (migration 0095)
+
+Each of the ten provinces has its own on/off switch on the same screen (Staff tools, Money and delivery switches, section "Provinces"). **Lusaka is on. The other nine are off.**
+
+- **Off:** its towns are hidden from every place picker (posting a listing, home town, addresses, verification forms, the home filter), and the database refuses a new listing, address, home town or branch there with the message "YOUcart is not open in X province yet."
+- **On:** the towns appear straight away (apps look again within about a minute) and people there can post.
+- **Turning one off again:** what is already there stays visible and keeps its town name. Only new or changed places are refused.
+- **Safety:** at least one province must stay on. Only the tech admin can change a switch, with a reason, and it is audited.
+- **Towns:** the 40 towns added in 0093 are already in the database. Their map points are approximate and only filled in for larger towns, so check them before you open a province. A single town cannot be switched on alone: the switch is per province.
+- Android: the app needs a new build to show the Provinces section, but the switches and the blocking work for everyone as soon as the database change is applied.

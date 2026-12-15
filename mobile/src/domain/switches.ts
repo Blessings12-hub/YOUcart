@@ -40,7 +40,11 @@ export function toFlags(raw: unknown): FeatureFlags {
   return out;
 }
 
-export type SwitchRow = { key: FeatureKey; on: boolean; label: string; needs: string };
+// One switch per province (migration 0095), for example 'region.copperbelt.enabled'.
+export type RegionKey = `region.${string}.enabled`;
+export const isRegionKey = (key: string): key is RegionKey => /^region\.[a-z_]+\.enabled$/.test(key);
+
+export type SwitchRow = { key: FeatureKey | RegionKey; on: boolean; label: string; needs: string };
 
 export function toSwitchRows(raw: unknown): SwitchRow[] {
   if (!Array.isArray(raw)) return [];
@@ -48,8 +52,8 @@ export function toSwitchRows(raw: unknown): SwitchRow[] {
   for (const r of raw) {
     if (!r || typeof r !== 'object') continue;
     const o = r as Record<string, unknown>;
-    if (typeof o.key !== 'string' || !FEATURE_KEYS.includes(o.key as FeatureKey)) continue;
-    rows.push({ key: o.key as FeatureKey, on: o.on === true, label: String(o.label ?? o.key), needs: String(o.needs ?? '') });
+    if (typeof o.key !== 'string' || !(FEATURE_KEYS.includes(o.key as FeatureKey) || isRegionKey(o.key))) continue;
+    rows.push({ key: o.key as SwitchRow['key'], on: o.on === true, label: String(o.label ?? o.key), needs: String(o.needs ?? '') });
   }
   return rows;
 }

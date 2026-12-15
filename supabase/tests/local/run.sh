@@ -35,6 +35,9 @@ psql_run "$test_url" -c "update public.platform_settings set value = 'false' whe
 # Older promotion tests use sellers with no sales; moderation_depth.sql tests the sales requirement with the setting restored.
 psql_run "$test_url" -c "update public.platform_settings set value = '0' where key = 'promotion.min_sales'"
 
+# Older tests post in towns outside Lusaka; province_switches.sql closes them again and tests the switches.
+psql_run "$test_url" -c "update public.platform_settings set value = '1' where key like 'region.%'"
+
 for file in "$root"/tests/*.sql; do
   echo "test: $(basename "$file")"
   psql_run "$test_url" -f "$file"

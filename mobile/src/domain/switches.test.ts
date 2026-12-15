@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import {
   ALL_OFF, campaignError, etaText, feeMonths, feeWarning, isInZambia, mapsLink, parseFeeValue, planTotal, reasonError, secondsAgoText, toBuyerQuote,
-  toFlags, toMyFees, toSellerQuote, toSwitchRows, toTrackView,
+  isRegionKey, toFlags, toMyFees, toSellerQuote, toSwitchRows, toTrackView,
 } from './switches';
 
 test('every switch is off unless the server says exactly true', () => {
@@ -120,4 +120,17 @@ test('toMyFees reads the new fields and survives old answers', () => {
   const old = toMyFees({ owed_zmw: 1, paid_zmw: 0, entries: [] });
   assert.equal(old.blocked, false);
   assert.equal(old.payInstructions, '');
+});
+
+test('province switches are kept in the switch list', () => {
+  const rows = toSwitchRows([
+    { key: 'region.copperbelt.enabled', on: true, label: 'Copperbelt province', needs: 'x' },
+    { key: 'region.north_western.enabled', on: false, label: 'North-Western province', needs: 'x' },
+    { key: 'region.bad key.enabled', on: true, label: 'nope', needs: '' },
+    { key: 'made.up', on: true, label: 'nope', needs: '' },
+  ]);
+  assert.deepEqual(rows.map((r) => r.key), ['region.copperbelt.enabled', 'region.north_western.enabled']);
+  assert.equal(rows[0]?.on, true);
+  assert.equal(isRegionKey('region.lusaka.enabled'), true);
+  assert.equal(isRegionKey('payments.enabled'), false);
 });

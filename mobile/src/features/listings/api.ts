@@ -4,11 +4,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { MAX_PHOTOS, type ItemCondition } from '../../domain/listing';
 import { THUMB_MAX_EDGE, photoResizeFor, thumbPathFor } from '../../domain/photo';
 import { parsePrice } from '../../domain/money';
+import { onlyOpen } from '../../domain/locations';
 import { cleanSearchTerm } from '../../domain/search';
 import { supabase } from '../../lib/supabase';
 import { stepError } from '../../lib/errors';
 import { readPhoto, uploadObject } from '../../lib/storage';
 import { DAY, readSnapshot, writeSnapshot } from '../../lib/snapshot';
+import { loadOpenProvinces } from '../locations/api';
 import { isMissingFunction } from './area';
 import type {
   Category,
@@ -75,22 +77,22 @@ type Reference = { categories: Category[]; locations: Location[] };
 async function fetchReference(): Promise<Reference> {
   const [categories, locations] = await Promise.all([
     supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
-    supabase.from('locations').select('id, town, area').order('area', { nullsFirst: true }),
+    supabase.from('locations').select('id, town, area, province').order('area', { nullsFirst: true }),
   ]);
   if (categories.error) throw categories.error;
   if (locations.error) throw locations.error;
   const fresh = { categories: categories.data as Category[], locations: locations.data as Location[] };
-  void writeSnapshot('reference.v2', fresh);
+  void writeSnapshot('reference.v3', fresh);
   return fresh;
 }
 
 // Categories and places hardly ever change. The copy saved on the phone is used at once (no waiting on the network)
 // and a fresh copy is fetched quietly for next time. The very first time, it loads normally.
-export function loadReferenceData() {
+function loadReferenceCached() {
   if (!referenceCache) {
     referenceCache = (async () => {
-      // 'reference.v2': older saved copies only had the first four categories, so they are ignored.
-      const saved = await readSnapshot<Reference>('reference.v2', 7 * DAY);
+      // 'reference.v3': older saved copies lack the province of each place (needed to hide provinces that are switched off).
+      const saved = await readSnapshot<Reference>('reference.v3', 7 * DAY);
       if (saved && saved.categories.length > 0) {
         void fetchReference().catch(() => undefined);
         return saved;
@@ -102,6 +104,12 @@ export function loadReferenceData() {
     });
   }
   return referenceCache;
+}
+
+// Places in provinces that are switched off are left out, so nobody can pick a town YOUcart has not opened yet.
+export async function loadReferenceData(): Promise<Reference> {
+  const [ref, open] = await Promise.all([loadReferenceCached(), loadOpenProvinces()]);
+  return { ...ref, locations: onlyOpen(ref.locations, open) };
 }
 
 // ---------------------------------------------------------------------------

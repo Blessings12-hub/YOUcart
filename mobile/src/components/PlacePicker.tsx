@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatPlace, provinces, type Place } from '../domain/locations';
-import { loadPlaces } from '../features/locations/api';
+import { formatPlace, onlyOpen, provinces, type Place } from '../domain/locations';
+import { loadOpenProvinces, loadPlaces } from '../features/locations/api';
 import { colors, spacing } from '../theme';
 import { Chip, Notice } from './ui';
 
@@ -16,13 +16,20 @@ type Props = {
 
 // Pick a province, then see every area in it straight away. Plain chips, so it works on a small screen and a slow connection.
 export function PlacePicker({ value, onChange, label = 'Where?', allowTownOnly = true }: Props) {
-  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [everyPlace, setPlaces] = useState<Place[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [province, setProvince] = useState<string | null>(null);
 
+  const [open, setOpen] = useState<string[] | null>(null);
+
   useEffect(() => {
     loadPlaces().then(setPlaces).catch(() => setFailed(true));
+    void loadOpenProvinces().then(setOpen);
   }, []);
+
+  // Only provinces that are switched on can be chosen. The province of an already-saved place stays visible.
+  const currentProvince = value !== null ? everyPlace?.find((x) => x.id === value)?.province ?? null : null;
+  const places = useMemo(() => (everyPlace ? onlyOpen(everyPlace, open, currentProvince) : null), [everyPlace, open, currentProvince]);
 
   // Open on the current value's province, or on the only province when there is just one.
   useEffect(() => {

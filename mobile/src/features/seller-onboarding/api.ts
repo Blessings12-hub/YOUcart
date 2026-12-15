@@ -1,4 +1,6 @@
 import { supabase } from '../../lib/supabase';
+import { onlyOpen } from '../../domain/locations';
+import { loadOpenProvinces } from '../locations/api';
 import { readPhoto, uploadObject } from '../../lib/storage';
 import { pickOnePhoto } from '../trust/api';
 import type { Form } from './domain';
@@ -51,7 +53,7 @@ export async function uploadDocument(userId: string, appId: string, kind: string
 export async function fetchOptions() {
   const [c, l] = await Promise.all([
     supabase.from('categories').select('id, name').order('name'),
-    supabase.from('locations').select('id, area, town').order('town').order('area', { nullsFirst: true }),
+    supabase.from('locations').select('id, area, town, province').order('town').order('area', { nullsFirst: true }),
   ]);
   // A failed list is an error the screen shows with a retry, not an empty list that quietly blocks the form.
   if (c.error) {
@@ -62,7 +64,7 @@ export async function fetchOptions() {
     console.error('[seller] loading locations failed', l.error);
     throw l.error;
   }
-  return { categories: (c.data ?? []) as { id: number; name: string }[], locations: (l.data ?? []) as { id: number; area: string | null; town: string }[] };
+  return { categories: (c.data ?? []) as { id: number; name: string }[], locations: onlyOpen((l.data ?? []) as { id: number; area: string | null; town: string; province: string }[], await loadOpenProvinces()) };
 }
 
 // ----- staff -----

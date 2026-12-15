@@ -16,7 +16,7 @@ export async function fetchSwitchRows(): Promise<SwitchRow[]> {
   return toSwitchRows(data);
 }
 
-export async function setSwitch(key: FeatureKey, on: boolean, reason: string): Promise<void> {
+export async function setSwitch(key: SwitchRow['key'], on: boolean, reason: string): Promise<void> {
   const { error } = await supabase.rpc('feature_switch_set', { p_key: key, p_on: on, p_reason: reason.trim() });
   if (error) throw error;
 }

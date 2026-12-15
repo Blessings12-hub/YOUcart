@@ -5,7 +5,7 @@ export type ListingStatus = 'draft' | 'active' | 'sold' | 'unavailable' | 'remov
 export type ModerationStatus = 'pending' | 'approved' | 'rejected';
 
 export type Category = { id: number; name: string };
-export type Location = { id: number; town: string; area: string | null };
+export type Location = { id: number; town: string; area: string | null; province?: string };
 
 export type ListingSummary = {
   id: string;
