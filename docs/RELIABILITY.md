@@ -30,3 +30,23 @@ Recovery plan if data is lost or damaged:
 3. Re-check: sign in, open a listing, send a chat message, place a test order on the TEST site first.
 4. Tell users what was lost (orders and messages since the backup).
 5. Practise this once on the TEST project before launch so the first time is not during a real problem.
+
+## Watching for password guessing (failed sign-ins)
+
+The database does not record failed sign-ins, but the Supabase logs do. In the Supabase dashboard open Logs, then run this
+(or ask Claude to run it through the logs tool). It lists sign-in calls from the last 24 hours by outcome. Many `400` results
+on `/auth/v1/token` in a short time mean someone is guessing passwords.
+
+```sql
+select log_attributes['request.path'] p, log_attributes['response.status_code'] s, count(*) c
+from logs where source = 'edge_logs' and log_attributes['request.path'] like '/auth/v1/%'
+group by p, s order by c desc
+```
+
+Checked 15 December 2026: in the previous 24 hours there were 3 successful sign-ins and no failed ones.
+Turn on the sign-in attempt limits and leaked-password protection under Authentication in the Supabase dashboard.
+
+## Not done yet, and why
+
+- **Many people at once.** Search speed was tested with 100,000 listings, one request at a time. Testing many phones at the same time needs a load tool run from outside; it has not been done.
+- **Over-the-air Android updates (expo-updates).** Every Android fix needs a new APK today. Adding updates changes the app's startup, so it should wait until the Android "keeps stopping" crash is understood and fixed. Doing both at once would make the crash harder to trace.
