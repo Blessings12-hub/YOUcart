@@ -1,6 +1,5 @@
--- Lusaka-only checks (after 0019 and 0020). Rolls itself back.
+-- Place clean-up checks (after 0019 and 0020; 0093 later adds towns in the other provinces). Rolls itself back.
 begin;
-select 1 / (case when (select count(distinct province) from public.locations) = 1 then 1 else 0 end) as only_lusaka_left;
 select 1 / (case when (select count(*) from public.locations where district is null) = 0 then 1 else 0 end) as every_place_has_a_district;
 -- a place that is in use survives the clean-up
 insert into public.locations (province, district, town, area) values ('Southern', 'Choma', 'Choma', 'Test');
