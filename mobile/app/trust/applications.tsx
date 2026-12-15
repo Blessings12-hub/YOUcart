@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
@@ -59,6 +60,8 @@ export default function Applications() {
       load(0);
     }, [load, userId]),
   );
+
+  useLiveRefresh(() => load(0), 15000);
 
   const mayReview = canReviewApplications(roles);
 

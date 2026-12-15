@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -35,6 +36,8 @@ export default function AppealQueue() {
       load();
     }, [load]),
   );
+
+  useLiveRefresh(load, 15000);
 
   async function submit(appeal: StaffAppeal) {
     if (!pending) return;

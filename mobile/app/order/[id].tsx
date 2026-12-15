@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -102,6 +103,8 @@ export default function OrderScreen() {
       void load();
     }, [load]),
   );
+
+  useLiveRefresh(load, 15000);
 
   if (loading) {
     return (

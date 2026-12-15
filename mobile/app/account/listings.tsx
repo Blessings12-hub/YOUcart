@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -33,6 +34,8 @@ function MyListings() {
       fetchMyListings(userId).then((r) => { setListings(r); setError(''); }).catch((e) => { setListings([]); setError(friendlyError(e)); });
     }, [userId]),
   );
+
+  useLiveRefresh(() => { if (userId) return fetchMyListings(userId).then((r) => { setListings(r); setError(''); }).catch(() => undefined); }, 15000);
 
   if (!listings) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
   return (

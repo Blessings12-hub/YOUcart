@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -40,6 +41,8 @@ export default function OrdersScreen() {
       void load();
     }, [load]),
   );
+
+  useLiveRefresh(load, 15000);
 
   // A buyer sees only their purchases: no Selling filter, no "You are selling" labels. Those appear for approved sellers,
   // for people whose selling was paused (their old orders stay visible), and if a selling order exists.
