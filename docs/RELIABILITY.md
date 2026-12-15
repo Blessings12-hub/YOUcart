@@ -49,7 +49,6 @@ Turn on the sign-in attempt limits and leaked-password protection under Authenti
 ## Not done yet, and why
 
 - **Many people at once, from real phones over the internet.** The test server cannot be reached from the place I work, so this part is not done. Use a load tool from your own network (for example k6) against the TEST site only, never the live one.
-- **Over-the-air Android updates (expo-updates).** Every Android fix needs a new APK today. Adding updates changes the app's startup, so it should wait until the Android "keeps stopping" crash is understood and fixed. Doing both at once would make the crash harder to trace.
 
 ## Load test on a local copy (15 Dec 2026)
 
@@ -62,3 +61,12 @@ Done on a copy of the database on a small 2-CPU machine, so the numbers are only
   - 10 at once: about 91 ms each, about 110 searches a second.
   - 40 at once: about 1.1 s each, about 36 searches a second. Searches queue up when all CPUs are busy.
 - Reading: the database is fine for a few hundred people a day at launch. If many hundreds search in the same second, use a bigger Supabase compute size. I am not certain how it would behave on your plan, so test on TEST first.
+
+## Android updates without a new install (expo-updates, added 15 Dec 2026)
+
+- The app now checks for updates when it opens. A downloaded update is used the NEXT time the app opens. If an update fails to start, the app falls back to the version inside the install.
+- **This needs one new Android build first.** Builds made before this change cannot receive updates. After that build is installed, JavaScript and screen changes can be sent without a new APK.
+- **What an update cannot change:** anything native (a new permission, a new library with native code, the app icon, notification set-up). Those still need a new build. The update is only sent to builds with the same native "fingerprint", so an update never reaches a build it could break.
+- **How to send one:** in the Expo site, open the project, Workflows, and run "Send an update to the TEST Android app" (channel `preview`) or "...LIVE Android app" (channel `production`). Try TEST first.
+- **Not tested on a real phone.** I could not install the app from here, and the Android crash on an older build is still not explained. Install the new build on TEST, open it twice, then send a small test update and confirm it arrives before relying on this.
+- The website is not affected: it already updates on every merge.

@@ -61,6 +61,14 @@
         "projectId": "5a12ec76-76dc-447e-bdd3-bca593a39e39"
       }
     },
-    "owner": "blessings_12"
+    "owner": "blessings_12",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5a12ec76-76dc-447e-bdd3-bca593a39e39",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }
