@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseCoordinates, areasIn, coordinatesProblem, coverageMessage, deliverySummary, districtsIn, formatPlace, mapsLink, provinces, townsIn, validateAddress, type Place } from './locations';
+import { parseCoordinates, areasIn, coordinatesProblem, coverageMessage, deliverySummary, districtsIn, formatPlace, mapsLink, onlyOpen, provinces, townsIn, validateAddress, type Place } from './locations';
 
 const places: Place[] = [
   { id: 1, province: 'Lusaka', district: 'Lusaka', town: 'Lusaka', area: null },
@@ -69,4 +69,20 @@ test('typed coordinates are parsed, pasted pairs are split, bad ones are explain
   assert.ok(parseCoordinates('-15.4', '').problem);
   assert.ok(parseCoordinates('abc', '28').problem);
   assert.ok(parseCoordinates('40', '28').problem);
+});
+
+test('onlyOpen hides places in provinces that are switched off', () => {
+  const rows = [
+    { id: 1, province: 'Lusaka' }, { id: 2, province: 'Copperbelt' }, { id: 3, province: 'Southern' },
+  ];
+  assert.deepEqual(onlyOpen(rows, ['Lusaka']).map((r) => r.id), [1]);
+  assert.deepEqual(onlyOpen(rows, ['Lusaka', 'Copperbelt']).map((r) => r.id), [1, 2]);
+});
+
+test('onlyOpen hides nothing when the open list is unknown, and keeps the current place visible', () => {
+  const rows = [{ id: 1, province: 'Lusaka' }, { id: 2, province: 'Copperbelt' }];
+  assert.equal(onlyOpen(rows, null).length, 2);
+  assert.deepEqual(onlyOpen(rows, ['Lusaka'], 'Copperbelt').map((r) => r.id), [1, 2]);
+  const noProvince: { id: number; province?: string }[] = [{ id: 9 }];
+  assert.deepEqual(onlyOpen(noProvince, ['Lusaka']).map((r) => r.id), [9]);
 });

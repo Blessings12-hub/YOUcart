@@ -63,6 +63,13 @@ export function formatPlace(p: Pick<Place, 'town' | 'area'>): string {
   return p.area ? `${p.area}, ${p.town}` : p.town;
 }
 
+// Keeps only places in provinces that are open (migration 0095). `open` is null when the list could not be fetched:
+// then nothing is hidden and the database still refuses a closed province with a clear message.
+export function onlyOpen<T extends { province?: string | null }>(rows: T[], open: string[] | null, keepProvince?: string | null): T[] {
+  if (open === null) return rows;
+  return rows.filter((r) => r.province == null || open.includes(r.province) || (keepProvince != null && r.province === keepProvince));
+}
+
 // Province -> district -> town -> area, built from the flat list of places.
 export function provinces(places: Place[]): string[] {
   return [...new Set(places.map((p) => p.province))].sort();

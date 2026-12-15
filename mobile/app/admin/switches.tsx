@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
-import { FEE_SETTING_LIMITS, parseFeeValue, reasonError, type SwitchRow } from '../../src/domain/switches';
+import { FEE_SETTING_LIMITS, isRegionKey, parseFeeValue, reasonError, type SwitchRow } from '../../src/domain/switches';
 import { fetchCategoryChoices, fetchCategoryRates, setCategoryRate, type CategoryRate, fetchFeeSettings, fetchPayInstructions, fetchSwitchRows, setFeeSetting, setPayInstructions, setSwitch } from '../../src/features/switches/api';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
@@ -69,10 +69,25 @@ export default function Switches() {
       <Field label="Reason for your next change (required)" value={reason} onChangeText={setReason} maxLength={300} placeholder="For example: MTN account approved" />
 
       <SectionTitle>Switches</SectionTitle>
-      {rows.map((r) => (
+      {rows.filter((r) => !isRegionKey(r.key)).map((r) => (
         <View key={r.key} style={styles.card}>
           <Text style={styles.title}>{r.label}: {r.on ? 'ON' : 'OFF'}</Text>
           <Text style={styles.meta}>Needs first: {r.needs}</Text>
+          <Button
+            title={r.on ? 'Turn off' : 'Turn on'}
+            variant={r.on ? 'secondary' : 'primary'}
+            disabled={busy}
+            onPress={() => run(() => setSwitch(r.key, !r.on, reason), `${r.label} is now ${r.on ? 'off' : 'on'}.`)}
+          />
+        </View>
+      ))}
+
+      <SectionTitle>Provinces (where YOUcart is open)</SectionTitle>
+      <Notice>Turn a province on when you are ready to serve it. Its towns then appear when people choose where they are, and sellers there can post. While it is off, nobody can pick a town in it. Listings already there stay visible if you turn a province off again. At least one province must stay on.</Notice>
+      {rows.filter((r) => isRegionKey(r.key)).map((r) => (
+        <View key={r.key} style={styles.card}>
+          <Text style={styles.title}>{r.label}: {r.on ? 'ON' : 'OFF'}</Text>
+          <Text style={styles.meta}>Before you turn it on: {r.needs}</Text>
           <Button
             title={r.on ? 'Turn off' : 'Turn on'}
             variant={r.on ? 'secondary' : 'primary'}

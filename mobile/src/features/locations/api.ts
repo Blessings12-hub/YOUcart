@@ -12,6 +12,23 @@ async function fetchPlaces(): Promise<Place[]> {
   return data as Place[];
 }
 
+let openCache: { at: number; value: Promise<string[] | null> } | null = null;
+
+// Which provinces are switched on right now (the owner turns them on as YOUcart expands). Asked fresh, at most once a minute.
+// null means "could not find out": nothing is hidden, and the database still refuses a closed province.
+export function loadOpenProvinces(): Promise<string[] | null> {
+  const now = Date.now();
+  if (!openCache || now - openCache.at > 60_000) {
+    const value = (async () => {
+      const { data, error } = await supabase.rpc('open_provinces');
+      if (error || !Array.isArray(data)) return null;
+      return (data as unknown[]).filter((x): x is string => typeof x === 'string');
+    })().catch(() => null);
+    openCache = { at: now, value };
+  }
+  return openCache.value;
+}
+
 export function loadPlaces(): Promise<Place[]> {
   if (!placesCache) {
     placesCache = (async () => {

@@ -66,8 +66,8 @@ grant execute on all functions in schema zm_test to anon, authenticated, service
 
 -- ===== Everything is off by default =====
 select zm_test.act_as_guest();
-select zm_test.expect_equal(zm_test.q($q$select count(*)::text from jsonb_each_text(public.feature_flags()) where value = 'true'$q$), '0', 'every switch starts off');
-select zm_test.expect_equal(zm_test.q($q$select count(*)::text from jsonb_each_text(public.feature_flags())$q$), '10', 'ten switches are listed');
+select zm_test.expect_equal(zm_test.q($q$select count(*)::text from jsonb_each_text(public.feature_flags()) where value = 'true' and key not like 'region.%'$q$), '0', 'every money and delivery switch starts off');
+select zm_test.expect_equal(zm_test.q($q$select count(*)::text from jsonb_each_text(public.feature_flags()) where key not like 'region.%'$q$), '10', 'ten money and delivery switches are listed');
 select zm_test.act_as_admin();
 
 -- ===== Flipping switches =====
@@ -79,7 +79,7 @@ select zm_test.expect_error($q$select public.feature_switch_set('fees.commission
 select zm_test.act_as(:'TECH', 'aal2');
 select zm_test.expect_error($q$select public.feature_switch_set('made.up', true, 'trying it out')$q$, 'unknown switch refused');
 select zm_test.expect_error($q$select public.feature_switch_set('fees.commission.enabled', true, '')$q$, 'a reason is required');
-select zm_test.expect_equal(zm_test.q($q$select jsonb_array_length(public.feature_switches_status())::text$q$), '10', 'panel lists 10 switches');
+select zm_test.expect_equal(zm_test.q($q$select jsonb_array_length(public.feature_switches_status())::text$q$), '20', 'panel lists 10 switches and 10 provinces');
 select zm_test.expect_error($q$select public.fee_setting_set('fees.commission.percent', 40, 'typo check')$q$, 'commission above 10 percent refused');
 select zm_test.expect_error($q$select public.fee_setting_set('payments.enabled', 1, 'sneaky')$q$, 'only fee settings can be set here');
 select public.fee_setting_set('fees.commission.percent', 4, 'owner decision');
