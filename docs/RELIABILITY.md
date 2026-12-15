@@ -48,5 +48,17 @@ Turn on the sign-in attempt limits and leaked-password protection under Authenti
 
 ## Not done yet, and why
 
-- **Many people at once.** Search speed was tested with 100,000 listings, one request at a time. Testing many phones at the same time needs a load tool run from outside; it has not been done.
+- **Many people at once, from real phones over the internet.** The test server cannot be reached from the place I work, so this part is not done. Use a load tool from your own network (for example k6) against the TEST site only, never the live one.
 - **Over-the-air Android updates (expo-updates).** Every Android fix needs a new APK today. Adding updates changes the app's startup, so it should wait until the Android "keeps stopping" crash is understood and fixed. Doing both at once would make the crash harder to trace.
+
+## Load test on a local copy (15 Dec 2026)
+
+Done on a copy of the database on a small 2-CPU machine, so the numbers are only a rough guide. Real Supabase hardware, the network and the plan's connection limits are different. Not a test of the live service.
+
+- **Races** (the repo's `concurrency.sh`, 10 items per scenario, 11 scenarios): two buyers for the last item, several confirms at once, double votes, repeated daily jobs. All passed.
+  Running it at 30 rounds ran out of connections on the local server (limit 100). That was the test machine, not the app, but it shows the limit exists: Supabase's own connection limit depends on the plan, so check it before a big launch.
+- **Search with 50,000 active listings**, 2 CPUs, no errors in any run:
+  - 1 person at a time: about 39 ms per search.
+  - 10 at once: about 91 ms each, about 110 searches a second.
+  - 40 at once: about 1.1 s each, about 36 searches a second. Searches queue up when all CPUs are busy.
+- Reading: the database is fine for a few hundred people a day at launch. If many hundreds search in the same second, use a bigger Supabase compute size. I am not certain how it would behave on your plan, so test on TEST first.
