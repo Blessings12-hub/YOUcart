@@ -62,7 +62,7 @@ insert into public.seller_applications (user_id, status) values (:'SELLER', 'app
 insert into public.seller_agreement_acceptances (user_id, version) values (:'SELLER', 3);
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
   select :'SELLER', c.id, l.id, 'Phone for sale', 'Good phone', 500, 'used_good', 'unavailable', 'approved'
-  from public.categories c, public.locations l limit 1;
+  from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 
 insert into public.businesses (id, owner_id, name, slug) values (:'BIZ', :'OWNER', 'Dalitso Traders', 'dalitso-traders');
 insert into public.business_members (business_id, user_id, role) values (:'BIZ', :'OWNER', 'owner'), (:'BIZ', :'MGR', 'manager')
@@ -114,7 +114,7 @@ select zm_test.expect_error($q$select public.business_close('00000000-0000-0000-
 select zm_test.act_as_admin();
 insert into public.listings (seller_id, business_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
   select :'OWNER', :'BIZ', c.id, l.id, 'Shop item', 'Shop item', 100, 'new', 'unavailable', 'approved'
-  from public.categories c, public.locations l limit 1;
+  from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 insert into public.orders (listing_id, buyer_id, seller_id, business_id, buyer_name, seller_name, item_title, item_price_zmw, status)
   select id, :'BUYER', :'OWNER', :'BIZ', 'Bwalya', 'Dalitso Traders', 'Shop item', 100, 'requested' from public.listings where business_id = :'BIZ';
 select zm_test.act_as(:'OWNER');

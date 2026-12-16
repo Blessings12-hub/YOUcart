@@ -93,7 +93,7 @@ select zm_test.expect_equal((public.staff_health_summary() ->> 'sellers_blocked'
 -- 4. Reply speed ----------------------------------------------------------------------------------------------------
 select zm_test.act_as_admin();
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
-  select :'SELLER', c.id, l.id, 'Chair', 'A chair', 100, 'used_good', 'draft', 'approved' from public.categories c, public.locations l limit 1;
+  select :'SELLER', c.id, l.id, 'Chair', 'A chair', 100, 'used_good', 'draft', 'approved' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 select zm_test.expect_equal(zm_test.q(format($q$select coalesce(public.seller_reply_speed(%L), 'none')$q$, :'SELLER')), 'none', 'no badge without chats');
 create function zm_test.chat(p_buyer uuid, p_reply_after interval) returns void language plpgsql security definer as $$
 declare cid uuid; t0 timestamptz := now() - interval '3 days';

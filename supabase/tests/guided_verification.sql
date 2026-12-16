@@ -240,6 +240,20 @@ select zm_test.act_as(:'O1', 'aal2');
 select zm_test.expect_equal((zm_test.guided('seller_call', zm_test.app_of(:'A'), jsonb_build_object('who', 'no_answer'), 'inconclusive', false) ->> 'outcome'), 'not_reached', 'no answer is recorded as not reached');
 select zm_test.expect_equal(zm_test.q(format($q$select outcome from public.verification_contact_checks where subject_id = %L order by called_at desc limit 1$q$, zm_test.app_of(:'A'))), 'unreachable', 'and logged as unreachable');
 
+-- ===== 3b. The longer interview, for a higher-risk application =====
+select zm_test.act_as_admin();
+create function zm_test.sesc(p_app uuid, p_on boolean) returns void language sql security definer as $$
+  update public.seller_applications set escalated = p_on where id = p_app $$;
+grant execute on function zm_test.sesc(uuid, boolean) to authenticated;
+select zm_test.sesc(zm_test.app_of(:'A'), true);
+select zm_test.act_as(:'O1', 'aal2');
+select zm_test.expect_equal((zm_test.guided('seller_interview', zm_test.app_of(:'A'), jsonb_build_object(
+  'who', 'applicant', 'consent', 'yes', 'name', 'Anna Mwansa', 'sourcing', 'local_purchase', 'supplier', 'Soweto Market traders', 'last_cost', '200',
+  'fault', 'refund', 'banned_aware', 'yes', 'wont_sell', 'Stolen phones', 'delivery', 'meet', 'prompted', 'no')) ->> 'outcome'), 'passed', 'the seller interview passes');
+select zm_test.expect_equal(zm_test.q(format($q$select outcome from public.verification_interviews where subject_id = %L order by conducted_at desc limit 1$q$, zm_test.app_of(:'A'))), 'passed', 'and is recorded as an interview');
+select zm_test.sesc(zm_test.app_of(:'A'), false);
+select zm_test.act_as(:'O1', 'aal2');
+
 -- ===== 4. A wrong answer fails the step, claiming "passed" is caught, and the same officer cannot just retry =====
 select zm_test.act_as_admin();
 update public.profiles set verification_level = 'contact_verified' where id = :'B';

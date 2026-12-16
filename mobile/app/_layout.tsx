@@ -209,6 +209,7 @@ function AuthGate() {
       <Stack.Screen name="media/people" options={{ title: 'Media staff' }} />
       <Stack.Screen name="admin/access" options={{ title: 'Pause or restore access' }} />
       <Stack.Screen name="admin/index" options={{ title: 'Staff tools' }} />
+      <Stack.Screen name="admin/verification-conflicts" options={{ title: 'Checks that did not match' }} />
       <Stack.Screen name="admin/listings" options={{ title: 'Listings to review' }} />
       <Stack.Screen name="admin/cases" options={{ title: 'Conversations with users' }} />
       <Stack.Screen name="admin/case/[id]" options={{ title: 'Conversation' }} />
