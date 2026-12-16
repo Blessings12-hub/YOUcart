@@ -106,7 +106,7 @@ On a real phone: add a listing with 5 photos taken by the phone camera (large fi
 ## Timers that are NOT running on LIVE (checked in the LIVE database today)
 
 Scheduled and working: order maintenance (every 10 minutes), browsing history purge, daily retention jobs.
-Not scheduled: **`send-notifications`** (push and email delivery), `close_resolved_tickets()` (support tickets stay "resolved" instead of closing), `staff_vote_tick()` (staff votes will not open or close by themselves), `run_staff_birthdays()` (staff birthday greetings). Old-notification clean-up is part of the daily retention job, which is scheduled. The payments timer is not needed while payments are off. Details and SQL: `docs/SCHEDULED_JOBS.md`. Tell me and I will schedule the safe database ones on LIVE.
+Not scheduled: **`send-notifications`** (push and email delivery), `close_resolved_tickets()` (support tickets stay "resolved" instead of closing), `staff_vote_tick()` (staff votes will not open or close by themselves). Old-notification clean-up is part of the daily retention job, which is scheduled. The payments timer is not needed while payments are off. Details and SQL: `docs/SCHEDULED_JOBS.md`. Tell me and I will schedule the safe database ones on LIVE. On LIVE, `run_staff_birthdays()` is scheduled every 15 minutes (job `youcart-birthdays`, plus `youcart-birthday-logs` daily) since 2026-12-16.
 
 ## What the other phases contain
 
