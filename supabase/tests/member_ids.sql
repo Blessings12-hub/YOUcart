@@ -54,9 +54,9 @@ insert into public.admin_roles (user_id, role) values (:'SUE', 'moderator');
 select zm_test.expect_equal(zm_test.q($q$select count(*)::text from public.member_ids where kind = 'staff' and subject_id = '00000000-0000-0000-0000-0000000000b3'$q$), '1', 'a second role does not give a second number');
 
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
-  select :'SAM', c.id, l.id, 'Chair', 'A solid wooden chair for the kitchen table', 1000, 'used_good', 'draft', 'approved' from public.categories c, public.locations l limit 1;
+  select :'SAM', c.id, l.id, 'Chair', 'A solid wooden chair for the kitchen table', 1000, 'used_good', 'draft', 'approved' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
-  select :'SAM', c.id, l.id, 'Table', 'A solid wooden table for the kitchen', 2000, 'used_good', 'draft', 'approved' from public.categories c, public.locations l limit 1;
+  select :'SAM', c.id, l.id, 'Table', 'A solid wooden table for the kitchen', 2000, 'used_good', 'draft', 'approved' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 select zm_test.expect_equal(zm_test.q($q$select count(*)::text from public.member_ids where kind = 'seller' and code ~ '^SLR-[0-9]{6,}$' and subject_id = '00000000-0000-0000-0000-0000000000b1'$q$), '1', 'one seller number even after two listings');
 
 insert into public.businesses (owner_id, name, slug) values (:'SAM', 'Sam Furniture', 'sam-furniture');

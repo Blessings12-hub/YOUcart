@@ -86,12 +86,12 @@ end $$;
 select zm_test.expect_error(
   $$insert into public.listings (id, category_id, location_id, title, description, price_zmw, condition)
     select gen_random_uuid(), c.id, l.id, 'x', 'x', 1, 'new'
-      from public.categories c, public.locations l limit 1$$,
+      from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$$,
   'choosing a listing id');
 select zm_test.expect_error(
   $$insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition)
     select '00000000-0000-0000-0000-00000000000b', c.id, l.id, 'x', 'x', 1, 'new'
-      from public.categories c, public.locations l limit 1$$,
+      from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$$,
   'posting as another seller');
 
 -- Give the two listings fixed ids so the rest of this file can refer to them.

@@ -58,7 +58,7 @@ create function zm_test.seller_code() returns text language sql security definer
 grant execute on all functions in schema zm_test to anon, authenticated, service_role;
 
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
-  select :'SELLER', c.id, l.id, 'Lamp', 'A working table lamp with a new bulb', 150, 'used_good', 'draft', 'approved' from public.categories c, public.locations l limit 1;
+  select :'SELLER', c.id, l.id, 'Lamp', 'A working table lamp with a new bulb', 150, 'used_good', 'draft', 'approved' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 update public.profiles set seller_status = 'active' where id = :'SELLER';
 insert into public.listing_images (listing_id, storage_path, position) select id, 'e1/lamp/0.jpg', 0 from public.listings where title = 'Lamp';
 

@@ -179,7 +179,7 @@ select zm_test.expect_error('select * from public.seller_application_private', '
 select zm_test.expect_error('select * from public.verification_documents', 'documents table is closed');
 select zm_test.expect_error(format($q$update public.profiles set seller_status = 'active' where id = %L$q$, :'C'), 'a user cannot make themselves a seller');
 select zm_test.expect_error($q$insert into public.listings (category_id, location_id, title, description, price_zmw, condition)
-   select c.id, l.id, 'Sneaky listing', 'x', 10, 'new' from public.categories c, public.locations l limit 1$q$, 'a buyer cannot create a listing');
+   select c.id, l.id, 'Sneaky listing', 'x', 10, 'new' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$q$, 'a buyer cannot create a listing');
 select zm_test.expect_equal((select count(*)::text from public.listings where status = 'active' and moderation_status = 'approved' and false), '0', 'browsing still works for a buyer');
 select zm_test.act_as_guest();
 select zm_test.expect_error('select public.seller_application_save(''{}'')', 'guests cannot apply');
@@ -241,7 +241,7 @@ select zm_test.expect_error('select public.seller_application_submit()', 'unveri
 select zm_test.act_as(:'A');
 select zm_test.expect_equal(public.seller_can_publish()::text, 'false', 'a submitted applicant is not a seller');
 select zm_test.expect_error($q$insert into public.listings (category_id, location_id, title, description, price_zmw, condition)
-   select c.id, l.id, 'Applicant listing', 'x', 10, 'new' from public.categories c, public.locations l limit 1$q$, 'an applicant cannot create a listing');
+   select c.id, l.id, 'Applicant listing', 'x', 10, 'new' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$q$, 'an applicant cannot create a listing');
 
 -- 4. Staff only: queues, detail, private details --------------------------------------------------------------------
 select zm_test.act_as(:'C');
@@ -378,7 +378,7 @@ select zm_test.expect_equal((select (public.seller_application_mine() -> 'applic
 select zm_test.act_as(:'C');
 select zm_test.expect_equal((public.seller_application_mine() -> 'application' ->> 'decision_reason'), 'The selfie does not show the same person as the ID', 'the applicant reads the reason');
 select zm_test.expect_error($q$insert into public.listings (category_id, location_id, title, description, price_zmw, condition)
-   select c.id, l.id, 'Rejected listing', 'x', 10, 'new' from public.categories c, public.locations l limit 1$q$, 'a rejected applicant cannot list');
+   select c.id, l.id, 'Rejected listing', 'x', 10, 'new' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$q$, 'a rejected applicant cannot list');
 select zm_test.expect_error($q$select public.seller_application_save('{}')$q$, 'cannot reapply straight away');
 select zm_test.act_as_admin();
 update public.seller_applications set decided_at = now() - interval '10 days' where user_id = :'C';
@@ -426,7 +426,7 @@ select zm_test.act_as(:'A');
 select zm_test.expect_equal(public.seller_can_publish()::text, 'false', 'a suspended seller cannot publish');
 select zm_test.expect_error($q$update public.listings set status = 'active' where title = 'Anna phone'$q$, 'cannot republish while suspended');
 select zm_test.expect_error($q$insert into public.listings (category_id, location_id, title, description, price_zmw, condition)
-   select c.id, l.id, 'Suspended listing', 'x', 10, 'new' from public.categories c, public.locations l limit 1$q$, 'cannot create listings while suspended');
+   select c.id, l.id, 'Suspended listing', 'x', 10, 'new' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$q$, 'cannot create listings while suspended');
 select zm_test.expect_equal((select count(*)::text from public.seller_listings(null)), '1', 'the seller still sees their own history');
 select zm_test.expect_equal((public.seller_application_mine() -> 'application' ->> 'status'), 'suspended', 'the seller sees why and what state they are in');
 select zm_test.expect_equal(zm_test.notes(:'A', 'seller_application'), '4', 'seller told about the suspension');

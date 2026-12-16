@@ -278,6 +278,119 @@ select zm_test.act_as(:'S1', 'aal2');
 select zm_test.expect_error(format($q$select public.business_application_decide(%L, 'approve', 'looks fine')$q$, zm_test.bapp(:'B1')), 'must claim first');
 select public.business_application_claim(zm_test.bapp(:'B1'));
 select zm_test.expect_equal(zm_test.bstatus(:'B1'), 'under_review', 'claimed');
+
+-- 3b. Guided steps for a business (migration 0096) ------------------------------------------------------------------
+select zm_test.act_as_admin();
+update public.platform_settings set value = '1' where key = 'verification.require_scripts';
+alter table public.verification_session_answers disable trigger verification_session_answers_frozen;
+create function zm_test.viewed(p_officer uuid, p_subject uuid, p_kind text) returns void language plpgsql security definer as $$
+begin
+  insert into public.audit_logs (actor_id, action, target_type, target_id, metadata)
+  values (p_officer, 'document.viewed', 'user', p_officer::text, jsonb_build_object('subject_id', p_subject, 'kind', p_kind));
+end $$;
+create function zm_test.pace(p_session uuid) returns void language plpgsql security definer as $$
+begin
+  update public.verification_sessions set started_at = clock_timestamp() - interval '30 minutes' where id = p_session;
+  update public.verification_session_answers a set answered_at = s.started_at + t.n * interval '30 seconds'
+    from public.verification_sessions s, (select id, row_number() over (order by id) n from public.verification_session_answers where session_id = p_session) t
+   where s.id = p_session and a.id = t.id and a.session_id = p_session;
+end $$;
+create function zm_test.answer_all(p_session uuid, p_answers jsonb) returns void language plpgsql as $$
+declare k text; r jsonb;
+begin
+  select q ->> 'key' into k from jsonb_array_elements(public.verification_session_get(p_session) -> 'questions') q where not (q ->> 'answered')::boolean limit 1;
+  while k is not null loop
+    if not (p_answers ? k) then raise exception 'test has no answer for %', k; end if;
+    r := public.verification_session_answer(p_session, k, p_answers ->> k);
+    k := r ->> 'next';
+  end loop;
+end $$;
+create function zm_test.guided(p_script text, p_subject uuid, p_answers jsonb, p_claim text default 'passed', p_slow boolean default true) returns jsonb
+language plpgsql as $$
+declare sid uuid;
+begin
+  sid := (public.verification_session_start(p_script, p_subject) ->> 'session')::uuid;
+  perform zm_test.answer_all(sid, p_answers);
+  if p_slow then perform zm_test.pace(sid); end if;
+  return public.verification_session_finish(sid, p_claim);
+end $$;
+create function zm_test.setesc(p_app uuid, p_on boolean) returns void language sql security definer as $$
+  update public.business_applications set escalated = p_on where id = p_app $$;
+create function zm_test.setyears(p_app uuid, p_years integer) returns void language sql security definer as $$
+  update public.business_applications set years_trading = p_years where id = p_app $$;
+grant execute on all functions in schema zm_test to anon, authenticated, service_role;
+select zm_test.setyears(zm_test.bapp(:'B1'), 8);
+
+select zm_test.act_as(:'S1', 'aal2');
+select zm_test.expect_error(format($q$select public.business_application_record_check(%L, 'tpin_check', 'passed', 'looks right')$q$, zm_test.bapp(:'B1')), 'business checks cannot be typed in any more');
+select zm_test.expect_error(format($q$select public.business_application_request_info(%L, 'Tell me your secrets', '{}')$q$, zm_test.bapp(:'B1')), 'business requests must use the fixed wording');
+select zm_test.expect_error(format($q$select public.verification_session_start('business_interview', %L)$q$, zm_test.bapp(:'B1')), 'business interview only for higher risk');
+select zm_test.expect_error(format($q$select public.verification_session_start('seller_call', %L)$q$, zm_test.bapp(:'B1')), 'a seller step cannot run on a business');
+
+-- Calls: the business line and the representative
+select zm_test.expect_equal((zm_test.guided('business_line_call', zm_test.bapp(:'B1'), jsonb_build_object(
+  'who', 'business', 'consent', 'yes', 'name', 'Zed Phones', 'place', 'Cairo Road Lusaka',
+  'years', zm_test.bq(format($z$select years_trading::text from public.business_applications where id = %L$z$, zm_test.bapp(:'B1'))),
+  'what', 'electronics', 'in_charge', 'Owner One')) ->> 'outcome'), 'passed', 'a matching business line call passes');
+select zm_test.expect_equal((zm_test.guided('business_rep_call', zm_test.bapp(:'B1'), jsonb_build_object(
+  'who', 'representative', 'consent', 'yes', 'name', 'Owner One', 'role', 'Managing director', 'director', 'yes', 'id_tail', '1101',
+  'pacra_tail', '1234', 'tpin_tail', '004',
+  'years', zm_test.bq(format($z$select years_trading::text from public.business_applications where id = %L$z$, zm_test.bapp(:'B1'))),
+  'truth', 'yes', 'prompted', 'no')) ->> 'outcome'), 'passed', 'a matching representative call passes');
+select zm_test.expect_equal(zm_test.bq(format($z$select count(*)::text from public.verification_contact_checks where subject_id = %L and outcome = 'identity_confirmed'$z$, zm_test.bapp(:'B1'))), '2', 'both calls recorded as confirmed');
+
+-- Documents: must be opened first, then compared
+select zm_test.viewed(:'S1', zm_test.bapp(:'B1'), 'pacra_certificate');
+select zm_test.viewed(:'S1', zm_test.bapp(:'B1'), 'tpin_certificate');
+select zm_test.viewed(:'S1', zm_test.bapp(:'B1'), 'premises_evidence');
+select zm_test.viewed(:'S1', zm_test.bapp(:'B1'), 'permit');
+select zm_test.viewed(:'S1', zm_test.bapp(:'B1'), 'director_id');
+select zm_test.expect_equal((zm_test.guided('business_docs', zm_test.bapp(:'B1'), jsonb_build_object(
+  'cert_name', 'Zed Phones Limited', 'cert_number', '1202 00001234', 'tpin_number', '1002003004', 'tpin_name', 'ZED PHONES LIMITED',
+  'authority', 'yes', 'address_seen', 'Cairo Road, Lusaka', 'directors', '1', 'shares', 'yes', 'permit_expiry', (current_date + 100)::text)) ->> 'outcome'),
+  'passed', 'matching business documents pass');
+select zm_test.expect_equal(zm_test.bq(format($z$select result from public.business_application_checks where application_id = %L and check_type = 'registry_lookup' order by checked_at desc limit 1$z$, zm_test.bapp(:'B1'))), 'passed', 'registry check recorded as passed');
+
+-- Higher risk: interview
+select zm_test.setesc(zm_test.bapp(:'B1'), true);
+select zm_test.expect_equal((zm_test.guided('business_interview', zm_test.bapp(:'B1'), jsonb_build_object(
+  'who', 'representative', 'consent', 'yes', 'name', 'Owner One', 'owners', '1', 'supplier', 'Lusaka Wholesale Traders', 'stock', 'shop', 'fault', 'refund',
+  'banned_aware', 'yes', 'prompted', 'no')) ->> 'outcome'), 'passed', 'the business interview passes');
+select zm_test.expect_equal(zm_test.bq(format($z$select outcome from public.verification_interviews where subject_id = %L order by conducted_at desc limit 1$z$, zm_test.bapp(:'B1'))), 'passed', 'and is recorded as an interview');
+select zm_test.setesc(zm_test.bapp(:'B1'), false);
+
+-- A wrong registration number and wrong director count fail documents, even when the officer says passed
+select zm_test.act_as(:'S2', 'aal2');
+select zm_test.expect_error(format($q$select public.verification_session_start('business_docs', %L)$q$, zm_test.bapp(:'B1')), 'only the officer who holds the file can run steps');
+select zm_test.act_as(:'S1', 'aal2');
+select zm_test.expect_equal((zm_test.guided('business_docs', zm_test.bapp(:'B1'), jsonb_build_object(
+  'cert_name', 'Zed Phones Limited', 'cert_number', '9999 00009999', 'tpin_number', '1002003004', 'tpin_name', 'Zed Phones Limited',
+  'authority', 'yes', 'address_seen', 'Cairo Road', 'directors', '3', 'shares', 'yes', 'permit_expiry', (current_date + 100)::text), 'passed') ->> 'outcome'),
+  'failed', 'wrong registry details fail the documents even if the officer says passed');
+select zm_test.expect_error(format($q$select public.verification_session_start('business_docs', %L)$q$, zm_test.bapp(:'B1')), 'the same officer cannot redo failed documents');
+
+select zm_test.act_as_admin();
+update public.platform_settings set value = '0' where key = 'verification.require_scripts';
+alter table public.verification_session_answers enable trigger verification_session_answers_frozen;
+-- The rest of this file records things the old way, so remove what the guided steps above wrote for this application.
+create function zm_test.wipe_guided(p_app uuid) returns void language plpgsql security definer as $$
+begin
+  alter table public.verification_contact_checks disable trigger user;
+  alter table public.business_application_checks disable trigger user;
+  alter table public.verification_interviews disable trigger user;
+  delete from public.verification_contact_checks where subject_id = p_app;
+  delete from public.business_application_checks where application_id = p_app;
+  delete from public.verification_interviews where subject_id = p_app;
+  alter table public.audit_logs disable trigger user;
+  delete from public.audit_logs where action = 'document.viewed' and metadata ->> 'subject_id' = p_app::text and target_type = 'user';
+  alter table public.audit_logs enable trigger user;
+  alter table public.verification_contact_checks enable trigger user;
+  alter table public.business_application_checks enable trigger user;
+  alter table public.verification_interviews enable trigger user;
+end $$;
+grant execute on function zm_test.wipe_guided(uuid) to authenticated;
+select zm_test.wipe_guided(zm_test.bapp(:'B1'));
+select zm_test.act_as(:'S1', 'aal2');
 select zm_test.act_as(:'S2', 'aal2');
 select zm_test.expect_error(format($q$select public.business_application_claim(%L)$q$, zm_test.bapp(:'B1')), 'someone else already has it');
 select zm_test.act_as(:'S1', 'aal2');

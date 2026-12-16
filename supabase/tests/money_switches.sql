@@ -90,7 +90,7 @@ select zm_test.expect_equal(zm_test.q($q$select count(*)::text from public.audit
 insert into public.saved_addresses (user_id, label, kind, location_id, street)
   select :'BUYER', 'Home', 'both', id, 'Plot 9' from public.locations limit 1;
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
-  select :'SELLER', c.id, l.id, 'Chair', 'A solid wooden chair for the kitchen table', 1000, 'used_good', 'draft', 'approved' from public.categories c, public.locations l limit 1;
+  select :'SELLER', c.id, l.id, 'Chair', 'A solid wooden chair for the kitchen table', 1000, 'used_good', 'draft', 'approved' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1;
 insert into public.orders (listing_id, buyer_id, seller_id, buyer_name, seller_name, item_title, item_price_zmw, status, fulfilment, delivery_address)
   select id, :'BUYER', :'SELLER', 'Buyer Bo', 'Seller Sam', 'Chair', 1000, 'requested', 'delivery', 'Plot 9, Kabwe' from public.listings where title = 'Chair';
 select zm_test.act_as(:'BUYER');

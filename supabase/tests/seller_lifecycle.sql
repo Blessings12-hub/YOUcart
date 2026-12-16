@@ -300,7 +300,7 @@ select zm_test.expect_equal(zm_test.seller_status(zm_test.u(2)), 'none', 'closed
 select zm_test.expect_equal(zm_test.status_of(zm_test.u(2)), 'closed', 'closed: the application is closed');
 select zm_test.expect_equal(public.seller_can_publish()::text, 'false', 'closed: seller permissions are gone');
 select zm_test.expect_error($q$insert into public.listings (category_id, location_id, title, description, price_zmw, condition)
-   select c.id, l.id, 'After closing', 'x', 10, 'new' from public.categories c, public.locations l limit 1$q$, 'a closed seller cannot create listings');
+   select c.id, l.id, 'After closing', 'x', 10, 'new' from (select id from public.categories where slug = 'electronics' order by id limit 1) c, (select id from public.locations where area = 'Kabulonga' order by id limit 1) l limit 1$q$, 'a closed seller cannot create listings');
 -- the seller dashboard screen is hidden by the app (see sellerAccess tests); in the database, a closed seller cannot put an item back on sale
 select zm_test.expect_equal(zm_test.try_revive('Anna phone one')::text, '0', 'a closed seller cannot put a removed listing back on sale');
 select zm_test.expect_equal(zm_test.listing_status('Anna phone one'), 'removed', 'the removed listing stays removed');
