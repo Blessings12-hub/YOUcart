@@ -51,7 +51,8 @@ update public.profiles set seller_status = 'active' where id = :'SELLER';
 
 insert into public.listings (seller_id, category_id, location_id, title, description, price_zmw, condition, status, moderation_status)
   select :'SELLER', c.id, l.id, t.title, 'A good item in working order for sale', 1000, 'used_good', 'draft', 'approved'
-    from public.categories c, public.locations l, (values ('Chat sale'), ('No chat sale'), ('Order sale'), ('Chat sale two')) t(title) limit 4;
+    from (select id from public.categories order by id limit 1) c, (select id from public.locations order by id limit 1) l,
+         (values ('Chat sale'), ('No chat sale'), ('Order sale'), ('Chat sale two')) t(title);
 insert into public.listing_images (listing_id, storage_path, position) select id, 'd1/' || id || '/0.jpg', 0 from public.listings;
 update public.listings set status = 'active';
 insert into public.conversations (listing_id, buyer_id, seller_id)

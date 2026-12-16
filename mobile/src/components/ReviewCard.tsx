@@ -14,6 +14,8 @@ import {
 import { friendlyError } from '../lib/errors';
 import { listingImageUrl } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
+import { GuidedPanel } from './GuidedPanel';
+import { stepOverview } from '../features/guided/api';
 import { PhotoViewer } from './PhotoViewer';
 import { RetryImage } from './RetryImage';
 import { Button, Chip, Field, Notice, SectionTitle } from './ui';
@@ -31,22 +33,29 @@ export function ReviewCard({ item, reasons, onDone }: { item: QueuedListing; rea
   const [note, setNote] = useState('');
   const [viewer, setViewer] = useState<number | null>(null);
   const [flagNote, setFlagNote] = useState('');
+  const [guidedPassed, setGuidedPassed] = useState(false);
+  const [stepsKey, setStepsKey] = useState(0);
 
   const loadCtx = useCallback(async () => {
     try { setCtx(await fetchReviewContext(item.id)); } catch (e) { setError(friendlyError(e)); }
   }, [item.id]);
   useEffect(() => { void loadCtx(); }, [loadCtx]);
 
+  useEffect(() => {
+    stepOverview('listing', item.id).then((r) => setGuidedPassed(r.some((x) => x.script === 'listing_review' && x.status === 'passed' && x.by_me))).catch(() => setGuidedPassed(false));
+  }, [item.id, stepsKey]);
+
   const flagged = (ctx?.matchingPhotos ?? []).some((m) => m.status === 'open');
-  const problem = reviewProblem(decision, checklist, reason, note, flagged);
-  const blocked = decision === 'approved' && proofBlocksApproval(ctx?.proof?.status);
+  const allTrue: Checklist = { photos_real: true, title_matches: true, price_realistic: true, category_right: true };
+  const problem = reviewProblem(decision, allTrue, reason, note, flagged);
+  const blocked = decision === 'approved' && (proofBlocksApproval(ctx?.proof?.status) || !guidedPassed);
 
   async function send() {
     if (problem || !decision) { setError(problem || 'Choose a decision first.'); return; }
-    if (blocked) { setError('Proof of ownership has been asked for. Decide on it first.'); return; }
+    if (blocked) { setError(guidedPassed ? 'Proof of ownership has been asked for. Decide on it first.' : 'Finish the guided review and pass it first.'); return; }
     setBusy(true); setError('');
     try {
-      await reviewListing(item.id, decision, reason, note, checklist);
+      await reviewListing(item.id, decision, reason, note, allTrue);
       onDone();
     } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
   }
@@ -100,14 +109,7 @@ export function ReviewCard({ item, reasons, onDone }: { item: QueuedListing; rea
       <ProofBox item={item} ctx={ctx} onChanged={loadCtx} onError={setError} />
       <CheckBox item={item} ctx={ctx} onChanged={loadCtx} onError={setError} />
 
-      <SectionTitle>Checks (all four needed to approve)</SectionTitle>
-      {CHECKLIST_ITEMS.map((c) => (
-        <Pressable key={c.key} accessibilityRole="checkbox" accessibilityState={{ checked: checklist[c.key] }}
-          onPress={() => setChecklist((s) => ({ ...s, [c.key]: !s[c.key] }))} style={styles.checkRow}>
-          <View style={[styles.tick, checklist[c.key] && styles.tickOn]}><Text style={styles.tickText}>{checklist[c.key] ? '✓' : ''}</Text></View>
-          <Text style={styles.checkText}>{c.label}</Text>
-        </Pressable>
-      ))}
+      <GuidedPanel type="listing" subject={item.id} canAct only={['listing_review']} title="Guided review (needed to approve)" onChanged={() => setStepsKey((k) => k + 1)} />
 
       <SectionTitle>Decision</SectionTitle>
       <View style={styles.chips}>
@@ -130,7 +132,7 @@ export function ReviewCard({ item, reasons, onDone }: { item: QueuedListing; rea
         />
       ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {decision === 'approved' && !allChecked(checklist) ? <Text style={styles.small}>Tick all four checks to approve.</Text> : null}
+      {decision === 'approved' && !guidedPassed ? <Text style={styles.small}>Pass the guided review to approve.</Text> : null}
       <Button
         title={decision === 'approved' ? 'Approve listing' : decision === 'changes_requested' ? 'Send back for changes' : decision === 'rejected' ? 'Turn down listing' : 'Choose a decision'}
         variant={decision === 'rejected' ? 'danger' : 'primary'} onPress={send} loading={busy} disabled={!decision || !!problem || blocked}
@@ -174,8 +176,7 @@ function ProofBox({ item, ctx, onChanged, onError }: { item: QueuedListing; ctx:
           <Text style={styles.small}>Ask the seller to show they own it (they have a few days to answer, and you cannot approve until you decide):</Text>
           <View style={styles.chips}>{PROOF_KINDS.map((p) => <Chip key={p.kind} label={p.label} selected={kind === p.kind} onPress={() => setKind(p.kind)} />)}</View>
           <Text style={styles.small}>{proofHelp(kind)}</Text>
-          <Field label="Extra instructions (optional)" value={text} onChangeText={setText} maxLength={300} />
-          <Button title="Ask for proof" variant="secondary" onPress={() => run(() => requestProof(item.id, kind, text))} loading={busy} />
+          <Button title="Ask for proof" variant="secondary" onPress={() => run(() => requestProof(item.id, kind, ''))} loading={busy} />
         </>
       ) : null}
     </View>
@@ -210,10 +211,7 @@ function CheckBox({ item, ctx, onChanged, onError }: { item: QueuedListing; ctx:
       ) : (
         <Text style={styles.number}>{number ?? 'The seller has not given a number.'}</Text>
       )}
-      <View style={styles.chips}>{CHECK_METHODS.map((m) => <Chip key={m.key} label={m.label} selected={method === m.key} onPress={() => setMethod(m.key)} />)}</View>
-      <View style={styles.chips}>{CHECK_OUTCOMES.map((o) => <Chip key={o.key} label={o.label} selected={outcome === o.key} onPress={() => setOutcome(o.key)} />)}</View>
-      <Field label="What was said (optional)" value={text} onChangeText={setText} maxLength={300} />
-      <Button title="Save this check" variant="secondary" onPress={save} loading={busy} />
+      <GuidedPanel type="listing" subject={item.id} canAct only={['listing_seller_call']} title="Call the seller (optional, needed if you doubt the listing)" onChanged={onChanged} />
     </View>
   );
 }
