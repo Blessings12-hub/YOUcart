@@ -5,6 +5,8 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from '
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../../src/components/ui';
 import { ChecklistPanel, ContactPanel } from '../../../src/components/VerificationPanels';
+import { GuidedPanel } from '../../../src/components/GuidedPanel';
+import { RequestPicker } from '../../../src/components/RequestPicker';
 import { SELLER_REQUIRED_CHECKS } from '../../../src/domain/verificationChecks';
 import { DocumentReviewCard } from '../../../src/components/DocumentReviewCard';
 import * as api from '../../../src/features/seller-onboarding/api';
@@ -85,32 +87,21 @@ export default function SellerApplicationReview() {
       ))}
       {a.assigned_to === userId && docs.length > 0 ? <Field label="Note (needed to reject a document)" value={text} onChangeText={setText} /> : null}
 
-      <ContactPanel type="seller_application" id={id} canAct={a.assigned_to === userId && status === 'under_review'} />
-      <ChecklistPanel type="seller_application" id={id} required={SELLER_REQUIRED_CHECKS} canAct={a.assigned_to === userId && status === 'under_review'} />
+      <GuidedPanel type="seller_application" subject={id} canAct={a.assigned_to === userId && status === 'under_review'} onChanged={load} />
+      <ContactPanel type="seller_application" id={id} canAct={false} />
+      <ChecklistPanel type="seller_application" id={id} required={SELLER_REQUIRED_CHECKS} canAct={false} />
 
       {(d.interviews ?? []).length > 0 ? (<><SectionTitle>Interviews</SectionTitle>{(d.interviews as any[]).map((i) => <Text key={i.id} style={styles.text}>{i.channel} · {i.outcome} · {(i.answers ?? []).length} answers recorded</Text>)}</>) : null}
 
       <SectionTitle>Actions</SectionTitle>
       <View style={styles.chips}>
-        {actions.map((x) => x === 'claim'
+        {actions.filter((x) => x !== 'interview').map((x) => x === 'claim'
           ? <Button key={x} title="Claim this application" disabled={busy} onPress={() => run(() => api.claim(id), 'Claimed.')} />
           : <Chip key={x} label={x.replace('_', ' ')} selected={mode === x} onPress={() => setMode(x)} />)}
       </View>
       {actions.length === 0 ? <Text style={styles.text}>No action available to you right now.</Text> : null}
 
-      {mode === 'request_info' ? (<>
-        <Field label="What do you need from the applicant?" value={text} onChangeText={setText} multiline />
-        <View style={styles.chips}>{['sourcing_evidence', 'product_evidence', 'proof_of_address', 'other'].map((k) => (
-          <Chip key={k} label={DOC_LABEL[k] ?? k} selected={kinds.includes(k)} onPress={() => setKinds(kinds.includes(k) ? kinds.filter((z) => z !== k) : [...kinds, k])} />))}</View>
-        <Button title="Send request" disabled={busy} onPress={() => run(() => api.requestInfo(id, text, kinds), 'Request sent.')} />
-      </>) : null}
-      {mode === 'interview' ? (<>
-        <View style={styles.chips}>{['phone', 'video'].map((c) => <Chip key={c} label={c} selected={channel === c} onPress={() => setChannel(c)} />)}
-          {['passed', 'failed', 'inconclusive'].map((o) => <Chip key={o} label={o} selected={outcome === o} onPress={() => setOutcome(o)} />)}</View>
-        <Field label="Questions and answers, one per line: question | answer" value={qa} onChangeText={setQa} multiline />
-        <Field label="Notes" value={text} onChangeText={setText} multiline />
-        <Button title="Record interview" disabled={busy} onPress={() => run(() => api.recordInterview(id, channel, outcome, parseQa(), text), 'Interview recorded.')} />
-      </>) : null}
+      {mode === 'request_info' ? <RequestPicker type="seller_application" busy={busy} onSend={(m, k) => run(() => api.requestInfo(id, m, k), 'Request sent.')} /> : null}
       {mode === 'escalate' ? (<><Field label="Why is this being escalated?" value={text} onChangeText={setText} multiline /><Button title="Escalate" disabled={busy} onPress={() => run(() => api.escalate(id, text), 'Escalated.')} /></>) : null}
       {mode === 'approve' || mode === 'reject' ? (<><Field label={mode === 'approve' ? 'Reason for approving' : 'Reason (the applicant will read this)'} value={text} onChangeText={setText} multiline />
         <Button title={mode === 'approve' ? 'Approve' : 'Reject'} variant={mode === 'reject' ? 'danger' : 'primary'} disabled={busy} onPress={() => run(() => api.decide(id, mode === 'approve' ? 'approve' : 'reject', text), mode === 'approve' ? 'Approved.' : 'Rejected.')} /></>) : null}

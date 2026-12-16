@@ -37,6 +37,8 @@ psql_run "$test_url" -c "update public.platform_settings set value = '0' where k
 
 # Older tests post in towns outside Lusaka; province_switches.sql closes them again and tests the switches.
 psql_run "$test_url" -c "update public.platform_settings set value = '1' where key like 'region.%'"
+# Older tests record calls and checks directly; guided_verification.sql turns the guided rule back on and tests it.
+psql_run "$test_url" -c "update public.platform_settings set value = '0' where key = 'verification.require_scripts'"
 
 for file in "$root"/tests/*.sql; do
   echo "test: $(basename "$file")"
