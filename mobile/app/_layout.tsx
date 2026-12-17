@@ -17,6 +17,7 @@ import { fetchMyRoles } from '../src/features/admin/api';
 import { fetchLegalPending } from '../src/features/legal/api';
 import { routeForNotification } from '../src/domain/notifications';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
+import { askForPushOnFirstOpen } from '../src/features/notifications/firstOpen';
 import { EnvironmentGuard } from '../src/components/EnvironmentGuard';
 import { HeaderBack } from '../src/components/HeaderBack';
 import { speedMark } from '../src/lib/speedLog';
@@ -109,6 +110,14 @@ function AuthGate() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, routeKey]);
+
+  // First time on this phone: ask for permission to send notifications, once, after the welcome screens and the terms.
+  const inTabs = segments[0] === '(tabs)';
+  const pushReady = !!userId && !loading && welcomeChecked && legalPending === false && inTabs && (welcomeSeen === true || welcomeSeenNow(userId));
+  useEffect(() => {
+    if (!pushReady || !userId) return;
+    return askForPushOnFirstOpen(userId);
+  }, [pushReady, userId]);
 
   // Someone without a staff role who opens an /admin address is sent home. (The database refuses their requests anyway.)
   const staffArea = isStaffRoute(segments);
