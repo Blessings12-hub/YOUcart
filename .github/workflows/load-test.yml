@@ -8,8 +8,14 @@ on:
         description: 'Most people using the app at the same moment'
         default: '100'
       scenarios:
-        description: 'What to run (browse is the only one that needs no test accounts)'
+        description: 'What to run: browse, signin, upload (comma separated). signin and upload use the throwaway loadtest accounts on TEST.'
         default: 'browse'
+      signin_rate:
+        description: 'Sign-ins per second at the top of the sign-in test'
+        default: '20'
+      upload_vus:
+        description: 'People uploading photos at once'
+        default: '10'
 
 permissions:
   contents: read
@@ -17,7 +23,7 @@ permissions:
 jobs:
   k6:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: grafana/setup-k6-action@v1
@@ -25,10 +31,14 @@ jobs:
         env:
           # The TEST project's public (publishable) key. It is shipped inside the app, so it is not a secret.
           ANON_KEY: sb_publishable_y9o8Kx53G9Fjo3lO5n1sHQ_-NaddnXT
+          # Password of the 100 throwaway accounts (loadtest1..100@example.com) that exist only on the TEST project.
+          LOADTEST_PASSWORD: LoadTest-Throwaway-2026
         run: |
           k6 run \
             -e SUPABASE_URL=https://dknmyaemcbrkhxvxcpgb.supabase.co \
             -e ANON_KEY="$ANON_KEY" \
             -e PEAK="${{ inputs.peak }}" \
             -e SCENARIOS="${{ inputs.scenarios }}" \
+            -e LOADTEST_USERS=100 -e LOADTEST_PASSWORD="$LOADTEST_PASSWORD" \
+            -e SIGNIN_RATE="${{ inputs.signin_rate }}" -e UPLOAD_VUS="${{ inputs.upload_vus }}" \
             load/k6/youcart-test.js
