@@ -18,7 +18,13 @@ if (!BASE || !KEY) throw new Error('Set SUPABASE_URL and ANON_KEY (the TEST proj
 if (BASE.includes(LIVE_REF)) throw new Error('That is the LIVE project. This test is for TEST only.');
 
 const PEAK = Number(__ENV.PEAK || 100);
-const users = __ENV.USERS_FILE ? new SharedArray('users', () => JSON.parse(open(__ENV.USERS_FILE))) : [];
+// Either a file of accounts, or LOADTEST_PASSWORD + LOADTEST_USERS to use loadtest1..N@example.com (throwaway TEST accounts).
+const N_USERS = Number(__ENV.LOADTEST_USERS || 0);
+const users = __ENV.USERS_FILE
+  ? new SharedArray('users', () => JSON.parse(open(__ENV.USERS_FILE)))
+  : N_USERS > 0 && __ENV.LOADTEST_PASSWORD
+    ? Array.from({ length: N_USERS }, (_, i) => ({ email: `loadtest${i + 1}@example.com`, password: __ENV.LOADTEST_PASSWORD }))
+    : [];
 const wanted = (__ENV.SCENARIOS || ('browse' + (users.length ? ',signin,upload' : ''))).split(',');
 
 const refused = new Counter('refused_by_rate_limit');
@@ -29,10 +35,10 @@ const rpc = (name, body, headers = H) => http.post(`${BASE}/rest/v1/rpc/${name}`
 
 const all = {
   browse: { executor: 'ramping-vus', exec: 'browse', startVUs: 1, stages: [
-    { duration: '1m', target: Math.round(PEAK / 4) }, { duration: '2m', target: PEAK }, { duration: '2m', target: PEAK }, { duration: '30s', target: 0 } ] },
-  signin: { executor: 'ramping-arrival-rate', exec: 'signin', startRate: 1, timeUnit: '1s', preAllocatedVUs: 50, maxVUs: 200, stages: [
-    { duration: '1m', target: 5 }, { duration: '1m', target: 20 }, { duration: '30s', target: 0 } ] },
-  upload: { executor: 'constant-vus', exec: 'upload', vus: 10, duration: '2m' },
+    { duration: '1m', target: Math.round(PEAK / 4) }, { duration: '2m', target: PEAK }, { duration: '3m', target: PEAK }, { duration: '30s', target: 0 } ] },
+  signin: { executor: 'ramping-arrival-rate', exec: 'signin', startRate: 1, timeUnit: '1s', preAllocatedVUs: 50, maxVUs: 300, stages: [
+    { duration: '30s', target: 5 }, { duration: '1m', target: Number(__ENV.SIGNIN_RATE || 20) }, { duration: '30s', target: 0 } ] },
+  upload: { executor: 'constant-vus', exec: 'upload', vus: Number(__ENV.UPLOAD_VUS || 10), duration: '2m' },
 };
 export const options = {
   scenarios: Object.fromEntries(Object.entries(all).filter(([k]) => wanted.includes(k))),
@@ -41,6 +47,7 @@ export const options = {
     'http_req_duration{name:search_listings}': ['p(95)<1500'],
     'http_req_duration{name:open_listing}': ['p(95)<1000'],
     'http_req_duration{name:signin}': ['p(95)<2500'],
+    'http_req_duration{name:upload_photo}': ['p(95)<5000'],
   },
 };
 
@@ -84,14 +91,20 @@ export function signin() {
   check(n, { 'notifications load': (x) => x.status === 200 });
 }
 
-// Photo uploads. The storage rules only accept <your user id>/<a listing of yours>/<n>.jpg, so give each test user a draft
-// listing and put its id in "listing_id" in users.json. Refusals are counted, not hidden.
+// Photo uploads. The storage rules only accept <your user id>/<a listing of yours>/<n>.jpg, so each test user needs a draft
+// listing (the script finds it). Refusals are counted, not hidden.
 const PHOTO = new Uint8Array(180 * 1024).map((_, i) => (i * 31) % 251).buffer;
 export function upload() {
   const u = pick(users);
   const s = login(u);
-  if (!s || !u.listing_id) return;
-  const path = `${s.user.id}/${u.listing_id}/${Math.floor(Math.random() * 1e9)}.jpg`;
+  if (!s) return;
+  let listingId = u.listing_id;
+  if (!listingId) {
+    const mine = http.get(`${BASE}/rest/v1/listings?select=id&status=eq.draft&seller_id=eq.${s.user.id}&limit=1`,
+      { headers: { ...H, Authorization: `Bearer ${s.access_token}` }, tags: { name: 'my_draft' } });
+    try { listingId = (mine.json() || [])[0].id; } catch (e) { return; }
+  }
+  const path = `${s.user.id}/${listingId}/${Math.floor(Math.random() * 1e9)}.jpg`;
   const r = http.post(`${BASE}/storage/v1/object/listing-images/${path}`, PHOTO, {
     headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'image/jpeg' }, tags: { name: 'upload_photo' } });
   check(r, { 'photo accepted': (x) => x.status === 200 });
