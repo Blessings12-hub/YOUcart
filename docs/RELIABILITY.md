@@ -70,3 +70,6 @@ Done on a copy of the database on a small 2-CPU machine, so the numbers are only
 - **How to send one:** in the Expo site, open the project, Workflows, and run "Send an update to the TEST Android app" (channel `preview`) or "...LIVE Android app" (channel `production`). Try TEST first.
 - **Not tested on a real phone.** I could not install the app from here, and the Android crash on an older build is still not explained. Install the new build on TEST, open it twice, then send a small test update and confirm it arrives before relying on this.
 - The website is not affected: it already updates on every merge.
+
+## More load numbers (18 Dec 2026)
+See `docs/LOAD_TEST_K6.md` for the new database timings (new accounts, notifications, opening a listing) and for the k6 test you can run on the TEST site from GitHub.

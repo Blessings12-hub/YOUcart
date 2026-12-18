@@ -28,3 +28,4 @@ yarn-debug.log*
 # Operating system
 .DS_Store
 Thumbs.db
+load/k6/users.json
