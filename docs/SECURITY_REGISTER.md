@@ -85,7 +85,16 @@ Status: **Fixed in branch** (needs review, merge and in some cases a deploy) · 
 | S-40 | Medium | Nothing checked new code for secrets, vulnerable packages or common code mistakes before it was merged. | `.github/workflows` | Added `security.yml` (secret check script `scripts/check_secrets.sh`, package audit, CodeQL code scan) on every pull request, on main and weekly. The secret check was proven by planting a fake token (it failed) and passes on the real tree. CodeQL needs GitHub code scanning, which is free for public repositories; if the repository goes private it may need a paid GitHub plan (I am not certain). Make "Secret check" a required check once branch protection is on (S-01). | **Fixed** (after merge) |
 | S-41 | Medium | Vercel environment variables (names only; I did not read secret values). The LIVE (production) site holds powerful database keys that the website does not need: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTGRES_URL` and related, added by the Supabase integration in Vercel. The site is a static Expo web build that only reads `EXPO_PUBLIC_` variables, so I believe these are not sent to browsers, but anyone with access to the Vercel project, or a future server feature, could reach full database power. I am not certain which Supabase project that integration points at. Good practice found: TEST (preview) and LIVE use separate URLs, public keys and `EXPO_PUBLIC_APP_ENV`; the VAPID and Turnstile values are public keys with the private halves kept in Supabase. | Vercel project env list | Owner: Vercel project → Settings → Integrations/Environment Variables: remove the Supabase integration's secret variables from production (the site works without them), then, if unsure they were ever exposed, rotate the service key in Supabase. | **Open** (owner) |
 
-## Not yet reviewed (round 9 and beyond)
+## Round 9: Phases 9 to 12 (privacy, legal, testing, wrap-up)
+
+| ID | Sev. | Finding | Evidence | Proposed fix | Status |
+|---|---|---|---|---|---|
+| S-42 | High | No written breach procedure or register; the law (as I understand it) expects notice to the Commissioner within 24 hours. | `docs/ZAMBIA_LAW_CHECK.md` | Draft runbook added: `docs/BREACH_RESPONSE.md`. In-app register and countdown not built. | **Draft only** (lawyer, owner go-ahead) |
+| S-43 | Medium | No "download my data" and no sign-up age check. | app review | Offered; needs a LIVE migration and app change. | **Open** (go-ahead) |
+| S-44 | Info | Phase 11: SAST (CodeQL), secret scan and package audit now run in CI. Not done: DAST, penetration test (needs a qualified human and your written permission), backup restore drill, full ASVS 5.0 walk-through. | `security.yml` | Schedule these before launch. | **Open** |
+| S-45 | Info | Phase 12: overall assessment written in `docs/PRODUCTION_READINESS.md`. | doc | | **Done** |
+
+## Not yet reviewed (round 10 and beyond)
 
 Honest list of what this round did **not** do:
 - Phase 1 (rest): the bodies of the 29 self-service functions were not read one by one; order, message and address isolation is covered by the existing tests (`orders.sql`, `rls_policies.sql`, `business_hub.sql`, `notifications.sql` and others) plus the new notification and profile checks, not by a fresh full audit; migrations were tested on a fresh local database, and checked against LIVE only through read-only queries.
