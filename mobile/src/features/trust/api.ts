@@ -36,7 +36,7 @@ export async function uploadPrivate(bucket: PrivateBucket, userId: string, folde
 
 // Private files are only ever shown through a link that stops working after a few minutes.
 export async function signedUrl(bucket: PrivateBucket, path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 120);
   if (error) throw error;
   return data.signedUrl;
 }

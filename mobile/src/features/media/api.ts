@@ -53,7 +53,7 @@ export async function listAssets(status: 'active' | 'archived'): Promise<Asset[]
 }
 
 export async function assetUrl(path: string): Promise<string | null> {
-  const { data, error } = await supabase.storage.from('media-library').createSignedUrl(path, 300);
+  const { data, error } = await supabase.storage.from('media-library').createSignedUrl(path, 120);
   if (error) {
     console.warn('[media] preview link failed', error);
     return null;

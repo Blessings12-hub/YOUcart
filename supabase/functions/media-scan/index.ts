@@ -20,38 +20,16 @@
 // NOTE: written to the Supabase Edge Function pattern but NOT run in the build environment (no Deno/Supabase there).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-const json = (body: unknown, status = 200) =>
+import { corsHeaders } from './cors.ts';
+import { verdict } from './logic.ts';
+
+const makeJson = (cors: Record<string, string>) => (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(...b.slice(from, to));
-
-// Returns 'clean' or a short reason the file is refused.
-function verdict(mime: string, head: Uint8Array): 'clean' | string {
-  switch (mime) {
-    case 'image/jpeg':
-      return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff ? 'clean' : 'not a real JPEG';
-    case 'image/png':
-      return ascii(head, 1, 4) === 'PNG' && head[0] === 0x89 ? 'clean' : 'not a real PNG';
-    case 'image/webp':
-      return ascii(head, 0, 4) === 'RIFF' && ascii(head, 8, 12) === 'WEBP' ? 'clean' : 'not a real WebP';
-    case 'video/mp4':
-    case 'video/quicktime':
-      return ['ftyp', 'moov', 'mdat', 'free', 'wide'].includes(ascii(head, 4, 8)) ? 'clean' : 'not a real video';
-    case 'application/pdf': {
-      if (ascii(head, 0, 5) !== '%PDF-') return 'not a real PDF';
-      const text = ascii(head, 0, head.length);
-      return /\/(JavaScript|JS|Launch|OpenAction|EmbeddedFile)\b/.test(text) ? 'PDF contains scripts or embedded files' : 'clean';
-    }
-    default:
-      return 'unsupported type';
-  }
-}
-
 Deno.serve(async (req) => {
+  // Worked out per request, so two callers at the same time can never share headers.
+  const cors = corsHeaders(req.headers.get('Origin'), Deno.env.get('ALLOWED_ORIGINS'));
+  const json = makeJson(cors);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
   const auth = req.headers.get('Authorization');

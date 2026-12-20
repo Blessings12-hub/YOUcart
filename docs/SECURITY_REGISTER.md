@@ -43,12 +43,22 @@ Status: **Fixed in branch** (needs review, merge and in some cases a deploy) · 
 | S-23 | Info | Not verifiable from here: whether CAPTCHA is checked on Supabase's side, OTP and SMS rate limits, redirect URL allow-list, token lifetime, password rules, confirm-email setting. The app sends the CAPTCHA token and the SMS spend guard exists (0074), but the dashboard settings decide. | cannot read Auth config via the tools I have | Owner checks the list in `docs/SECURITY_SETTINGS.md`. | **Open** (owner) |
 | S-24 | Info | Verified in code: password change and reset end other sessions; email and phone changes use Supabase's confirm flow; account deletion exists; staff checks fail closed without the second step. | code review | None. | Checked |
 
-## Not yet reviewed (round 3 and beyond)
+## Round 4: Phase 3 (storage and uploads)
+
+| ID | Sev. | Finding | Evidence | Proposed fix | Status |
+|---|---|---|---|---|---|
+| S-25 | Medium | Support staff can read private-bucket files **directly** from storage, with no audit row, for any path that is not `<user>/seller/...` or `<user>/business/...`. On LIVE this affects the one legacy file under `identity-documents/<user>/id/`. The audited route (edge function, one-minute link, scan check) is bypassed for those. | `0024_verification_storage_lockdown.sql`; LIVE `storage.objects` | Move the old identity review onto `verification-document-url`, then close the direct read for identity and business buckets. I did not do this: it changes the older review screen. | **Open** (owner approval) |
+| S-26 | Medium | The Media Library file check crashed on any PDF (spreading up to a million bytes into one call overflowed the stack), so PDFs could never be scanned. It also allowed any website to call it. | `media-scan/index.ts` | Chunked byte reading, check logic moved to `logic.ts` with tests (`logic.test.ts`), same origin allow-list as the other functions. | **Fixed in branch**, needs redeploy of `media-scan` |
+| S-27 | Low | The app made 5-minute links to private files. | `trust/api.ts`, `media/api.ts` | 2 minutes. | **Fixed in branch** |
+| S-28 | High | There is **no real malware scanning or quarantine**. Checks are file-header and PDF-keyword checks (and an optional VirusTotal hash lookup if you add a key). Listing photos and avatars are public and only limited by the type the uploader declares, bucket size limits, and a header check. No per-person storage quota. | functions and bucket settings | Add a real scanner, hold new files unseen until scanned, add a quota. Needs your decision on cost and where it runs. I am not certain how the storage service labels served files; I did not verify that browsers refuse to run a disguised file. | **Open** (owner approval) |
+| S-29 | Info | LIVE buckets: private ones are private with size and type limits (8 MB, JPEG/PNG/PDF); `media-library` is private (50 MB). Tests added (`storage_access.sql`): no person can upload into, read, overwrite or delete another person's files; a `../` path does not reach another person's file; guests see nothing private; support cannot read the audited folders directly; support without the second sign-in step and moderators see nothing. LIVE holds only 3 files at the moment. | LIVE queries, new test | None. | **Done** (test added) |
+
+## Not yet reviewed (round 5 and beyond)
 
 Honest list of what this round did **not** do:
 - Phase 1 (rest): the bodies of the 29 self-service functions were not read one by one; order, message and address isolation is covered by the existing tests (`orders.sql`, `rls_policies.sql`, `business_hub.sql`, `notifications.sql` and others) plus the new notification and profile checks, not by a fresh full audit; migrations were tested on a fresh local database, and checked against LIVE only through read-only queries.
 - Phase 2 (rest): OTP and CAPTCHA behaviour tested against a live Auth server, mobile deep-link handling on a phone.
-- Phase 3: real cross-account storage path tests against a running project.
+- Phase 3 (rest): tests against the real Storage service rather than the policy tables; real antivirus (S-28).
 - Phase 4: `media-scan` and `support-assistant` abuse limits in depth; the "static worker secret" redesign (for example signed, short-lived calls).
 - Phase 5: each staff role tested live.
 - Phase 6: price, commission, stock concurrency and duplicate-request tests (some exist in `supabase/tests`; I have not run new concurrency tests).
