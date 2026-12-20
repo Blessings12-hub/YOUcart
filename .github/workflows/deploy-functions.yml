@@ -1,0 +1,42 @@
+name: Deploy the server functions
+
+# Sends the functions in supabase/functions to ONE project that you pick, exactly as they are on the branch you run it from
+# (run it from main). Run it by hand: Actions, Deploy the server functions, Run workflow.
+# Each function keeps the sign-in setting it has today: send-sms, send-notifications and retention-worker check their own
+# secret or signature (no login token); the others require a signed-in caller.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which Supabase project"
+        type: choice
+        options: [test, live]
+        default: test
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy functions
+    runs-on: ubuntu-latest
+    env:
+      TEST_PROJECT_REF: dknmyaemcbrkhxvxcpgb
+      LIVE_PROJECT_REF: dbjyvwmrlijibsxtzjuz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy
+        run: |
+          if [ "${{ inputs.target }}" = "live" ]; then REF="$LIVE_PROJECT_REF"; else REF="$TEST_PROJECT_REF"; fi
+          [ -f supabase/config.toml ] || supabase init --force
+          for fn in send-sms send-notifications retention-worker; do
+            supabase functions deploy "$fn" --project-ref "$REF" --no-verify-jwt --use-api --yes
+          done
+          for fn in media-scan verification-document-url support-assistant; do
+            supabase functions deploy "$fn" --project-ref "$REF" --use-api --yes
+          done
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN1 }}
