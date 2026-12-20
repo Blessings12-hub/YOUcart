@@ -42,8 +42,9 @@ async function fetchActiveBuyingOrders(userId: string): Promise<StripOrder[]> {
 }
 
 export async function fetchHub(userId: string): Promise<{ profile: HubProfile; facts: Omit<HubFacts, 'context'>; orders: StripOrder[] }> {
-  const [p, app, listings, roles, memberships, unreadN, unreadA, payOn, mine, requests, orders] = await Promise.all([
-    supabase.from('profiles').select('display_name, bio, avatar_path, verification_level, account_state, created_at, seller_status').eq('id', userId).single(),
+  const [p0, status, app, listings, roles, memberships, unreadN, unreadA, payOn, mine, requests, orders] = await Promise.all([
+    supabase.from('profiles').select('display_name, bio, avatar_path, verification_level, created_at').eq('id', userId).single(),
+    supabase.rpc('my_profile_status').single(),
     // The seller part can fail on its own without breaking the rest of the hub.
     readSellerApplication(() => supabase.rpc('seller_application_mine')),
     fetchMyListings(userId).catch(() => []),
@@ -56,12 +57,13 @@ export async function fetchHub(userId: string): Promise<{ profile: HubProfile; f
     supabase.from('orders').select('id', { count: 'exact', head: true }).eq('seller_id', userId).is('business_id', null).eq('status', 'requested'),
     fetchActiveBuyingOrders(userId),
   ]);
-  if (p.error) throw p.error;
+  if (p0.error) throw p0.error;
+  if (status.error) throw status.error;
   // These counts are shown as zero when they fail, but the failure is logged, not hidden.
   for (const [name, res] of [['business memberships', memberships], ['my open purchases', mine], ['requests to me', requests]] as const) {
     if (res.error) console.warn(`[account hub] ${name} could not be loaded`, res.error);
   }
-  const r = p.data as { display_name: string; bio: string | null; avatar_path: string | null; verification_level: HubProfile['level']; account_state: HubProfile['state']; created_at: string; seller_status: HubFacts['sellerStatus'] };
+  const r = { ...(p0.data as { display_name: string; bio: string | null; avatar_path: string | null; verification_level: HubProfile['level']; created_at: string }), ...(status.data as { account_state: HubProfile['state']; seller_status: HubFacts['sellerStatus'] }) };
 
   const rows = (memberships.data ?? []) as unknown as { role: HubBusiness['role']; business: { id: string; name: string; slug: string; verification_status: string } | null }[];
   const businesses: HubBusiness[] = rows.flatMap((m) =>

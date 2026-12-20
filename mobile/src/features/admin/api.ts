@@ -72,12 +72,22 @@ export type QueuedListing = {
   imagePaths: string[];
 };
 
+async function sellerStates(ids: string[]): Promise<Map<string, AccountState>> {
+  const out = new Map<string, AccountState>();
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return out;
+  const { data, error } = await supabase.rpc('staff_account_states', { p_ids: unique });
+  if (error) throw error;
+  for (const r of (data ?? []) as { user_id: string; account_state: string }[]) out.set(r.user_id, r.account_state as AccountState);
+  return out;
+}
+
 export async function fetchPendingListings(): Promise<QueuedListing[]> {
   const { data, error } = await supabase
     .from('listings')
     .select(
       `id, title, price_zmw, condition, moderation_note, created_at,
-       seller:profiles!listings_seller_id_fkey!inner(id, display_name, account_state),
+       seller:profiles!listings_seller_id_fkey!inner(id, display_name),
        images:listing_images(storage_path, position)`,
     )
     .eq('moderation_status', 'pending')
@@ -93,9 +103,12 @@ export async function fetchPendingListings(): Promise<QueuedListing[]> {
     condition: ItemCondition;
     moderation_note: string | null;
     created_at: string;
-    seller: { id: string; display_name: string; account_state: AccountState };
+    seller: { id: string; display_name: string };
     images: { storage_path: string; position: number }[] | null;
   }[];
+
+  // Account state is private: staff read it through a function that checks the caller is staff.
+  const states = await sellerStates(rows.map((r) => r.seller.id));
 
   return rows.map((r) => ({
     id: r.id,
@@ -104,7 +117,7 @@ export async function fetchPendingListings(): Promise<QueuedListing[]> {
     condition: r.condition,
     sellerId: r.seller.id,
     sellerName: r.seller.display_name,
-    sellerState: r.seller.account_state,
+    sellerState: states.get(r.seller.id) ?? ('active' as AccountState),
     note: r.moderation_note,
     postedAt: r.created_at,
     imagePaths: [...(r.images ?? [])].sort((a, b) => a.position - b.position).map((i) => i.storage_path),
@@ -224,11 +237,13 @@ export type AccountSummary = { id: string; name: string; state: AccountState };
 export async function fetchAccount(userId: string): Promise<AccountSummary | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, account_state')
+    .select('id, display_name')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id, name: data.display_name, state: data.account_state as AccountState } : null;
+  if (!data) return null;
+  const states = await sellerStates([userId]);
+  return { id: data.id, name: data.display_name, state: states.get(userId) ?? ('active' as AccountState) };
 }
 
 export async function changeAccountState(userId: string, state: AccountState, reason: string) {
