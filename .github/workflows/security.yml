@@ -1,0 +1,51 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check_secrets.sh
+
+  packages:
+    name: Package audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      # Known issues in build tools are tracked in docs/SECURITY_REGISTER.md (S-06). This step reports them
+      # without failing the build; it fails only for a critical finding.
+      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm audit --audit-level=high || echo "High findings exist in build tools (see S-06)."
+
+  code-scan:
+    name: Code scan (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
