@@ -23,10 +23,18 @@ Status: **Fixed in branch** (needs review, merge and in some cases a deploy) · 
 | S-13 | Info | `.env` was committed in November (an example file with only the public anon key, since removed). `eas.json` contains the Supabase **anon** keys of LIVE and TEST (public by design, role checked as `anon`). No service-role key, `sb_secret_`, GitHub token or private key found in the current files or in history, by pattern search only. | grep of tree and history | Pattern search can miss things. Turn on GitHub secret scanning (S-01). | Checked |
 | S-14 | Info | `google-services.json` holds a Firebase `current_key`. Firebase client keys are normally public but should be restricted to the app in Google Cloud. | file | Restrict the key to the Android app ID and the Firebase services in use. | **Open** (owner) |
 
-## Not yet reviewed (round 2 and beyond)
+## Round 2: Phase 1 (database and backend)
+
+| ID | Sev. | Finding | Evidence | Proposed fix | Status |
+|---|---|---|---|---|---|
+| S-15 | Medium | Any signed-in person can read **every** profile row (`profiles_read` is `true`) and every business row (`businesses_read` is `true`), including columns beyond what the public views show: profiles `account_state`, `seller_status`, `verification_level`, `deleted_at`, `terms_accepted_at`; businesses `owner_id`, `verification_status`, `publish_state`, so unpublished businesses and who owns them are visible. Only `profiles.always_review` is hidden. I did not read the app to see which screens need these columns, so I did not change it. | LIVE: `pg_policies`, `has_column_privilege` | Replace the direct table reads with the existing public views or limit columns, after checking every screen that reads these tables. Needs tests. | **Open** (needs your approval: touches many screens) |
+| S-16 | Info | Probe test: a signed-in person with no role, no business and no orders called all signed-in-callable `SECURITY DEFINER` functions with made-up arguments. Every staff, finance, trust, verification and business function **refused**. Only 29 answered, and by name and returned data all are own-account, public-setting or self-service functions (cart, notification settings, own fees, own application draft, and so on). I did not read all 29 bodies. | `supabase/tests/no_role_function_probe.sql`, run on a local database built from every migration | The test now runs in CI and fails if a new function answers a role-less person, or if the list of functions a signed-out visitor may run grows. Checked by adding a leaky function: the test caught it. | **Done** (test added) |
+| S-17 | Info | Direct table writes: signed-in users hold write rights only on `categories`, `locations`, `platform_settings`, `prohibited_terms` (all restricted by policy to moderator or tech admin) and delete rights on their own favourites, blocks, alerts, saved searches, draft listings and listing images. `listings` has insert/update policies but **no** insert/update grant, so price and status cannot be changed directly; changes go through functions. | LIVE grants and policies | None. | Checked |
+
+## Not yet reviewed (round 3 and beyond)
 
 Honest list of what this round did **not** do:
-- Phase 1: a table-by-table check that one customer or seller cannot read another's rows; policy review of all 597 definer functions' internal checks. (Existing test suite covers a lot, but I have not re-audited it.)
+- Phase 1 (rest): real-record tests that customer A cannot read customer B's orders, messages and addresses, and that business members cannot touch another business; the bodies of the 29 self-service functions; a run against the live schema (done only against a local copy); checking the migrations against the LIVE schema.
 - Phase 2: OTP and CAPTCHA behaviour tested live, mandatory MFA for staff, account enumeration, deep links and redirects.
 - Phase 3: real cross-account storage path tests against a running project.
 - Phase 4: `media-scan` and `support-assistant` abuse limits in depth; the "static worker secret" redesign (for example signed, short-lived calls).
