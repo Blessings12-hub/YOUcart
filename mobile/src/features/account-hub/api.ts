@@ -129,6 +129,8 @@ export async function changeAvatar(userId: string): Promise<string | null> {
 export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw error;
+  // A new password must end every other sign-in, in case the old password or a stolen session is in someone else's hands.
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined);
 }
 export async function resendConfirmation(email: string, captchaToken?: string) {
   const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken, emailRedirectTo: authRedirectUrl('/') } });

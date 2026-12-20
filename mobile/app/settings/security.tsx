@@ -84,7 +84,7 @@ export default function Security() {
         onPress={() => {
           const problem = passwordProblem(next, again);
           if (problem) { setError(problem); setDone(''); return; }
-          void run('password', async () => { await changePassword(next); setNext(''); setAgain(''); }, 'Your password was changed.');
+          void run('password', async () => { await changePassword(next); setNext(''); setAgain(''); }, 'Your password was changed. Your other devices were signed out.');
         }}
       />
       <Button title="Email me a reset link instead" variant="secondary" loading={busy === 'reset'} onPress={() => run('reset', () => sendResetEmail(email, captcha.options?.captchaToken), 'We sent a reset link to your email.')} />
