@@ -12,9 +12,11 @@
 // Call it daily with the header  x-worker-secret: <WORKER_SECRET>  (the GitHub workflow "Run retention jobs" does this).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { secretMatches } from './secret.ts';
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get('WORKER_SECRET');
-  if (!secret || req.headers.get('x-worker-secret') !== secret) {
+  if (!secret || !secretMatches(req.headers.get('x-worker-secret'), [secret])) {
     return new Response('Not allowed', { status: 401 });
   }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {

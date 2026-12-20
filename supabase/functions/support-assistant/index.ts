@@ -21,11 +21,9 @@
 //          SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-const json = (body: unknown, status = 200) =>
+import { corsHeaders } from './cors.ts';
+
+const makeJson = (cors: Record<string, string>) => (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 const MAX_TURNS = 12;
@@ -71,6 +69,9 @@ function stripNumbers(text: string): string {
 }
 
 Deno.serve(async (req) => {
+  // Worked out per request, so two callers at the same time can never share headers.
+  const cors = corsHeaders(req.headers.get('Origin'), Deno.env.get('ALLOWED_ORIGINS'));
+  const json = makeJson(cors);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 

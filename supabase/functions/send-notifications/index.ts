@@ -13,6 +13,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6.9.16';
 import webpush from 'npm:web-push@3.6.7';
+import { secretMatches } from './secret.ts';
 import { buildEmail, gmailSettings, smtpErrorIsFinal, isWebPushToken, webPushStatusIsGone } from './logic.ts';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
   // Two locks are accepted: WORKER_SECRET (any outside scheduler) and NOTIFY_SECRET (the database's own once-a-minute timer).
   const given = req.headers.get('x-worker-secret');
   const allowed = [Deno.env.get('WORKER_SECRET'), Deno.env.get('NOTIFY_SECRET')].filter((s): s is string => !!s);
-  if (!given || !allowed.includes(given)) {
+  if (!secretMatches(given, allowed)) {
     return new Response('Not allowed', { status: 401 });
   }
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
