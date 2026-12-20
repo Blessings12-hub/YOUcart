@@ -58,7 +58,7 @@ export default function PhoneAccount() {
       const wrongLogin = mode === 'in' && /invalid login|credentials/i.test(result.error.message);
       const taken = mode === 'up' && /already|registered|exists/i.test(result.error.message);
       return setError(wrongLogin ? 'That number and password do not match.'
-        : taken ? 'This number already has an account. Sign in instead.' : friendlyError(result.error));
+        : taken ? 'We could not create an account with this number. If it is yours, try signing in or resetting your password.' : friendlyError(result.error));
     }
     // On success the app notices the new session by itself and moves on. If creating the account gave no session, the
     // phone sign-in setting in Supabase is not finished yet.
