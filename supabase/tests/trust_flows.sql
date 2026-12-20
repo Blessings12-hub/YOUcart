@@ -184,12 +184,12 @@ select zm_test.expect_equal(
   (select verification_status::text from public.businesses where slug = 'seller-test-traders'),
   'pending', 'business status after submitting registration details');
 
+select id as sellerbiz from public.businesses where slug = 'seller-test-traders' \gset
 select zm_test.act_as('00000000-0000-0000-0000-00000000000c');
 select zm_test.expect_equal(
   (select count(*)::text from public.business_verifications), '0', 'outsider seeing business verification');
 select zm_test.expect_error(
-  $$insert into public.business_verifications (business_id, registration_number)
-    select id, '999' from public.businesses where slug = 'seller-test-traders'$$,
+  format($$insert into public.business_verifications (business_id, registration_number) values (%L, '999')$$, :'sellerbiz'),
   'outsider submitting details for someone else''s business');
 
 select zm_test.act_as('00000000-0000-0000-0000-00000000000d', 'aal2');

@@ -27,7 +27,7 @@ export function clearSellingAccess() {
 export async function refreshSellingAccess(userId: string): Promise<void> {
   try {
     const [p, m] = await Promise.all([
-      supabase.from('profiles').select('seller_status').eq('id', userId).single(),
+      supabase.rpc('my_profile_status').single(),
       supabase.from('business_members').select('business_id', { count: 'exact', head: true }).eq('user_id', userId),
     ]);
     if (p.error) throw p.error;
