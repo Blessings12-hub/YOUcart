@@ -30,3 +30,13 @@ test('labels and safe parsing', () => {
   assert.equal(num('x'), 0);
   assert.deepEqual(rows(null), []);
 });
+
+import { toSwitchRows } from './switches';
+test('the three delivery department switches are shown on the switches screen', () => {
+  const rows = toSwitchRows([
+    { key: 'delivery.department.enabled', on: false, label: 'a', needs: '' },
+    { key: 'delivery.pricing.enabled', on: false, label: 'b', needs: '' },
+    { key: 'delivery.settlement.enabled', on: false, label: 'c', needs: '' },
+  ]);
+  assert.equal(rows.length, 3);
+});
