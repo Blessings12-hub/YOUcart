@@ -72,3 +72,4 @@ Real-device testing and screenshots need your phone, and the staging run needs y
 
 ## Progress log
 - Milestone 1 (migration 0099, test `delivery_department.sql`): switches (off), delivery administrator, companies with approval, manager isolation, append-only audit log. Tested by automatic tests only; not yet run on TEST with phones.
+- Milestone 2 (migration 0100, test `delivery_drivers.sql`): driver registration with identity, licence, plate, emergency contact and documents (private bucket), approval/reject/suspend/reactivate by the company manager (delivery admin may suspend only), every look at private details audited, areas and vehicle types per company. Automatic tests only so far.
