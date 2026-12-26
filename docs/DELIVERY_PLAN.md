@@ -83,3 +83,11 @@ Real-device testing and screenshots need your phone, and the staging run needs y
 - GPS on photos is thrown away unless the owner turns on `delivery.proof.gps_allowed` (off; privacy notice must be updated first).
 - Delivery marks the order handed over; the buyer still confirms receipt as before.
 - Tested automatically only (supabase/tests/delivery_verification.sql). Not tested with phones or on the TEST project yet. Camera upload and QR scanning screens come in milestone 7.
+
+### Milestone 6: failures, incidents, ledger, settlements (migration 0104)
+- Driver can report a failed attempt (buyer unavailable, seller unavailable, wrong address, damaged, refused, other). Before collection the job goes back to the company. After collection the driver retries up to `delivery.attempts.max` (2), then the job is marked failed. Damage needs a photo. A manager or the delivery admin can send a failed job out again as a new job.
+- Buyer or seller can report a problem (not received, damaged, wrong address, other) within `delivery.dispute_window_hours` (48) of delivery. The company manager and delivery admin are told. Only the delivery admin can take earnings back (reversal).
+- `allocation_ledger` is the permanent record: seller share, commission, company pay (and a YOUcart subsidy line when YOUcart funds free delivery) are posted automatically when a job is delivered, with the rate snapshot. Rows can never be edited or deleted. A refund is a new negative row pointing at the old one, and each row can be reversed once.
+- Settlement: only rows past the problem window, with no open report, not reversed and in no settlement are ready. A row can be in only one settlement. A refund of money already paid is taken off the next settlement. Marking a settlement paid only records a reference; no money moves. Needs `delivery.settlement.enabled` (OFF).
+- Not built: a ledger for collection orders (no delivery company involved), real provider fees (`provider_fee` kind exists but nothing writes it), a refund of the buyer's money (YOUcart does not hold funds; the order dispute process is unchanged). Payment-provider split support is still unknown and must be asked of the provider in writing.
+- Tested automatically only (supabase/tests/delivery_ledger.sql).
