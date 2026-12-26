@@ -1,11 +1,14 @@
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { SectionTitle } from '../../src/components/ui';
+import { useRouter } from 'expo-router';
+
+import { Button, SectionTitle } from '../../src/components/ui';
 import { setDataSaver, useDataSaver } from '../../src/lib/dataSaver';
 import { colors, spacing } from '../../src/theme';
 
 export default function AppSettings() {
   const saver = useDataSaver();
+  const router = useRouter();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle>Mobile data</SectionTitle>
@@ -19,6 +22,11 @@ export default function AppSettings() {
         <Switch accessibilityLabel="Data saver" value={saver} onValueChange={(v) => void setDataSaver(v)} />
       </View>
       <Text style={styles.help}>This setting is kept on this phone only.</Text>
+      <SectionTitle>Delivery work</SectionTitle>
+      <Text style={styles.help}>For delivery drivers, delivery companies and YOUcart's delivery team. These only work once YOUcart has switched the delivery department on.</Text>
+      <Button title="I am a driver" variant="secondary" onPress={() => router.push('/driver')} />
+      <Button title="My delivery company" variant="secondary" onPress={() => router.push('/delivery-company')} />
+      <Button title="Delivery administration" variant="secondary" onPress={() => router.push('/delivery-admin')} />
     </ScrollView>
   );
 }
