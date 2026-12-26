@@ -31,3 +31,6 @@ Register with the Data Protection Commissioner; name a data protection officer; 
 - Dynamic scan of the running TEST site and a backup restore drill.
 - "Download my data", sign-up age confirmation and breach register in the app (need your go-ahead; they change LIVE).
 - Pinning GitHub Actions to exact versions (S-09), upgrading vulnerable build packages (S-06).
+
+## Delivery department (added with milestones 1 to 8)
+**Not production ready.** The database side is built, covered by automatic tests and present on the TEST project with every delivery switch off. Nothing from it is on LIVE. Before any switch is turned on: run it end to end on TEST with real phones, get the legal review of driver documents, decide on GPS, and ask the payment provider about split payments. The settlement switch must stay off until then. Full list in `docs/DELIVERY_FINAL_REPORT.md`.
