@@ -1,0 +1,71 @@
+# Delivery department and three-party pricing: report before building
+
+Status: plan only. Nothing is built or switched on. Every money feature stays off by default and real-money settlement stays off until your provider and lawyer approve it.
+
+## 1. What already exists (read-only check of migrations 0001/0002, 0009, 0013, 0039 to 0044, 0058, 0094)
+
+**Reusable as they are**
+- `deliveries`, `delivery_events` (timestamped status history), `delivery_locations` (GPS points, purged after 7 days), `delivery_status` list. These already carry order, buyer, seller, status, pickup and drop addresses.
+- Own delivery by the seller with a buyer PIN, 5 wrong tries then locked (0039). Partner delivery request and a partner status update function (0043), both behind switches.
+- Feature switches with an audit trail (`feature_switch_set`, `feature_flags`), all off by default (0042).
+- Fee snapshot taken when the seller confirms an order, and a ledger of what is owed (0042). Commission by category (0094).
+- Payments, payment events and refunds tables (0013) and the rule that customers pay sellers directly.
+- Notifications (`notify`), push sending function, rate limiter, audit writer, business members and roles, private storage buckets with size and type limits.
+
+**Gaps found (these need fixing, not only extending)**
+1. The delivery PIN is only 4 digits, made with `random()` (not a secure source) and stored as plain text. Needs a secure generator and a stored hash, longer PIN, plus an expiring QR token.
+2. Only one PIN exists (at drop-off). There is no collection PIN/QR at pickup, no failure reasons (buyer unavailable, wrong address, damaged), no reassignment and no delivery dispute.
+3. The delivery fee is typed by the seller at order confirmation. There is no delivery zone, rate card, vehicle rate or company allocation. The server does not calculate it.
+4. `delivery_drivers` holds one provider-supplied name per delivery. There are no delivery companies, drivers, applications, vehicles or operating areas.
+5. The ledger only records commission and buyer fees owed to YOUcart. It has no seller share, delivery company share, subsidy, provider fee or refund reversal lines, and it allows updating a status (not fully immutable).
+6. No proof-of-delivery photo storage, no driver notifications category, no company dashboard.
+7. Staff roles are a fixed list of four (`admin_role`). Adding delivery roles there would give them reach into functions that check `is_staff()`, so the delivery department needs its own account tables.
+
+## 2. Existing parts that need changes
+- `confirm_order`: stop trusting the typed delivery fee. The server will price the order.
+- `delivery_start`, `delivery_confirm_dropoff`, `delivery_view`: move to hashed PINs and the new states.
+- `order_fee_snapshot` and the ledger: extend to a full allocation snapshot.
+- Listing and checkout screens, order screen, seller and business pricing screens.
+- Switch list (`feature_keys`) and the no-role probe and write-rights tests (frozen lists must be updated on purpose).
+
+## 3. New parts
+- Tables: `delivery_companies`, `delivery_company_members` (manager), `delivery_drivers_v2` (profile, status, vehicle, areas, emergency contact), `driver_documents` (private storage), `delivery_zones`, `delivery_rates` (by zone and vehicle), `delivery_jobs` (assignment history, accept/reject), `delivery_tokens` (hashed PIN/QR, expiry, used-at), `delivery_proofs` (photos, optional GPS), `delivery_incidents`, `delivery_disputes`, `delivery_audit`, `pricing_rules` (commission %, fixed, min/max, per seller or business), `order_allocations` (snapshot) and an append-only `allocation_ledger` with reversal rows.
+- A delivery administrator account type that is not one of the four staff roles (`delivery_admins`).
+- Screens: driver app area, company manager dashboard, delivery admin area, buyer tracking, seller price calculator.
+- Functions only (no direct table writes), row-level security on every table, and tests for each item in your list.
+
+## 4. Pricing rules I will build (amounts are settings, never typed into code)
+Customer price = seller net + YOUcart commission + delivery allocation (+ any subsidy shown separately).
+Your example (K100, K10, K30, K140) will be a test case only. Collection orders carry no delivery allocation. Free delivery is a label on a price that already contains the allocation, or a subsidy line that records who pays it (seller, YOUcart, or built into the price). A promotion can never reduce the delivery company's agreed share. The server calculates everything, and the client's numbers are ignored.
+
+## 5. Security and privacy
+- Drivers see only the pickup and drop details of jobs assigned to them, and only while the job is open. No buyer phone number beyond what the delivery needs (I propose a masked contact through the app).
+- Companies are isolated from each other by row-level security and tested with two companies.
+- Identity documents in a private bucket, opened only by short-lived links for the company manager and audited. YOUcart delivery admins get access only when handling an approval or dispute.
+- Verification attempts are rate limited and logged, tokens are single use and expire. GPS is optional, only during an active job, and deleted by the existing purge.
+- This adds new personal data (drivers' IDs, licences, vehicle plates, locations). It needs updates to the privacy notice, a retention rule and a lawyer's review before launch.
+
+## 6. Payment provider dependencies (I do not know these answers)
+I do not know whether MTN, Airtel or any Zambian aggregator can split one payment three ways. Please ask your provider in writing. Until they confirm, the plan is: record allocations only; no money moves through YOUcart. If splitting is unsupported, a reconciliation and settlement process is built but kept off until your lawyer and provider approve it.
+
+## 7. Legal and operational dependencies
+Whether delivery companies need a licence or insurance, how drivers are treated in law (contractors or employees), liability for damaged goods, how the delivery allocation is taxed, driver data under the Data Protection Act, and whether YOUcart collecting delivery money triggers payment-service rules (Bank of Zambia). Each needs a Zambian lawyer or accountant.
+
+## 8. Milestones (each its own branch, pull request, tests, switch off)
+1. Delivery switches, companies, managers, delivery admin, audit log, row-level security, isolation tests.
+2. Driver registration, documents, approval, suspension, reactivation.
+3. Pricing engine, rate cards, allocations snapshot, append-only ledger, seller and business price preview. Tests for every pricing case.
+4. Delivery jobs: create, assign, accept or reject, reassign, status history, driver and buyer notifications.
+5. Secure PIN and QR for collection and delivery, expiry, single use, failed attempt log, proof photos.
+6. Failures, incidents, disputes, refund reversals, settlement eligibility, duplicate-settlement guard.
+7. Screens: driver, company dashboard, admin, buyer tracking, seller view.
+8. Staging project end-to-end run, phone testing, security register entries, production-readiness statement.
+
+## 9. What I cannot do from here
+Real-device testing and screenshots need your phone, and the staging run needs your TEST project (the GitHub workflow applies migrations there after merge). I will say clearly what was tested by automatic tests only. A feature is not called production-ready until it passed on TEST with real phones.
+
+## 10. Decisions I need from you (I will use the defaults if you say nothing)
+1. Who appoints delivery companies at first: you (delivery admin) only. *Default: yes.*
+2. Does the delivery company or the seller choose the delivery rate? *Default: YOUcart delivery admin sets zone and vehicle rates; sellers cannot change them.*
+3. Driver contact for buyers: masked in-app contact only. *Default: yes.*
+4. Collection and delivery proof: 6-digit PIN plus QR, both single use. *Default: yes.*
