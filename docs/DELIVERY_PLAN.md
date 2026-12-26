@@ -69,3 +69,6 @@ Real-device testing and screenshots need your phone, and the staging run needs y
 2. Does the delivery company or the seller choose the delivery rate? *Default: YOUcart delivery admin sets zone and vehicle rates; sellers cannot change them.*
 3. Driver contact for buyers: masked in-app contact only. *Default: yes.*
 4. Collection and delivery proof: 6-digit PIN plus QR, both single use. *Default: yes.*
+
+## Progress log
+- Milestone 1 (migration 0099, test `delivery_department.sql`): switches (off), delivery administrator, companies with approval, manager isolation, append-only audit log. Tested by automatic tests only; not yet run on TEST with phones.
