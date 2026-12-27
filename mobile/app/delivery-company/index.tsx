@@ -56,7 +56,13 @@ function DeliveryCompany() {
 
       {company ? (
         <>
-          <Card title={str(company.name)} lines={['Invite your drivers below. They give their details, then you approve them.']} />
+          <Card title={str(company.name)} lines={[
+            'How it works',
+            '1. Invite your drivers (Invite a driver, below).',
+            '2. Each driver gives their details. Approve them under Drivers.',
+            '3. Take a delivery from New jobs in your areas.',
+            '4. Assign one of your available drivers. They accept, collect with the seller\'s code and deliver with the buyer\'s code.',
+          ]} />
           <SectionTitle>Overview</SectionTitle>
           <Card title="Drivers" lines={[`${(drivers.data ?? []).filter((d) => str(d.status) === 'approved').length} approved, ${ready.length} available, ${(drivers.data ?? []).filter((d) => str(d.status) === 'pending').length} waiting for approval`]} />
           <Card title="Jobs" lines={[`${(queue.data ?? []).length} unassigned in your areas`, `${count('accepted') + count('offered') + count('collected') + count('in_transit')} active`, `${count('delivered')} delivered, ${count('failed')} failed (current filter)`]} />

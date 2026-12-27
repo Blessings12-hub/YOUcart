@@ -72,6 +72,8 @@ select public.delivery_company_create('Road Runners', '0971000002', null, '00000
 select set_config('zm.c2', :'c2', false);
 select zm_test.expect_error($$select public.delivery_company_create('swift riders', '0971000003', null, '00000000-0000-0000-0000-0000000000d3', 'duplicate')$$, 'duplicate name');
 select zm_test.expect_equal((select jsonb_array_length(public.delivery_company_list('approved'))::text), '2', 'admin sees both approved');
+select zm_test.expect_equal((select (public.delivery_company_list('approved') -> 0 -> 'managers' -> 0 ->> 'name') is not null)::text, 'true', 'company list names the manager');
+select zm_test.expect_equal((select (public.delivery_company_list('approved') -> 0 ->> 'jobs_open')), '0', 'company list counts open jobs');
 
 -- Each manager sees only their own company, and nobody can read the tables directly.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d4');
