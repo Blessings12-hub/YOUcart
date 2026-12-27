@@ -3,7 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { appEnvOf } from '../domain/appEnv';
 import { thumbPathFor } from '../domain/photo';
+import { Platform } from 'react-native';
+import { DEFAULT_WEB_URL } from '../domain/share';
 import { createResilientFetch } from './resilientFetch';
+import { createRoutedFetch } from './routedFetch';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -16,8 +19,14 @@ export const supabaseUrl = url ?? '';
 // the root layout sees this flag and shows a clear "not set up" screen, and nothing tries to reach a database.
 export const supabaseConfigured = Boolean(url && anonKey);
 
+// Where the relay lives: this website on the web app, the main website in the Android app.
+const siteOrigin = Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin ? window.location.origin : DEFAULT_WEB_URL;
+const routedFetch = createRoutedFetch(
+  { directBase: (url ?? '').replace(/\/+$/, ''), proxyBase: url ? `${siteOrigin}/api/sb` : null, apiKey: anonKey ?? '' },
+);
+
 export const supabase = createClient(url || 'https://not-configured.invalid', anonKey || 'not-configured', {
-  global: { fetch: createResilientFetch() },
+  global: { fetch: createResilientFetch({}, routedFetch) },
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,

@@ -117,9 +117,6 @@ export default function NotificationSettingsScreen() {
         <>
       <Button title="Turn on push for this phone" variant="secondary" onPress={turnOnPush} />
       {pushNote ? <Notice>{pushNote}</Notice> : null}
-      {!channels.email && !channels.sms ? (
-        <Notice>Email and SMS are not available yet. In-app and push are.</Notice>
-      ) : null}
       {CATEGORIES.map((c) => {
         const s = settings.find((x) => x.category === c.key);
         if (!s) return null;

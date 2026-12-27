@@ -40,11 +40,11 @@ function DeliveryAdmin() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Notice>For YOUcart's delivery administrators. Needs two-step sign-in. Every decision here is recorded.</Notice>
       {msg ? <Notice tone="error">{msg}</Notice> : null}
-      <Field label="Reason or payment reference for the next action" value={note} onChangeText={setNote} />
+      <Field required label="Reason or payment reference for the next action" value={note} onChangeText={setNote} />
       <SectionTitle>Create a delivery company</SectionTitle>
       <Text style={styles.hint}>Companies are created here, never by applying. The manager you choose can then invite drivers. Write the reason above first.</Text>
-      <Field label="Company name" value={cName} onChangeText={setCName} />
-      <Field label="Company phone" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" />
+      <Field required label="Company name" value={cName} onChangeText={setCName} />
+      <Field required label="Company phone" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" />
       <PersonSearch chosen={manager} onChoose={setManager} label="Manager" />
       <Button title="Create company" disabled={!cName.trim() || !cPhone.trim() || !manager || !note.trim()}
         onPress={() => act(async () => { await createCompany(cName, cPhone, '', manager!.id, note); setCName(''); setCPhone(''); setManager(null); })} />

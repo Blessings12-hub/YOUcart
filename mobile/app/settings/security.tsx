@@ -92,7 +92,6 @@ export default function Security() {
       <SectionTitle>Devices</SectionTitle>
       <Text style={styles.text}>If you signed in on a phone you no longer use, you can sign it out. This phone stays signed in.</Text>
       <Button title="Sign out of my other devices" variant="secondary" loading={busy === 'others'} onPress={() => run('others', signOutOtherDevices, 'Other devices were signed out.')} />
-      <Text style={styles.small}>A list of each device is not available yet. Phone number verification needs an SMS service and is not set up.</Text>
 
       <SectionTitle>Delete account</SectionTitle>
       <DangerConfirm copy={ACCOUNT_DELETE} busy={deleting} error={deleteError} onConfirm={deleteAccount} />

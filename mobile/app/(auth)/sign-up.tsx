@@ -60,7 +60,7 @@ export default function SignUp() {
           ) : (
             <>
               {error ? <Notice tone="error">{error}</Notice> : null}
-              <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} />
+              <Field required label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} />
               <Field
                 label="Email"
                 value={email}

@@ -97,7 +97,7 @@ export default function EditProfile() {
         <View style={{ flex: 1 }}><Button title={url ? 'Change photo' : 'Add a photo'} variant="secondary" onPress={photo} disabled={busy} /></View>
       </View>
       <MyMemberIds />
-      <Field label="Name shown to others" value={name} onChangeText={setName} maxLength={60} autoCapitalize="words" />
+      <Field required label="Name shown to others" value={name} onChangeText={setName} maxLength={60} autoCapitalize="words" />
       <Field label="About you (optional)" value={bio} onChangeText={setBio} maxLength={500} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
       <Field
         label="Phone number (optional)"

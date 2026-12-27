@@ -63,7 +63,7 @@ export default function Assistant() {
       header={<Notice>Never share your password, PIN or codes with anyone. We will never ask for them.</Notice>}
       footer={(
         <View style={styles.footer}>
-          {off ? <Notice>The helper is switched off right now. You can message our team, or call.</Notice> : null}
+          {off ? <Notice>The helper is unavailable. Message our team or call.</Notice> : null}
           {error ? <Notice tone="error">{error}</Notice> : null}
           {busy ? <Text style={styles.hint}>Typing…</Text> : null}
           {finished || turns.length >= 2 ? (

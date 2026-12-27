@@ -14,6 +14,7 @@ import { readWelcomeSeen, welcomeSeenNow } from '../src/lib/welcomeSeen';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { isPublicRoute, isStaffRoute } from '../src/domain/routes';
 import { fetchMyRoles } from '../src/features/admin/api';
+import { deliveryAccess } from '../src/features/deliverydept/api';
 import { fetchLegalPending } from '../src/features/legal/api';
 import { routeForNotification } from '../src/domain/notifications';
 import { onNotificationTapped, showPushWhileOpen } from '../src/features/notifications/push';
@@ -124,8 +125,9 @@ function AuthGate() {
   useEffect(() => {
     if (loading || !userId || !staffArea) return;
     let cancelled = false;
-    fetchMyRoles(userId)
-      .then((roles) => { if (!cancelled && roles.length === 0) router.replace('/'); })
+    // A delivery administrator has no staff role but may use their own part of Staff tools.
+    Promise.all([fetchMyRoles(userId), deliveryAccess()])
+      .then(([roles, delivery]) => { if (!cancelled && roles.length === 0 && !delivery.admin) router.replace('/'); })
       .catch(() => { if (!cancelled) router.replace('/'); });
     return () => { cancelled = true; };
   }, [loading, userId, staffArea, router]);
