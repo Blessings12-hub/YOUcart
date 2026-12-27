@@ -39,7 +39,7 @@ test('when the network blocks supabase, requests are sent through the relay on o
 test('the route is chosen once with one quick check, not on every request', async () => {
   const { f, calls } = setup(() => false);
   await Promise.all([f(`${DIRECT}/rest/v1/a`), f(`${DIRECT}/rest/v1/b`), f(`${DIRECT}/rest/v1/c`)]);
-  assert.equal(calls.filter((c) => c.endsWith('/auth/v1/health')).length, 1);
+  assert.equal(calls.filter((c) => isDirect(c) && c.endsWith('/auth/v1/health')).length, 1);
 });
 
 test('a read that fails to connect on the direct route is resent through the relay; a write is never resent', async () => {
@@ -66,4 +66,18 @@ test('with no relay address the app behaves exactly as before', async () => {
   const { f, calls } = setup(() => true, null);
   await f(`${DIRECT}/rest/v1/a`);
   assert.deepEqual(calls, [`${DIRECT}/rest/v1/a`]);
+});
+
+test('if the relay is missing (it answers with a web page), the app stays on the direct route', async () => {
+  const calls: string[] = [];
+  const base = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    if (isDirect(url)) throw new TypeError('Failed to fetch');
+    return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  }) as typeof fetch;
+  const f = createRoutedFetch({ directBase: DIRECT, proxyBase: PROXY, apiKey: 'k', probeTimeoutMs: 50 }, base);
+  await assert.rejects(() => f(`${DIRECT}/rest/v1/a`, { method: 'POST', body: '{}' }));
+  assert.notEqual(f.mode(), 'proxy');
+  assert.ok(!calls.some((c) => new URL(c).pathname.startsWith('/api/sb/rest')));
 });

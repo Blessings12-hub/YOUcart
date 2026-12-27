@@ -17,7 +17,7 @@ export type RoutedOptions = {
 type Mode = 'unknown' | 'direct' | 'proxy';
 
 export function createRoutedFetch(opts: RoutedOptions, baseFetch: typeof fetch = (...a) => fetch(...a)): typeof fetch & { mode: () => Mode } {
-  const probeMs = opts.probeTimeoutMs ?? 5000;
+  const probeMs = opts.probeTimeoutMs ?? 8000;
   const recheckMs = opts.recheckMs ?? 5 * 60 * 1000;
   const clock = opts.now ?? Date.now;
   let mode: Mode = 'unknown';
@@ -31,7 +31,24 @@ export function createRoutedFetch(opts: RoutedOptions, baseFetch: typeof fetch =
       await baseFetch(`${opts.directBase}/auth/v1/health`, { headers: { apikey: opts.apiKey }, signal: controller.signal });
       return 'direct';
     } catch {
-      return 'proxy';
+      return await relayWorks() ? 'proxy' : 'direct';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // The relay is only chosen when it really answers like the database (not a web page, not an error), so a missing
+  // or broken relay can never make things worse than the direct route.
+  async function relayWorks(): Promise<boolean> {
+    if (!opts.proxyBase) return false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), probeMs);
+    try {
+      const res = await baseFetch(`${opts.proxyBase}/auth/v1/health`, { headers: { apikey: opts.apiKey }, signal: controller.signal });
+      const type = res.headers.get('content-type') ?? '';
+      return res.status < 500 && !type.includes('text/html');
+    } catch {
+      return false;
     } finally {
       clearTimeout(timer);
     }
