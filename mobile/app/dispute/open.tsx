@@ -42,7 +42,7 @@ export default function OpenDispute() {
       <Text style={styles.text}>
         Tell us what went wrong. Our team will look at it and may ask both of you for more information. You can add photos and notes on the next screen.
       </Text>
-      <Field label="What went wrong? (short)" value={reason} onChangeText={setReason} maxLength={200} />
+      <Field required label="What went wrong? (short)" value={reason} onChangeText={setReason} maxLength={200} />
       <Field
         label="Details (optional)"
         value={details}

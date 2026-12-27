@@ -84,7 +84,7 @@ export default function PayScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {enabled === false ? <Notice>Paying through YOUcart is not switched on yet. Pay the seller as you agreed.</Notice> : null}
+      {enabled === false ? <Notice>Online payment is not offered for this order. Pay the seller as you agreed.</Notice> : null}
 
       {total !== null ? <Text style={styles.total}>Amount: {formatKwacha(total)}</Text> : null}
 

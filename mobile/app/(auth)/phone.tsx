@@ -71,15 +71,15 @@ export default function PhoneAccount() {
     <AuthShell method="phone" mode={mode} title={mode === 'up' ? 'Create your account' : 'Welcome back'} subtitle={mode === 'up' ? 'Use your phone number and a password.' : 'Use the number and password you signed up with.'}>
           {off ? (
             <>
-              <Notice>Phone number accounts are not available yet. Please use your email for now.</Notice>
+              <Notice>Sign up and sign in with your email.</Notice>
               <Link href="/sign-in" style={styles.link}>Back to sign in</Link>
             </>
           ) : (
             <>
               {error ? <Notice tone="error">{error}</Notice> : null}
-              {mode === 'up' ? <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} /> : null}
-              <Field label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
-              <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'password'} />
+              {mode === 'up' ? <Field required label="Your name" value={name} onChangeText={setName} autoComplete="name" maxLength={60} /> : null}
+              <Field required label="Phone number" value={number} onChangeText={setNumber} keyboardType="phone-pad" autoComplete="tel" placeholder="0977 123 456" />
+              <PasswordField required label="Password" value={password} onChangeText={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'password'} />
               {mode === 'up' ? (
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={styles.agree}>
                   <View style={[styles.box, agreed ? styles.boxOn : null]}>{agreed ? <Text style={styles.tick}>✓</Text> : null}</View>

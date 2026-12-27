@@ -97,8 +97,7 @@ export function PhoneVerifyCard({ onChange, stepUp = true, onNeedsStepUp }: { on
         <Notice>{`Your number ${maskPhone(verified)} is verified and linked to this account.`}</Notice>
       ) : !smsOn ? (
         <Text style={styles.text}>
-          Checking phone numbers by text message is not switched on yet. You can still save your number in your profile.
-          We will ask you to verify it here once it is.
+          Phone verification is unavailable right now. You can still save your number in your profile.
         </Text>
       ) : !pending ? (
         <>

@@ -55,7 +55,7 @@ export default function Fees() {
       {fees?.payInstructions ? (
         <View style={styles.card}><Text style={styles.body}>{fees.payInstructions}</Text></View>
       ) : (
-        <Notice>Payment details are not set up yet. If you owe something, ask us in Help and we will tell you how to pay.</Notice>
+        <Notice>To pay what you owe, ask us in Help.</Notice>
       )}
       <Text style={styles.meta}>After you pay, our team marks the fee as paid. This can take a little while, so keep your payment message.</Text>
 

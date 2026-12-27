@@ -25,13 +25,13 @@ export default function DeliveryTeam() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Notice>Delivery administrators run the delivery department for YOUcart: they create companies, handle disputes and record payments. They need two-step sign-in. Every appointment is recorded.</Notice>
       {msg ? <Notice tone="error">{msg}</Notice> : null}
-      <Field label="Reason (required)" value={reason} onChangeText={setReason} />
+      <Field required label="Reason" value={reason} onChangeText={setReason} />
       <SectionTitle>Appoint someone</SectionTitle>
       <PersonSearch chosen={person} onChoose={setPerson} label="Person" />
       {person ? <Button title={`Make ${person.name} a delivery administrator`} disabled={reason.trim().length < 5} onPress={() => act(() => appointDeliveryAdmin(person.id, reason))} /> : null}
       <SectionTitle>Current delivery administrators</SectionTitle>
       <Loading loading={admins.loading} error={admins.error} />
-      {(admins.data ?? []).length === 0 && !admins.loading ? <Text style={styles.hint}>None yet. The delivery switch must be on for this to work.</Text> : null}
+      {(admins.data ?? []).length === 0 && !admins.loading ? <Text style={styles.hint}>None yet.</Text> : null}
       {(admins.data ?? []).map((a) => (
         <Card key={str(a.user_id)} title={str(a.name)}>
           <Button title="Remove" variant="danger" disabled={reason.trim().length < 5} onPress={() => act(() => removeDeliveryAdmin(str(a.user_id), reason))} />

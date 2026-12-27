@@ -55,7 +55,7 @@ export default function DriverJob() {
       {actions.includes('accept') ? (
         <>
           <Button title="Accept this job" onPress={() => run(() => respondToJob(id, true) as Promise<void>)} loading={busy} />
-          <Field label="Why can you not take it?" value={reason} onChangeText={setReason} />
+          <Field required label="Why can you not take it?" value={reason} onChangeText={setReason} />
           <Button title="Reject" variant="danger" onPress={() => run(() => respondToJob(id, false, reason) as Promise<void>)} disabled={!reason.trim()} />
         </>
       ) : null}
@@ -64,7 +64,7 @@ export default function DriverJob() {
         <>
           <SectionTitle>Collect from the seller</SectionTitle>
           <Notice>Ask the seller to show you their collection code, then type the 6 digits.</Notice>
-          <Field label="Collection code" value={pin} onChangeText={(v) => setPin(cleanCode(v))} keyboardType="number-pad" maxLength={6} />
+          <Field required label="Collection code" value={pin} onChangeText={(v) => setPin(cleanCode(v))} keyboardType="number-pad" maxLength={6} />
           <Button title="Check code and collect" onPress={() => check('collect')} disabled={!codeReady(pin)} loading={busy} />
         </>
       ) : null}
@@ -77,7 +77,7 @@ export default function DriverJob() {
           <Notice>First take a photo of the package at the door. Then ask the buyer to show their delivery code.</Notice>
           <Text style={styles.hint}>{(photos.data ?? []).filter((p) => str(p.kind) === 'delivery').length} delivery photo(s) taken</Text>
           <Button title="Take delivery photo" variant="secondary" onPress={() => run(async () => { if (userId) await addProof(userId, id, 'delivery'); })} />
-          <Field label="Delivery code" value={pin} onChangeText={(v) => setPin(cleanCode(v))} keyboardType="number-pad" maxLength={6} />
+          <Field required label="Delivery code" value={pin} onChangeText={(v) => setPin(cleanCode(v))} keyboardType="number-pad" maxLength={6} />
           <Button title="Check code and finish" onPress={() => check('deliver')} disabled={!codeReady(pin)} loading={busy} />
         </>
       ) : null}

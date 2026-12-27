@@ -64,7 +64,7 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
   {
     title: 'Platform',
     items: [
-      { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },
+      { key: 'switches', title: 'Money and delivery switches', note: 'Payments, tracking, fees, promotion and delivery', href: '/admin/switches', allowed: canManageTeam },
       { key: 'review_rules', title: 'Review rules', note: 'How much checking listings get: trusted sellers, high-value limit, proof time, promotion hold', href: '/admin/review-rules', allowed: canManageTeam },
       { key: 'verification_conflicts', title: 'Checks that did not match', note: 'Guided steps that failed, or where the officer\'s view was better than the answers', href: '/admin/verification-conflicts', allowed: canManageTeam },
       { key: 'health', title: 'App health', note: 'What is broken or stuck right now: crashes, late tickets, stuck queues', href: '/admin/health', allowed: canManageTeam },
