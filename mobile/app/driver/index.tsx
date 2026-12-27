@@ -52,7 +52,7 @@ export default function Driver() {
           <View style={styles.chips}>{VEHICLES.map((v) => <Chip key={v} label={v} selected={form.vehicle === v} onPress={() => set({ vehicle: v })} />)}</View>
           <Field label="Number plate (if any)" value={form.plate} onChangeText={(v) => set({ plate: v })} autoCapitalize="characters" />
           <SectionTitle>ID</SectionTitle>
-          <View style={styles.chips}>{(['nrc', 'passport', 'driving_licence'] as const).map((t) => <Chip key={t} label={t.replace('_', ' ')} selected={form.idType === t} onPress={() => set({ idType: t })} />)}</View>
+          <View style={styles.chips}>{(['nrc', 'passport'] as const).map((t) => <Chip key={t} label={t.replace('_', ' ')} selected={form.idType === t} onPress={() => set({ idType: t })} />)}</View>
           <Field label="ID number" value={form.idNumber} onChangeText={(v) => set({ idNumber: v })} autoCapitalize="characters" />
           <Field label="Licence number (if you have one)" value={form.licence} onChangeText={(v) => set({ licence: v })} />
           <Field label="Licence expiry (YYYY-MM-DD)" value={form.licenceExpiry} onChangeText={(v) => set({ licenceExpiry: v })} />
