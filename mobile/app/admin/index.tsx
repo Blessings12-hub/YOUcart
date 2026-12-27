@@ -7,6 +7,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { Button, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { ROLE_LABELS, cleanTotpCode, staffAccessStep, type AdminRole, type StaffStep } from '../../src/domain/admin';
 import { staffMenu } from '../../src/domain/staffMenu';
+import { deliveryAccess } from '../../src/features/deliverydept/api';
 import { confirmCode, fetchAssurance, fetchMyRoles, fetchStaffCounts, startEnrolment, verifiedFactorId } from '../../src/features/admin/api';
 import { countUnreadNotifications } from '../../src/features/notifications/api';
 import { fetchPermissions } from '../../src/features/media/api';
@@ -37,8 +38,9 @@ export default function AdminHome() {
     try {
       const myRoles = await fetchMyRoles(userId);
       const level = await fetchAssurance();
+      const delivery = await deliveryAccess();
       setRoles(myRoles);
-      const next = staffAccessStep(myRoles, level.currentLevel, level.nextLevel);
+      const next = staffAccessStep(myRoles, level.currentLevel, level.nextLevel, delivery.admin);
       setStep(next);
       // Counts only after two-factor is done; before that the database would refuse them anyway.
       if (next === 'ready') {
@@ -47,7 +49,8 @@ export default function AdminHome() {
         setFailed(board.failed);
         // Permissions decide the Media rows. If they cannot load, the other tools still show.
         countUnreadNotifications('staff').then(setStaffUnread).catch(() => setStaffUnread(0));
-        fetchPermissions().then(setPerms).catch(() => setPerms([]));
+        const extra = delivery.admin ? ['delivery.admin'] : [];
+        fetchPermissions().then((p) => setPerms([...p, ...extra])).catch(() => setPerms(extra));
       }
       if (level.nextLevel === 'aal2') setFactorId(await verifiedFactorId());
       setError('');

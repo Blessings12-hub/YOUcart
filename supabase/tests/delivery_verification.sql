@@ -2,13 +2,13 @@
 begin;
 create schema zm_test;
 grant usage on schema zm_test to anon, authenticated, service_role;
-create function zm_test.act_as(p_user uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+create function zm_test.act_as(p_user uuid, p_aal text default 'aal2') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end $$;
 create function zm_test.claims(p_user uuid) returns void language plpgsql as $$
-begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true); end $$;
+begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true); end $$;
 create function zm_test.act_as_admin() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
 create function zm_test.expect_error(p_sql text, p_what text) returns void language plpgsql as $$
@@ -52,6 +52,11 @@ insert into public.delivery_company_members (company_id, user_id) values
   ('c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000f3'), ('c0000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-0000000000f4');
 insert into public.delivery_company_areas values ('c0000000-0000-0000-0000-0000000000aa', :loc1::int), ('c0000000-0000-0000-0000-0000000000bb', :loc2::int);
 insert into public.delivery_company_vehicles values ('c0000000-0000-0000-0000-0000000000aa', 'motorbike'), ('c0000000-0000-0000-0000-0000000000aa', 'bicycle'), ('c0000000-0000-0000-0000-0000000000bb', 'motorbike');
+insert into public.delivery_driver_invites (company_id, user_id) values
+  ('c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000f5'),
+  ('c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000f6'),
+  ('c0000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-0000000000f7'),
+  ('c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000fb');
 insert into public.delivery_company_drivers (id, company_id, user_id, full_name, phone, vehicle_type, status, availability) values
   ('d0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000f5', 'Driver One', '0972000001', 'motorbike', 'approved', 'available'),
   ('d0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000f6', 'Driver Two', '0972000002', 'bicycle', 'approved', 'available'),

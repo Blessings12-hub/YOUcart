@@ -11,8 +11,11 @@ export type SellerApplicationState = 'draft' | 'submitted' | 'under_review' | 'a
 
 export type HubBusiness = { id: string; name: string; slug: string; role: BusinessRole; verified: boolean };
 
+export type HubDelivery = { companies: { id: string; name: string }[]; driver: string | null; invites: number };
+
 export type HubFacts = {
   isStaff: boolean;
+  delivery?: HubDelivery; // only people YOUcart appointed or invited see delivery work
   // True only once support has approved the person as a seller (profiles.seller_status = 'active'). Buyers, applicants
   // and rejected applicants are never shown selling tools. The database still decides what a seller may do.
   isSeller: boolean;
@@ -181,12 +184,32 @@ export function buildHub(f: HubFacts): HubSection[] {
   ].filter((s): s is HubSection => s !== null);
 }
 
+// Delivery work belongs to people YOUcart appointed (company managers) or a manager invited (drivers). Nobody else sees it.
+export function deliverySection(f: HubFacts): HubSection | null {
+  const d = f.delivery;
+  if (!d) return null;
+  const items: HubItem[] = [];
+  if (d.companies.length > 0) {
+    items.push({ key: 'delivery-company', title: `Delivery company: ${d.companies.map((c) => c.name).join(', ')}`, subtitle: 'Jobs, drivers and earnings. Needs two-step sign-in', href: at('/delivery-company') });
+  }
+  if (d.driver || d.invites > 0) {
+    const invited = !d.driver && d.invites > 0;
+    items.push({
+      key: 'delivery-driver', title: 'Driver work',
+      subtitle: invited ? 'A delivery company invited you to drive. Give your details to start' : d.driver === 'approved' ? 'Your jobs and availability' : 'Your driver account',
+      href: at('/driver'), badge: invited ? 'Invitation' : undefined,
+    });
+  }
+  return items.length > 0 ? { key: 'delivery', title: 'Delivery work', items } : null;
+}
+
 // The selling and business area: the selling account (only after the team approves the person), the business centre, and
 // the invitation to apply or register a business.
 export function buildSellCentre(f: HubFacts): HubSection[] {
   return [
     f.sellerStatus === 'active' ? sellingSection(f) : f.sellerStatus === 'none' ? null : pausedSellingSection(f),
     businessSection(f),
+    deliverySection(f),
     becomeSellerSection(f),
   ].filter((s): s is HubSection => s !== null);
 }

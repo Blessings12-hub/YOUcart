@@ -7,7 +7,7 @@ import { PlacePicker } from '../../src/components/PlacePicker';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { jobStatusLabel, num, str, VEHICLES } from '../../src/domain/deliveryDept';
 import { formatKwacha } from '../../src/domain/money';
-import { type DriverForm, driverHistory, driverJobs, driverMine, pickDocument, registerDriver, setAvailability, takePhoto } from '../../src/features/deliverydept/api';
+import { type DriverForm, driverHistory, driverJobs, driverMine, myInvites, pickDocument, registerDriver, setAvailability, takePhoto } from '../../src/features/deliverydept/api';
 import { Card, Loading, useLoad } from '../../src/features/deliverydept/ui';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, spacing } from '../../src/theme';
@@ -19,6 +19,7 @@ export default function Driver() {
   const router = useRouter();
   const { userId } = useAuth();
   const me = useLoad(driverMine, []);
+  const invites = useLoad(myInvites, []);
   const jobs = useLoad(driverJobs, [me.data?.status]);
   const past = useLoad(driverHistory, [me.data?.status]);
   const [form, setForm] = useState<DriverForm>(EMPTY);
@@ -42,9 +43,13 @@ export default function Driver() {
       <Loading loading={me.loading} error={me.error} />
       {msg ? <Notice tone="error">{msg}</Notice> : null}
       {!me.loading && !d ? (
+        (invites.data ?? []).length === 0 ? (
+          <Notice>Drivers join by invitation. Ask your delivery company's manager to invite you, then come back here to give your details.</Notice>
+        ) : (
         <>
-          <Notice>Ask your delivery company manager for the company code. Your application stays pending until the manager approves it. Your ID and licence photos are private: only your manager and YOUcart's delivery team can open them.</Notice>
-          <Field label="Company code" value={form.company} onChangeText={(v) => set({ company: v })} autoCapitalize="none" />
+          <Notice>Your details stay pending until the company manager approves them. Your ID and licence photos are private: only your manager and YOUcart's delivery team can open them.</Notice>
+          <SectionTitle>You were invited by</SectionTitle>
+          <View style={styles.chips}>{(invites.data ?? []).map((i) => <Chip key={str(i.id)} label={str(i.company_name)} selected={form.company === str(i.company_id)} onPress={() => set({ company: str(i.company_id) })} />)}</View>
           <Field label="Full name" value={form.fullName} onChangeText={(v) => set({ fullName: v })} />
           <Field label="Phone number" value={form.phone} onChangeText={(v) => set({ phone: v })} keyboardType="phone-pad" />
           <Field label="Email (optional)" value={form.email} onChangeText={(v) => set({ email: v })} autoCapitalize="none" />
@@ -66,8 +71,9 @@ export default function Driver() {
           <Button title={form.idFront ? 'ID front: added' : 'Add ID front'} variant="secondary" onPress={async () => set({ idFront: await pickDocument() ?? form.idFront })} />
           <Button title={form.idBack ? 'ID back: added' : 'Add ID back'} variant="secondary" onPress={async () => set({ idBack: await pickDocument() ?? form.idBack })} />
           <Button title={form.licenceFile ? 'Licence: added' : 'Add licence photo'} variant="secondary" onPress={async () => set({ licenceFile: await pickDocument() ?? form.licenceFile })} />
-          <Button title="Send my application" onPress={submit} loading={busy} />
+          <Button title="Send my details" onPress={submit} loading={busy} disabled={!form.company} />
         </>
+        )
       ) : null}
       {d && !approved ? <Notice tone="warning">{str(d.status) === 'pending' ? 'Your application is waiting for your company manager.' : `Your account is ${str(d.status)}. ${str(d.status_note)}`}</Notice> : null}
       {approved ? (

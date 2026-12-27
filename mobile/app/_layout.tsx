@@ -289,6 +289,7 @@ function AuthGate() {
       <Stack.Screen name="promote/[listingId]" options={{ title: 'Promote a listing' }} />
       <Stack.Screen name="growth" options={{ title: 'Grow your sales' }} />
       <Stack.Screen name="fees" options={{ title: 'My fees' }} />
+      <Stack.Screen name="admin/delivery-team" options={{ title: 'Delivery administrators' }} />
       <Stack.Screen name="admin/switches" options={{ title: 'Money and delivery switches' }} />
       <Stack.Screen name="admin/money" options={{ title: 'Campaigns, plans and fees' }} />
     </Stack>

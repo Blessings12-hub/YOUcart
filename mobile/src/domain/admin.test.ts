@@ -52,3 +52,10 @@ test('every role has written jobs, and finance covers payments and refunds with 
   assert.deepEqual(jobsFor(['support', 'finance']).map((j) => j.role), ['finance', 'support']);
   assert.deepEqual(jobsFor([]), []);
 });
+
+test('a delivery administrator without a staff role still goes through two-step sign-in', () => {
+  assert.equal(staffAccessStep([], 'aal1', 'aal1', true), 'enrol');
+  assert.equal(staffAccessStep([], 'aal1', 'aal2', true), 'verify');
+  assert.equal(staffAccessStep([], 'aal2', 'aal2', true), 'ready');
+  assert.equal(staffAccessStep([], 'aal2', 'aal2', false), 'not_staff');
+});

@@ -13,6 +13,7 @@ const list = async (fn: string, args?: Record<string, unknown>): Promise<Row[]> 
 
 // ---- Driver
 export const driverMine = () => call<Row | null>('delivery_driver_mine');
+export const myInvites = () => list('delivery_driver_invites_mine');
 export const driverJobs = () => list('delivery_job_driver_list');
 export const driverHistory = () => list('delivery_job_driver_history');
 export const setAvailability = (a: 'available' | 'offline') => call('delivery_driver_set_availability', { p_availability: a });
@@ -69,7 +70,9 @@ export const proofList = (job: string) => list('delivery_proof_list', { p_job: j
 
 // ---- Company manager
 export const companyMine = () => list('delivery_company_mine');
-export const companyApply = (name: string, phone: string, email: string) => call('delivery_company_apply', { p_name: name, p_phone: phone, p_email: email || null });
+export const driverInvites = (company: string) => list('delivery_driver_invite_list', { p_company: company });
+export const inviteDriver = (company: string, user: string) => call('delivery_driver_invite', { p_company: company, p_user: user });
+export const cancelInvite = (invite: string) => call('delivery_driver_invite_cancel', { p_invite: invite });
 export const companyQueue = (company: string) => list('delivery_job_available', { p_company: company });
 export const companyJobs = (company: string, status: string | null, driver: string | null, from: string | null, to: string | null) =>
   list('delivery_job_company_list', { p_company: company, p_status: status, p_driver: driver, p_from: from, p_to: to });
@@ -91,6 +94,26 @@ export const reviewCompany = (id: string, decision: string, note: string) => cal
 export const createSettlement = (company: string) => call('delivery_settlement_create', { p_company: company });
 export const markSettlementPaid = (id: string, ref: string) => call('delivery_settlement_mark_paid', { p_settlement: id, p_reference: ref });
 export const auditList = () => list('delivery_audit_list', { p_company: null, p_limit: 100 });
+
+export const createCompany = (name: string, phone: string, email: string, manager: string, reason: string) =>
+  call('delivery_company_create', { p_name: name, p_phone: phone, p_email: email || null, p_manager: manager, p_reason: reason });
+export const addManager = (company: string, user: string, reason: string) => call('delivery_company_manager_add', { p_company: company, p_user: user, p_reason: reason });
+export const removeManager = (company: string, user: string, reason: string) => call('delivery_company_manager_remove', { p_company: company, p_user: user, p_reason: reason });
+export const deliveryAdmins = () => list('delivery_admin_list');
+export const appointDeliveryAdmin = (user: string, reason: string) => call('delivery_admin_grant', { p_user: user, p_reason: reason });
+export const removeDeliveryAdmin = (user: string, reason: string) => call('delivery_admin_revoke', { p_user: user, p_reason: reason });
+
+// ---- Who may see which delivery screens (a menu hint only; the database checks every action)
+export type DeliveryAccess = { admin: boolean; companies: { id: string; name: string }[]; driver: string | null; invites: number };
+export const NO_DELIVERY_ACCESS: DeliveryAccess = { admin: false, companies: [], driver: null, invites: 0 };
+export async function deliveryAccess(): Promise<DeliveryAccess> {
+  try {
+    const r = await call<Partial<DeliveryAccess> | null>('delivery_my_access');
+    return { admin: r?.admin === true, companies: Array.isArray(r?.companies) ? r!.companies! : [], driver: typeof r?.driver === 'string' ? r.driver : null, invites: Number(r?.invites ?? 0) };
+  } catch {
+    return NO_DELIVERY_ACCESS;
+  }
+}
 
 // ---- Buyer and seller
 export const trackJob = (order: string) => call<Row | null>('delivery_job_track', { p_order: order });

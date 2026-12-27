@@ -8,8 +8,9 @@ export function staffAccessStep(
   roles: AdminRole[],
   currentLevel: string | null | undefined,
   nextLevel: string | null | undefined,
+  extraAccess = false, // true for a delivery administrator, who has no staff role but may use their own part of Staff tools
 ): StaffStep {
-  if (roles.length === 0) return 'not_staff';
+  if (roles.length === 0 && !extraAccess) return 'not_staff';
   if (currentLevel === 'aal2') return 'ready';
   if (nextLevel === 'aal2') return 'verify';
   return 'enrol';
