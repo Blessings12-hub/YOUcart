@@ -5,6 +5,7 @@ import { createRoutedFetch } from './routedFetch';
 
 const DIRECT = 'https://abc.supabase.co';
 const PROXY = 'https://site.example/api/sb';
+const isDirect = (u: string) => new URL(u).origin === DIRECT;
 const ok = () => new Response('{}', { status: 200 });
 
 function setup(directWorks: () => boolean, proxyBase: string | null = PROXY) {
@@ -12,7 +13,7 @@ function setup(directWorks: () => boolean, proxyBase: string | null = PROXY) {
   const base = (async (input: RequestInfo | URL) => {
     const url = String(input);
     calls.push(url);
-    if (url.startsWith(DIRECT) && !directWorks()) throw new TypeError('Failed to fetch');
+    if (isDirect(url) && !directWorks()) throw new TypeError('Failed to fetch');
     return ok();
   }) as typeof fetch;
   return { calls, f: createRoutedFetch({ directBase: DIRECT, proxyBase, apiKey: 'k', probeTimeoutMs: 50 }, base) };
@@ -22,7 +23,7 @@ test('when the direct route works, requests go straight to supabase and the rela
   const { f, calls } = setup(() => true);
   await f(`${DIRECT}/rest/v1/listings?select=*`);
   await f(`${DIRECT}/rest/v1/rpc/my_orders`, { method: 'POST' });
-  assert.ok(calls.every((c) => c.startsWith(DIRECT)));
+  assert.ok(calls.every((c) => isDirect(c)));
   assert.equal(f.mode(), 'direct');
 });
 

@@ -48,7 +48,7 @@ export function createRoutedFetch(opts: RoutedOptions, baseFetch: typeof fetch =
 
   function viaProxy(input: RequestInfo | URL): RequestInfo | URL {
     if (!opts.proxyBase) return input;
-    if (typeof input === 'string') return input.startsWith(opts.directBase) ? opts.proxyBase + input.slice(opts.directBase.length) : input;
+    if (typeof input === 'string') return input.startsWith(`${opts.directBase}/`) ? opts.proxyBase + input.slice(opts.directBase.length) : input;
     if (input instanceof URL) return viaProxy(input.toString()) as string;
     return input;
   }
