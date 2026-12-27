@@ -53,3 +53,12 @@ test('the app health page is for technical administrators only', () => {
   assert.ok(keys(['tech_admin']).includes('health'));
   for (const r of ['support', 'moderator', 'finance'] as const) assert.ok(!keys([r]).includes('health'), r);
 });
+
+test('delivery administration shows only to appointed delivery administrators; appointing them is for technical administrators', () => {
+  const keys2 = (roles: Parameters<typeof staffMenu>[0], perms: string[]) => staffMenu(roles, perms).flatMap((s) => s.items.map((i) => i.key));
+  assert.ok(keys2([], ['delivery.admin']).includes('delivery_admin'));
+  assert.ok(!keys2(['tech_admin'], []).includes('delivery_admin'), 'a technical admin is not automatically a delivery administrator');
+  assert.ok(keys2(['tech_admin'], []).includes('delivery_team'));
+  for (const r of ['support', 'moderator', 'finance'] as const) assert.ok(!keys2([r], []).includes('delivery_team'), r);
+  assert.ok(!keys2(['support'], []).includes('delivery_admin'));
+});

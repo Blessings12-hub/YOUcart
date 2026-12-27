@@ -55,6 +55,13 @@ const SECTIONS: { title: string; items: StaffMenuItem[] }[] = [
     ],
   },
   {
+    title: 'Delivery',
+    items: [
+      { key: 'delivery_admin', title: 'Delivery administration', note: 'Create delivery companies and appoint their managers, handle disputes, record payments and read the delivery audit log', href: '/delivery-admin', allowed: (_r, p) => p.includes('delivery.admin') },
+      { key: 'delivery_team', title: 'Delivery administrators', note: 'Appoint or remove the people who run the delivery department', href: '/admin/delivery-team', allowed: canManageTeam },
+    ],
+  },
+  {
     title: 'Platform',
     items: [
       { key: 'switches', title: 'Money and delivery switches', note: 'Turn payments, tracking, fees and promotion on or off (all start off)', href: '/admin/switches', allowed: canManageTeam },

@@ -22,11 +22,6 @@ export default function AppSettings() {
         <Switch accessibilityLabel="Data saver" value={saver} onValueChange={(v) => void setDataSaver(v)} />
       </View>
       <Text style={styles.help}>This setting is kept on this phone only.</Text>
-      <SectionTitle>Delivery work</SectionTitle>
-      <Text style={styles.help}>For delivery drivers, delivery companies and YOUcart's delivery team. These only work once YOUcart has switched the delivery department on.</Text>
-      <Button title="I am a driver" variant="secondary" onPress={() => router.push('/driver')} />
-      <Button title="My delivery company" variant="secondary" onPress={() => router.push('/delivery-company')} />
-      <Button title="Delivery administration" variant="secondary" onPress={() => router.push('/delivery-admin')} />
     </ScrollView>
   );
 }

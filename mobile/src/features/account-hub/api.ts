@@ -2,6 +2,7 @@ import { toSellerStatus } from '../../domain/sellerAccess';
 import { supabase } from '../../lib/supabase';
 import { readPhoto, uploadObject } from '../../lib/storage';
 import { fetchMyRoles } from '../admin/api';
+import { deliveryAccess } from '../deliverydept/api';
 import { fetchMyListings } from '../listings/api';
 import { countUnreadAlerts } from '../listings/api';
 import { countUnreadNotifications } from '../notifications/api';
@@ -70,10 +71,13 @@ export async function fetchHub(userId: string): Promise<{ profile: HubProfile; f
     m.business ? [{ id: m.business.id, name: m.business.name, slug: m.business.slug, role: m.role, verified: m.business.verification_status === 'verified' }] : [],
   );
 
+  const delivery = await deliveryAccess();
+
   return {
     profile: { displayName: r.display_name, bio: r.bio ?? '', avatarPath: r.avatar_path, level: r.verification_level, state: r.account_state, createdAt: r.created_at },
     facts: {
-      isStaff: roles.length > 0,
+      isStaff: roles.length > 0 || delivery.admin,
+      delivery: { companies: delivery.companies, driver: delivery.driver, invites: delivery.invites },
       isSeller: toSellerStatus(r.seller_status) === 'active',
       sellerStatus: toSellerStatus(r.seller_status),
       sellerApplication: app.status,

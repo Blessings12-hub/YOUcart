@@ -4,17 +4,22 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Chip, Field, Notice, SectionTitle } from '../../src/components/ui';
 import { jobStatusLabel, num, str } from '../../src/domain/deliveryDept';
 import { formatKwacha } from '../../src/domain/money';
-import { assignJob, cancelJob, claimJob, companyApply, companyDrivers, companyJobs, companyMine, companyQueue, earnings, incidents, resolveIncident, reviewDriver, settlements } from '../../src/features/deliverydept/api';
+import { assignJob, cancelJob, claimJob, cancelInvite, driverInvites, inviteDriver, companyDrivers, companyJobs, companyMine, companyQueue, earnings, incidents, resolveIncident, reviewDriver, settlements } from '../../src/features/deliverydept/api';
+import { PersonSearch } from '../../src/features/deliverydept/PersonSearch';
+import { StepUpGate } from '../../src/features/deliverydept/StepUpGate';
 import { Card, Loading, useLoad } from '../../src/features/deliverydept/ui';
 import { friendlyError } from '../../src/lib/errors';
 import { colors, spacing } from '../../src/theme';
 
 const STATUS_FILTERS = [null, 'unassigned', 'claimed', 'offered', 'accepted', 'collected', 'in_transit', 'delivered', 'failed', 'cancelled'] as const;
 
-export default function DeliveryCompany() {
+export default function DeliveryCompanyScreen() {
+  return <StepUpGate><DeliveryCompany /></StepUpGate>;
+}
+
+function DeliveryCompany() {
   const mine = useLoad(companyMine, []);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [invitee, setInvitee] = useState<{ id: string; name: string } | null>(null);
   const [msg, setMsg] = useState('');
   const company = (mine.data ?? []).find((c) => str(c.status) === 'approved');
   const cid = company ? str(company.id) : '';
@@ -27,13 +32,14 @@ export default function DeliveryCompany() {
   const queue = useLoad(() => (cid ? companyQueue(cid) : Promise.resolve([])), [cid]);
   const jobs = useLoad(() => (cid ? companyJobs(cid, status, driverFilter, from ? `${from}T00:00:00Z` : null, to ? `${to}T23:59:59Z` : null) : Promise.resolve([])), [cid, status, driverFilter, from, to]);
   const drivers = useLoad(() => (cid ? companyDrivers(cid, null) : Promise.resolve([])), [cid]);
+  const invites = useLoad(() => (cid ? driverInvites(cid) : Promise.resolve([])), [cid]);
   const money = useLoad(() => (cid ? earnings(cid) : Promise.resolve(null)), [cid]);
   const problems = useLoad(() => (cid ? incidents(cid, 'open') : Promise.resolve([])), [cid]);
   const paid = useLoad(() => (cid ? settlements(cid) : Promise.resolve([])), [cid]);
 
   async function act(work: () => Promise<unknown>) {
     setMsg('');
-    try { await work(); await Promise.all([queue.reload(), jobs.reload(), drivers.reload(), money.reload(), problems.reload()]); } catch (e) { setMsg(friendlyError(e)); }
+    try { await work(); await Promise.all([queue.reload(), jobs.reload(), drivers.reload(), invites.reload(), money.reload(), problems.reload()]); } catch (e) { setMsg(friendlyError(e)); }
   }
   const all = jobs.data ?? [];
   const count = (s: string) => all.filter((j) => str(j.status) === s).length;
@@ -44,18 +50,13 @@ export default function DeliveryCompany() {
       <Loading loading={mine.loading} error={mine.error} />
       {msg ? <Notice tone="error">{msg}</Notice> : null}
       {!mine.loading && (mine.data ?? []).length === 0 ? (
-        <>
-          <Notice>Register your delivery company. YOUcart's delivery team reviews it before you can take jobs.</Notice>
-          <Field label="Company name" value={name} onChangeText={setName} />
-          <Field label="Company phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <Button title="Apply" onPress={() => act(async () => { await companyApply(name, phone, ''); await mine.reload(); })} disabled={!name.trim() || !phone.trim()} />
-        </>
+        <Notice>You do not manage a delivery company. YOUcart's delivery team appoints company managers. If you should have access, ask them to add you.</Notice>
       ) : null}
       {(mine.data ?? []).filter((c) => str(c.status) !== 'approved').map((c) => <Notice key={str(c.id)} tone="warning">{str(c.name)} is {str(c.status)}. {str(c.status_note)}</Notice>)}
 
       {company ? (
         <>
-          <Card title={str(company.name)} lines={[`Company code for new drivers: ${cid}`]} />
+          <Card title={str(company.name)} lines={['Invite your drivers below. They give their details, then you approve them.']} />
           <SectionTitle>Overview</SectionTitle>
           <Card title="Drivers" lines={[`${(drivers.data ?? []).filter((d) => str(d.status) === 'approved').length} approved, ${ready.length} available, ${(drivers.data ?? []).filter((d) => str(d.status) === 'pending').length} waiting for approval`]} />
           <Card title="Jobs" lines={[`${(queue.data ?? []).length} unassigned in your areas`, `${count('accepted') + count('offered') + count('collected') + count('in_transit')} active`, `${count('delivered')} delivered, ${count('failed')} failed (current filter)`]} />
@@ -84,6 +85,16 @@ export default function DeliveryCompany() {
             </Card>
           ))}
           <Field label="Reason (used when cancelling or deciding)" value={note} onChangeText={setNote} />
+
+          <SectionTitle>Invite a driver</SectionTitle>
+          <Text style={styles.hint}>The person needs a YOUcart account. After you invite them, they open Delivery work in their app, give their details and documents, and wait for your approval.</Text>
+          <PersonSearch chosen={invitee} onChoose={setInvitee} label="Person to invite" />
+          {invitee ? <Button title={`Invite ${invitee.name}`} onPress={() => act(async () => { await inviteDriver(cid, invitee.id); setInvitee(null); })} /> : null}
+          {(invites.data ?? []).filter((i) => str(i.status) === 'open').map((i) => (
+            <Card key={str(i.id)} title={str(i.name)} lines={['Invited, has not given details yet']}>
+              <Button title="Cancel invitation" variant="secondary" onPress={() => act(() => cancelInvite(str(i.id)))} />
+            </Card>
+          ))}
 
           <SectionTitle>Drivers</SectionTitle>
           {(drivers.data ?? []).map((d) => (

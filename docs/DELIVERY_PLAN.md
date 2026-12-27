@@ -99,3 +99,11 @@ Real-device testing and screenshots need your phone, and the staging run needs y
 - Buyer and seller (order screen): delivery progress, show the collection or delivery code, report a problem and see the answer.
 - Entry points are in Settings > App > Delivery work. The screens do nothing until the delivery switches are on.
 - NOT built (honest list): QR code display and scanning (codes are typed as 6 digits; the QR token exists in the database but is not shown), push notification history screen for drivers (notifications use the existing notification centre), zone and rate editing screens for the delivery admin (rates are set through the database functions), seller price preview screen, masked buyer-driver calling, map/GPS tracking for company drivers. Screens were checked by type-check and logic tests only; they have NOT been run on a phone or in a browser yet.
+
+## M9: access by appointment (migration 0105)
+- Delivery companies can no longer be applied for. The delivery administrator (two-step sign-in) creates a company and names its manager (`delivery_company_create`); more managers are added or removed by the administrator.
+- Company managers need two-step sign-in for every manager action (`is_delivery_manager` checks `aal2`).
+- Drivers join by invitation only: a manager invites a person (`delivery_driver_invite`); the person gives their details and documents; the manager approves. A database trigger on the drivers table enforces the invitation, so nothing can add a driver around it.
+- `delivery_my_access()` tells the app which screens to show (menu hint only). Delivery administration lives in Staff tools; company and driver work sit in the selling and business area, visible only to appointed or invited people. The "Delivery work" buttons in Settings were removed.
+- Technical admins appoint and remove delivery administrators on a new Staff tools screen (Delivery administrators).
+- Not required: two-step sign-in for drivers (field phones). Decision for the owner if wanted.

@@ -2,13 +2,13 @@
 begin;
 create schema zm_test;
 grant usage on schema zm_test to anon, authenticated, service_role;
-create function zm_test.act_as(p_user uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+create function zm_test.act_as(p_user uuid, p_aal text default 'aal2') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end $$;
 create function zm_test.claims(p_user uuid) returns void language plpgsql as $$
-begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true); end $$;
+begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true); end $$;
 create function zm_test.act_as_admin() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
 create function zm_test.expect_error(p_sql text, p_what text) returns void language plpgsql as $$

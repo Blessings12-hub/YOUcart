@@ -2,13 +2,13 @@
 begin;
 create schema zm_test;
 grant usage on schema zm_test to anon, authenticated, service_role;
-create function zm_test.act_as(p_user uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+create function zm_test.act_as(p_user uuid, p_aal text default 'aal2') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end $$;
 create function zm_test.claims(p_user uuid) returns void language plpgsql as $$
-begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true); end $$;
+begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true); end $$;
 create function zm_test.act_as_admin() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
 create function zm_test.expect_error(p_sql text, p_what text) returns void language plpgsql as $$
@@ -45,6 +45,25 @@ select public.delivery_company_set_areas('c0000000-0000-0000-0000-00000000000a',
 select public.delivery_company_set_vehicles('c0000000-0000-0000-0000-00000000000a', array['motorbike','bicycle']);
 select zm_test.expect_error($$select public.delivery_company_set_vehicles('c0000000-0000-0000-0000-00000000000a', array['rocket'])$$, 'unknown vehicle');
 select zm_test.expect_error($$select public.delivery_company_set_areas('c0000000-0000-0000-0000-00000000000b', array[1])$$, 'other company areas');
+
+-- Invitations: only the company's own manager (with two-step sign-in) can invite; nobody signs up without one.
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a6');
+select zm_test.expect_error($$select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3')$$, 'stranger inviting');
+select zm_test.expect_error($$select public.delivery_driver_register('c0000000-0000-0000-0000-00000000000a','Random','0972000009',null,'bicycle',null,'nrc','123456/10/1',null,null,'Mum','0973000009','00000000-0000-0000-0000-0000000000a6/photo.jpg','00000000-0000-0000-0000-0000000000a6/id.jpg',null,null,array[1])$$, 'signing up without an invitation');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a2');
+select zm_test.expect_error($$select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3')$$, 'manager B inviting for company A');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a1', 'aal1');
+select zm_test.expect_error($$select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3')$$, 'manager without two-step sign in inviting');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a1');
+select zm_test.expect_error($$select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1')$$, 'inviting yourself');
+select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3') as inv1 \gset
+select set_config('zm.inv1', :'inv1', false);
+select zm_test.expect_error($$select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3')$$, 'inviting twice');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_driver_invite_list('c0000000-0000-0000-0000-00000000000a'))::text), '1', 'manager sees the invitation');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a3');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_driver_invites_mine())::text), '1', 'invited person sees the invitation');
+select zm_test.expect_equal((select public.delivery_my_access() ->> 'invites'), '1', 'menu counts the invitation');
+select zm_test.expect_error($$select public.delivery_driver_invite_cancel(current_setting('zm.inv1')::uuid)$$, 'invited person cancelling');
 
 -- Registration rules.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a3');
@@ -105,14 +124,20 @@ select public.delivery_driver_set_availability('available');
 -- Audit: every decision and every look at private details is recorded for the company.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a1');
 select zm_test.expect_equal((select string_agg(a ->> 'action', ',' order by a ->> 'action') from jsonb_array_elements(public.delivery_audit_list('c0000000-0000-0000-0000-00000000000a')) a
-   where a ->> 'action' like 'driver.%'), 'driver.apply,driver.approve,driver.private_viewed,driver.private_viewed,driver.reactivate,driver.suspend', 'driver audit trail');
+   where a ->> 'action' like 'driver.%'), 'driver.apply,driver.approve,driver.invite,driver.private_viewed,driver.private_viewed,driver.reactivate,driver.suspend', 'driver audit trail');
 
--- Rejected driver can apply again elsewhere.
+-- Rejected driver can apply again elsewhere, but only with a new invitation each time.
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a1');
+select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a4');
 select public.delivery_driver_register('c0000000-0000-0000-0000-00000000000a','Driver Two','0972000002',null,'bicycle',null,'passport','P1234567',null,null,'Dad','0973000002','00000000-0000-0000-0000-0000000000a4/photo.jpg','00000000-0000-0000-0000-0000000000a4/id.jpg',null,null,array[:loc::int]) as d2 \gset
 select set_config('zm.d2', :'d2', false);
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a1');
 select public.delivery_driver_review(current_setting('zm.d2')::uuid, 'reject', 'photo unclear');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a4');
+select zm_test.expect_error($$select public.delivery_driver_register('c0000000-0000-0000-0000-00000000000b','Driver Two','0972000002',null,'bicycle',null,'passport','P1234567',null,null,'Dad','0973000002','00000000-0000-0000-0000-0000000000a4/photo.jpg','00000000-0000-0000-0000-0000000000a4/id.jpg',null,null,array[1])$$, 'second company without an invitation');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000a2');
+select public.delivery_driver_invite('c0000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000a4');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000a4');
 select public.delivery_driver_register('c0000000-0000-0000-0000-00000000000b','Driver Two','0972000002',null,'bicycle',null,'passport','P1234567',null,null,'Dad','0973000002','00000000-0000-0000-0000-0000000000a4/photo.jpg','00000000-0000-0000-0000-0000000000a4/id.jpg',null,null,array[:loc::int]);
 

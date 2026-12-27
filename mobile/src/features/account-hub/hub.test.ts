@@ -163,3 +163,16 @@ test('small helpers', () => {
   assert.equal(passwordProblem('longenough', 'longenough'), null);
 });
 
+
+test('delivery work shows only to appointed managers and invited or existing drivers, never in settings', () => {
+  const sellKeys = (f: HubFacts) => buildSellCentre(f).flatMap((s) => s.items.map((i) => i.key));
+  assert.ok(!sellKeys(base).includes('delivery-company') && !sellKeys(base).includes('delivery-driver'));
+  assert.ok(!sellKeys({ ...base, delivery: { companies: [], driver: null, invites: 0 } }).includes('delivery-driver'));
+  const manager = { ...base, delivery: { companies: [{ id: 'c1', name: 'Swift' }], driver: null, invites: 0 } };
+  assert.ok(sellKeys(manager).includes('delivery-company') && !sellKeys(manager).includes('delivery-driver'));
+  const invited = { ...base, delivery: { companies: [], driver: null, invites: 1 } };
+  const item = buildSellCentre(invited).flatMap((s) => s.items).find((i) => i.key === 'delivery-driver');
+  assert.equal(item?.badge, 'Invitation');
+  assert.ok(sellKeys({ ...base, delivery: { companies: [], driver: 'approved', invites: 0 } }).includes('delivery-driver'));
+  assert.ok(!keys(manager).some((k) => k.startsWith('delivery')), 'the main account menu has no delivery entries');
+});

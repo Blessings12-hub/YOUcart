@@ -2,13 +2,13 @@
 begin;
 create schema zm_test;
 grant usage on schema zm_test to anon, authenticated, service_role;
-create function zm_test.act_as(p_user uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+create function zm_test.act_as(p_user uuid, p_aal text default 'aal2') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end $$;
 create function zm_test.claims(p_user uuid) returns void language plpgsql as $$
-begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true); end $$;
+begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true); end $$;
 create function zm_test.act_as_admin() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
 create function zm_test.expect_error(p_sql text, p_what text) returns void language plpgsql as $$
@@ -37,9 +37,10 @@ select zm_test.expect_equal((select public.feature_on('delivery.pricing.enabled'
 select zm_test.expect_equal((select public.feature_on('delivery.settlement.enabled')::text), 'false', 'settlement switch off by default');
 select zm_test.expect_equal((select count(*)::text from unnest(public.feature_keys()) k where k like 'delivery.%' and k in ('delivery.department.enabled','delivery.pricing.enabled','delivery.settlement.enabled')), '3', 'switch keys registered');
 
--- While the switch is off, nobody can apply.
+-- Companies cannot be applied for any more, and nothing works while the switch is off.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d3');
-select zm_test.expect_error($$select public.delivery_company_apply('Swift Riders', '0971000001')$$, 'applying while switched off');
+select zm_test.expect_error($$select public.delivery_company_apply('Swift Riders', '0971000001')$$, 'open company applications no longer exist');
+select zm_test.expect_equal((select public.delivery_my_access()::text), '{"admin": false, "driver": null, "invites": 0, "companies": []}', 'switched off: nothing to see');
 
 -- Turn the switch on (technical admin, with a reason).
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d1', 'aal2');
@@ -49,51 +50,72 @@ select public.feature_switch_set('delivery.department.enabled', true, 'testing t
 select zm_test.expect_error($$select public.delivery_admin_grant('00000000-0000-0000-0000-0000000000d1', 'myself please')$$, 'self appointment');
 select zm_test.expect_error($$select public.delivery_admin_grant('00000000-0000-0000-0000-0000000000d2', '')$$, 'no reason');
 select public.delivery_admin_grant('00000000-0000-0000-0000-0000000000d2', 'runs delivery for YOUcart');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_admin_list())::text), '1', 'tech admin sees the delivery administrators');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d6', 'aal2');
 select zm_test.expect_error($$select public.delivery_admin_grant('00000000-0000-0000-0000-0000000000d5', 'moderator tries')$$, 'moderator appointing');
+select zm_test.expect_error($$select public.delivery_admin_list()$$, 'moderator listing delivery administrators');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d5');
 select zm_test.expect_error($$select public.delivery_admin_grant('00000000-0000-0000-0000-0000000000d5', 'nobody tries')$$, 'ordinary person appointing');
+select zm_test.expect_error($$select public.delivery_company_create('Mine', '0971000009', null, '00000000-0000-0000-0000-0000000000d5', 'because')$$, 'ordinary person creating a company');
+select zm_test.expect_equal((select public.delivery_my_access() ->> 'admin'), 'false', 'ordinary person has no delivery access');
 
--- Two companies apply.
-select zm_test.act_as('00000000-0000-0000-0000-0000000000d3');
-select public.delivery_company_apply('Swift Riders', '0971000001', 'a@example.test') as c1 \gset
+-- Only the delivery administrator (with two-step sign-in) creates a company and names its manager.
+select zm_test.act_as('00000000-0000-0000-0000-0000000000d2', 'aal1');
+select zm_test.expect_error($$select public.delivery_company_create('Swift Riders', '0971000001', null, '00000000-0000-0000-0000-0000000000d3', 'new partner')$$, 'admin without two-step sign in');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000d2', 'aal2');
+select zm_test.expect_error($$select public.delivery_company_create('X', '0971000003', null, '00000000-0000-0000-0000-0000000000d3', 'new partner')$$, 'name too short');
+select zm_test.expect_error($$select public.delivery_company_create('Swift Riders', '0971000001', null, '00000000-0000-0000-0000-0000000000d3', '')$$, 'no reason');
+select zm_test.expect_error($$select public.delivery_company_create('Swift Riders', '0971000001', null, '00000000-0000-0000-0000-00000000dead', 'new partner')$$, 'manager does not exist');
+select public.delivery_company_create('Swift Riders', '0971000001', 'a@example.test', '00000000-0000-0000-0000-0000000000d3', 'new partner') as c1 \gset
 select set_config('zm.c1', :'c1', false);
-select zm_test.act_as('00000000-0000-0000-0000-0000000000d4');
-select public.delivery_company_apply('Road Runners', '0971000002') as c2 \gset
+select public.delivery_company_create('Road Runners', '0971000002', null, '00000000-0000-0000-0000-0000000000d4', 'new partner') as c2 \gset
 select set_config('zm.c2', :'c2', false);
-select zm_test.expect_error($$select public.delivery_company_apply('swift riders', '0971000003')$$, 'duplicate name');
-select zm_test.expect_error($$select public.delivery_company_apply('X', '0971000003')$$, 'name too short');
+select zm_test.expect_error($$select public.delivery_company_create('swift riders', '0971000003', null, '00000000-0000-0000-0000-0000000000d3', 'duplicate')$$, 'duplicate name');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_company_list('approved'))::text), '2', 'admin sees both approved');
 
--- Isolation: each manager sees only their own company, and nobody can read the tables directly.
+-- Each manager sees only their own company, and nobody can read the tables directly.
+select zm_test.act_as('00000000-0000-0000-0000-0000000000d4');
 select zm_test.expect_equal((select jsonb_array_length(public.delivery_company_mine())::text), '1', 'manager two sees one company');
 select zm_test.expect_equal((select public.delivery_company_mine() -> 0 ->> 'name'), 'Road Runners', 'manager two sees own company');
+select zm_test.expect_equal((select public.delivery_my_access() -> 'companies' -> 0 ->> 'name'), 'Road Runners', 'manager menu shows own company');
 select zm_test.expect_denied($$select * from public.delivery_companies$$, 'reading companies directly');
 select zm_test.expect_denied($$select * from public.delivery_audit$$, 'reading audit directly');
 select zm_test.expect_denied($$update public.delivery_companies set status = 'approved'$$, 'self approving directly');
-select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c2')::uuid, 'approve', null)$$, 'manager approving own company');
+select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c2')::uuid, 'suspend', 'trying')$$, 'manager suspending own company');
 select zm_test.expect_error($$select public.delivery_company_list()$$, 'manager listing every company');
 select zm_test.expect_error($$select public.delivery_audit_list(null)$$, 'manager reading the whole audit');
+select zm_test.expect_error($$select public.delivery_company_manager_add(current_setting('zm.c2')::uuid, '00000000-0000-0000-0000-0000000000d5', 'friend')$$, 'manager adding a manager');
 select zm_test.claims('00000000-0000-0000-0000-0000000000d4');
-select zm_test.expect_equal((select public.is_delivery_manager(current_setting('zm.c2')::uuid)::text), 'false', 'pending company has no active manager yet');
+select zm_test.expect_equal((select public.is_delivery_manager(current_setting('zm.c2')::uuid)::text), 'true', 'appointed manager is active');
 
--- The delivery administrator reviews (second step needed).
-select zm_test.act_as('00000000-0000-0000-0000-0000000000d2', 'aal1');
-select zm_test.expect_error($$select public.delivery_company_list()$$, 'admin without two-step sign in');
+-- Managers need two-step sign-in.
+select zm_test.act_as('00000000-0000-0000-0000-0000000000d4', 'aal1');
+select zm_test.expect_error($$select public.delivery_driver_invite_list(current_setting('zm.c2')::uuid)$$, 'manager without two-step sign in');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_my_access() -> 'companies')::text), '1', 'menu still shows the company, the screen asks for two-step');
+
+-- The delivery administrator can suspend and reactivate; a suspended company has no active manager.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d2', 'aal2');
-select zm_test.expect_equal((select jsonb_array_length(public.delivery_company_list('pending'))::text), '2', 'admin sees both pending');
-select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c1')::uuid, 'suspend', 'too early')$$, 'suspending a pending company');
-select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c1')::uuid, 'reject', null)$$, 'rejecting without a reason');
-select public.delivery_company_review(current_setting('zm.c1')::uuid, 'approve', null);
-select public.delivery_company_review(current_setting('zm.c2')::uuid, 'reject', 'documents missing');
-select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c1')::uuid, 'approve', null)$$, 'approving twice');
+select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c1')::uuid, 'approve', null)$$, 'approving an approved company');
+select zm_test.expect_error($$select public.delivery_company_review(current_setting('zm.c1')::uuid, 'suspend', null)$$, 'suspending without a reason');
+select public.delivery_company_review(current_setting('zm.c2')::uuid, 'suspend', 'documents missing');
+select zm_test.claims('00000000-0000-0000-0000-0000000000d4');
+select zm_test.expect_equal((select public.is_delivery_manager(current_setting('zm.c2')::uuid)::text), 'false', 'suspended company has no active manager');
+select zm_test.act_as('00000000-0000-0000-0000-0000000000d2', 'aal2');
+select public.delivery_company_review(current_setting('zm.c2')::uuid, 'reactivate', null);
 select public.delivery_company_review(current_setting('zm.c1')::uuid, 'suspend', 'complaint under review');
 select public.delivery_company_review(current_setting('zm.c1')::uuid, 'reactivate', null);
 
--- Only an approved company has an active manager; the other manager cannot read it.
+-- Adding and removing managers: administrator only, never the last one.
+select public.delivery_company_manager_add(current_setting('zm.c1')::uuid, '00000000-0000-0000-0000-0000000000d5', 'second manager');
+select zm_test.expect_error($$select public.delivery_company_manager_add(current_setting('zm.c1')::uuid, '00000000-0000-0000-0000-0000000000d5', '')$$, 'adding a manager without a reason');
+select public.delivery_company_manager_remove(current_setting('zm.c1')::uuid, '00000000-0000-0000-0000-0000000000d5', 'left the company');
+select zm_test.expect_error($$select public.delivery_company_manager_remove(current_setting('zm.c1')::uuid, '00000000-0000-0000-0000-0000000000d3', 'removing the last one')$$, 'removing the last manager');
+
+-- Isolation of the audit trail.
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d3');
 select zm_test.claims('00000000-0000-0000-0000-0000000000d3');
-select zm_test.expect_equal((select public.is_delivery_manager(current_setting('zm.c1')::uuid)::text), 'true', 'approved company manager');
-select zm_test.expect_equal((select jsonb_array_length(public.delivery_audit_list(current_setting('zm.c1')::uuid))::text), '4', 'own audit trail (apply, approve, suspend, reactivate)');
+select zm_test.expect_equal((select public.is_delivery_manager(current_setting('zm.c1')::uuid)::text), 'true', 'company one manager');
+select zm_test.expect_equal((select jsonb_array_length(public.delivery_audit_list(current_setting('zm.c1')::uuid))::text), '5', 'own audit trail (create, suspend, reactivate, manager add, manager remove)');
 select zm_test.expect_error($$select public.delivery_audit_list(current_setting('zm.c2')::uuid)$$, 'reading another company audit');
 select zm_test.act_as('00000000-0000-0000-0000-0000000000d4');
 select zm_test.claims('00000000-0000-0000-0000-0000000000d4');
