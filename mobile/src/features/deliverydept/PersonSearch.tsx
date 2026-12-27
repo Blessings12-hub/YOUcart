@@ -7,7 +7,7 @@ import { friendlyError } from '../../lib/errors';
 import { colors, spacing } from '../../theme';
 
 // Find a person by name and pick them. Used wherever someone is appointed or invited.
-export function PersonSearch({ chosen, onChoose, label }: { chosen: { id: string; name: string } | null; onChoose: (p: { id: string; name: string } | null) => void; label: string }) {
+export function PersonSearch({ chosen, onChoose, label, required }: { required?: boolean; chosen: { id: string; name: string } | null; onChoose: (p: { id: string; name: string } | null) => void; label: string }) {
   const [term, setTerm] = useState('');
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState('');
@@ -24,7 +24,7 @@ export function PersonSearch({ chosen, onChoose, label }: { chosen: { id: string
   }
   return (
     <View style={styles.box}>
-      <Field label={`${label} (type their name)`} value={term} onChangeText={setTerm} />
+      <Field required={required} label={`${label} (type their name, then tap Search)`} value={term} onChangeText={setTerm} />
       <Button title="Search" variant="secondary" onPress={search} disabled={term.trim().length < 2} />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={styles.chips}>{people.map((p) => <Chip key={p.id} label={p.name} selected={false} onPress={() => onChoose(p)} />)}</View>
