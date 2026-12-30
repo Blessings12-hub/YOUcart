@@ -71,6 +71,19 @@ update public.platform_settings set value = to_jsonb(4) where key = 'sms.max_per
 select zm_test.act_as_service();
 select zm_test.expect_equal(public.sms_hook_allow('+260977333333'), 'day_limit', 'daily cap');
 
+-- The hourly cap for the whole app stops a burst from many different numbers (4 sent in the last hour; cap of 4).
+select zm_test.act_as_admin();
+update public.platform_settings set value = to_jsonb(300) where key = 'sms.max_per_day';
+update public.platform_settings set value = to_jsonb(4) where key = 'sms.max_per_hour';
+select zm_test.act_as_service();
+select zm_test.expect_equal(public.sms_hook_allow('+260977555555'), 'day_limit', 'hourly cap');
+select zm_test.act_as_admin();
+update public.sms_hook_log set created_at = now() - interval '90 minutes';
+select zm_test.act_as_service();
+select zm_test.expect_equal(public.sms_hook_allow('+260977555555'), 'ok', 'hourly cap clears after an hour');
+select zm_test.act_as_admin();
+update public.platform_settings set value = to_jsonb(60) where key = 'sms.max_per_hour';
+
 -- Rows older than a day no longer count, so the number and the daily total reset.
 select zm_test.act_as_admin();
 update public.sms_hook_log set created_at = now() - interval '25 hours';
