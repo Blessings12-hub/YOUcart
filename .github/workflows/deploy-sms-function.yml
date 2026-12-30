@@ -23,7 +23,7 @@ jobs:
       TEST_PROJECT_REF: dknmyaemcbrkhxvxcpgb
       LIVE_PROJECT_REF: dbjyvwmrlijibsxtzjuz
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v1
         with:
           version: latest
