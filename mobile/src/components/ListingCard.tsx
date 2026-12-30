@@ -11,7 +11,6 @@ import { useDataSaver } from '../lib/dataSaver';
 import { listingImageUrl, listingThumbUrl } from '../lib/supabase';
 import { colors, radius, spacing } from '../theme';
 import { RetryImage } from './RetryImage';
-import { VerifiedBadge } from './ui';
 
 // A listing tile: a large photo, the price first, then the title. The whole photo is always shown (never cropped).
 // The width is given in pixels by the screen (see useGrid), so tiles keep their shape in every list.
@@ -44,13 +43,25 @@ export function ListingCard({ listing, width, compact = false }: { listing: List
             <Text style={styles.noPhoto}>No photo</Text>
           </View>
         )}
+        <View style={styles.pill} pointerEvents="none">
+          <Text style={styles.pillText}>{conditionLabel(listing.condition)}</Text>
+        </View>
       </View>
       <View style={[styles.body, compact && { padding: spacing.sm }]}>
         <Text style={[styles.price, compact && { fontSize: 15 }]}>{formatKwacha(listing.price)}</Text>
         <Text style={styles.title} numberOfLines={compact ? 1 : 2}>{listing.title}</Text>
-        <Text style={styles.meta} numberOfLines={1}>{listing.area} · {conditionLabel(listing.condition)}</Text>
-        {!compact && listing.sellerName ? <Text style={styles.seller} numberOfLines={1}>{listing.sellerName}</Text> : null}
-        {!compact ? <VerifiedBadge level={listing.sellerLevel} /> : null}
+        <View style={styles.where}>
+          <Ionicons name="location-outline" size={13} color={colors.primary} accessibilityElementsHidden />
+          <Text style={styles.meta} numberOfLines={1}>{listing.area}</Text>
+        </View>
+        {!compact && listing.sellerName ? (
+          <View style={styles.sellerRow}>
+            <Text style={styles.seller} numberOfLines={1}>{listing.sellerName}</Text>
+            {listing.sellerLevel !== 'unverified' ? (
+              <Ionicons name="checkmark-circle" size={15} color={colors.primary} accessibilityLabel={listing.sellerLevel === 'identity_verified' ? 'ID verified seller' : 'Verified seller'} />
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -79,7 +90,11 @@ const styles = StyleSheet.create({
   body: { padding: spacing.md, gap: 3 },
   price: { fontSize: 18, fontWeight: '800', color: colors.primaryDark },
   title: { fontSize: 14, lineHeight: 19, color: colors.text, minHeight: 38 },
-  meta: { fontSize: 12, color: colors.muted },
-  seller: { fontSize: 12, color: colors.muted },
+  meta: { flexShrink: 1, fontSize: 12, color: colors.muted },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: '#F4E9DB' },
+  seller: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: colors.text },
+  pill: { position: 'absolute', left: 8, top: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 9, paddingVertical: 3 },
+  pillText: { fontSize: 11, fontWeight: '600', color: colors.text },
   bar: { height: 12, borderRadius: 6, backgroundColor: colors.border },
 });
