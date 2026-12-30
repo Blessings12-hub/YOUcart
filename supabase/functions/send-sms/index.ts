@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
   }
   if (verdict === 'day_limit') {
     console.error('[send-sms] the daily cap is reached');
-    return refuse('Text message codes are paused for today. Please use your email.', 429);
+    return refuse('Text message codes are paused for now. Please try again later or use your email.', 429);
   }
 
   // 3. Send it. Ontech accepts the message only when it answers status 100.
