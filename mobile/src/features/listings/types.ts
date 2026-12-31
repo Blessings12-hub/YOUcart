@@ -18,6 +18,10 @@ export type ListingSummary = {
   sellerLevel: VerificationLevel;
   // Who posted it. Used to keep a seller's own items off their Home page.
   sellerId?: string;
+  // Shown as a tag on the card. 'free' = delivery is covered in the price; 'paid' = delivery is offered for a fee.
+  delivery?: 'free' | 'paid';
+  // True when the seller pays to promote this listing.
+  promoted?: boolean;
 };
 
 export type ListingDetail = ListingSummary & {

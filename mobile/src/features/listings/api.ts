@@ -186,7 +186,7 @@ export async function fetchListings(
   return rpcListings('search_listings', args);
 }
 
-export const fetchPromoted = () => rpcListings('promoted_listings_now', { p_limit: 10 });
+export const fetchPromoted = async () => (await rpcListings('promoted_listings_now', { p_limit: 10 })).map((l) => ({ ...l, promoted: true }));
 export const fetchFeatured = () => rpcListings('featured_listings_now', { p_limit: 10 });
 export const fetchTrending = () => rpcListings('trending_listings', { p_days: 7, p_limit: 10 });
 export const fetchNearby = (locationId: number) =>
@@ -401,6 +401,12 @@ export async function isFavourite(listingId: string): Promise<boolean> {
     .eq('listing_id', listingId);
   if (error) throw error;
   return (count ?? 0) > 0;
+}
+
+export async function fetchFavouriteIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('favourites').select('listing_id');
+  if (error) throw error;
+  return (data ?? []).map((r: { listing_id: string }) => r.listing_id);
 }
 
 export async function setFavourite(listingId: string, saved: boolean): Promise<void> {
