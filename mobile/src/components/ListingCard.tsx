@@ -116,7 +116,7 @@ export function ListingCard({ listing, width, compact = false }: { listing: List
               style={[styles.compare, inCompare && styles.compareOn]}
             >
               <Ionicons name={inCompare ? 'checkmark' : 'git-compare-outline'} size={14} color={inCompare ? '#FFFFFF' : colors.muted} />
-              <Text style={[styles.compareText, inCompare && { color: '#FFFFFF' }]}>{inCompare ? 'Added' : 'Compare'}</Text>
+              {width >= 250 ? <Text style={[styles.compareText, inCompare && { color: '#FFFFFF' }]}>{inCompare ? 'Added' : 'Compare'}</Text> : null}
             </Pressable>
           </View>
         ) : null}
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
   where: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   whereLine: { paddingBottom: spacing.xs, borderBottomWidth: 1, borderBottomColor: '#F4E9DB' },
   sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, marginTop: spacing.xs },
-  sellerName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  sellerName: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   seller: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: colors.text },
-  compare: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFF6EA', paddingHorizontal: 10, paddingVertical: 5 },
+  compare: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 30, minHeight: 30, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFF6EA', paddingHorizontal: 8, paddingVertical: 5 },
   compareOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   compareText: { fontSize: 12, fontWeight: '600', color: colors.muted },
   pills: { position: 'absolute', left: 8, top: 8, flexDirection: 'row', gap: 6 },
