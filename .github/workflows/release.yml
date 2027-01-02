@@ -32,7 +32,7 @@ jobs:
           TAG="${GITHUB_REF_NAME#v}"
           grep -q "## $TAG" CHANGELOG.md || { echo "CHANGELOG.md has no section '## $TAG'. Add one and tag again."; exit 1; }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
